@@ -131,16 +131,25 @@ when an application intentionally needs to update or export them.
 `happ_link(id)` generates a local encrypted Happ subscription link.
 `BulkAdjustRequest` accepts `limit_hwid` (`None` preserves; `Some(0)` disables)
 and `ad_tag` (empty preserves; `none` clears). Registered devices include a
-short `fingerprint`. `ClientConfig::keep_alive` uses `Option<i32>` to distinguish
-preservation from explicitly disabling keepalive with `Some(0)`.
+short `fingerprint`. `ClientConfig::keep_alive` uses `Option<KeepAlive>`.
+On update, `None` preserves the stored value and `Some(KeepAlive::Seconds(0))`
+disables keepalive. `KeepAlive::Range` sets a randomized interval for AmneziaWG.
+An out-of-range stored number is exposed as `KeepAlive::LegacySeconds` and
+omitted by `ClientRecord::to_config()`. Use a valid interval to replace it.
+
+For `wg_device_limit`, omission and zero both preserve the stored limit on
+WireGuard and AmneziaWG updates. Send a supported positive limit to change it.
 
 ## Selection jobs, history and device management
 
 `attach_candidates` exposes the picker's paging and freeze controls. Pass its
 token and original filters to `AttachSelection::AllMatching` to schedule a
 bulk attachment, or use `AttachSelection::Explicit` with database IDs.
-Poll `bulk_attach_status` until the job finishes. The panel retains completed
-jobs for a bounded period and accepts one selection job at a time.
+For a frozen response, `eligible` is the selection count. `items`, `total`,
+and `groups` describe ordinary pages. Poll `bulk_attach_status` until the job
+finishes and check `AttachJobStatus::error`, including for stale frozen
+selections. The panel retains completed jobs for a limited time and accepts
+one selection job at a time.
 
 `get_by_subscription_id` returns every match. `usage_history` returns lifetime,
 current, and per-node counters plus recent settings changes. A renewal

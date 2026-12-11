@@ -29,3 +29,24 @@ audited release partitions.
 The authentication contract records the Go allowlists for all four token
 scopes, session rotation, node mTLS precedence, and capability and envelope
 headers. Scope restrictions are exercised against the tagged panel.
+
+## OpenAPI discrepancies in 3x-ui v3.12.0
+
+The OpenAPI snapshot preserves the tagged bytes and SHA-256. The SDK follows
+the tagged implementation for the discrepancies reported upstream in
+[3x-ui issue #7520](https://github.com/MHSanaei/3x-ui/issues/7520).
+
+- `AllSetting.subIncyAppAutoDetect` and `AllSettingView.subIncyAppAutoDetect`
+  are booleans. When enabled, the panel uses the request's user agent to detect
+  Incy and apply its headers. The empty-string omission rule applies to the
+  individual string directives.
+- `BulkAdjustResult.externalLinks` and `NodeTrafficSnapshotV1.structure` are
+  optional object fields. The Go responses omit them when inapplicable. The
+  SDK also accepts explicit `null`. In OpenAPI 3.0, `nullable` beside `allOf`
+  without a local `type` does not permit null. An `anyOf` with the existing
+  reference and a separate null-only branch expresses both alternatives.
+- The node history route accepts `cpu`, `mem`, `netUp`, and `netDown`.
+  The tagged metric description lists only the first two.
+- `GET /sponsors` is anonymous. Its operation has no `security: []` override
+  in the tagged OpenAPI, so a client generator may incorrectly inherit the
+  global bearer and cookie authentication requirements.

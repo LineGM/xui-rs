@@ -185,11 +185,14 @@ async fn bulk_adjust_and_keepalive_distinguish_omitted_from_explicit_zero() {
 #[tokio::test]
 async fn client_updates_send_omission_zero_and_stored_keepalive_distinctly() {
     let server = MockServer::start().await;
-    for keep_alive in [
-        None,
-        Some(KeepAlive::Seconds(0)),
-        Some(KeepAlive::Seconds(25)),
-        Some(KeepAlive::Range(KeepAliveRange::new(15, 25).unwrap())),
+    for (keep_alive, expected) in [
+        (None, None),
+        (Some(KeepAlive::Seconds(0)), Some(json!(0))),
+        (Some(KeepAlive::Seconds(25)), Some(json!(25))),
+        (
+            Some(KeepAlive::Range(KeepAliveRange::new(15, 25).unwrap())),
+            Some(json!("15-25")),
+        ),
     ] {
         let mut config = ClientConfig::new("alice");
         config.keep_alive = keep_alive;
@@ -197,10 +200,7 @@ async fn client_updates_send_omission_zero_and_stored_keepalive_distinctly() {
             .and(path("/secret/panel/api/clients/update/alice"))
             .and(move |request: &wiremock::Request| {
                 let body: Value = serde_json::from_slice(&request.body).unwrap();
-                match keep_alive {
-                    None => body.get("keepAlive").is_none(),
-                    Some(value) => body["keepAlive"] == json!(value),
-                }
+                body.get("keepAlive") == expected.as_ref()
             })
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({"success":true})))
             .expect(1)

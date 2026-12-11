@@ -133,9 +133,13 @@ master-push header and checksum. Use `NodeConfigEncoding::Zstd` after the node
 advertises Zstandard support, or `Identity` for an uncompressed JSON envelope.
 
 Fetch `inbounds().traffic_snapshot(None)` for the current topology and counters.
-Pass the returned revision on the next poll. When topology is unchanged, only
-the counters and online maps are sent.
+Keep the validated topology and attachments together with the returned revision.
+Pass the revision on the next poll only if its matching catalog is still
+available. Omit the revision to fetch the full catalog again. When topology
+is unchanged, the panel sends counters and online maps without the catalog.
 
 `nodes().restart_xray(id)` and `nodes().restart_panel(id)` ask the managing
-panel to restart the specified registered node. Remote panel restart requires
-node-admin permission on a node enrolled through mTLS.
+panel to restart the specified registered node. For remote panel restart with
+token authentication, configure an admin or node-admin token on the node.
+For an mTLS-enrolled node, supply an explicit node-admin bearer token alongside
+the certificate.

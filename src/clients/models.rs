@@ -51,7 +51,7 @@ pub struct ClientConfig {
     /// Additional `WireGuard` peers for import/export.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wireguard_devices: Option<Vec<WireGuardDevice>>,
-    /// Override for the per-client `WireGuard` device limit.
+    /// Tunnel device limit override. On update, both `None` and `Some(0)` preserve the stored limit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wg_device_limit: Option<u32>,
     /// `WireGuard` private key.
@@ -76,10 +76,10 @@ pub struct ClientConfig {
     /// `WireGuard` pre-shared key.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pre_shared_key: String,
-    /// `WireGuard` keepalive seconds: `None` preserves the stored value; `Some(KeepAlive::Seconds(0))` disables it.
+    /// Tunnel keepalive. `None` preserves it on update, zero disables it, and ranges require `AmneziaWG`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keep_alive: Option<KeepAlive>,
-    /// `AmneziaWG` per-client port-forwarding specification.
+    /// `AmneziaWG` forwarding. `None` preserves it on update and an empty string withdraws it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forwarded_ports: Option<String>,
     /// `MTProto` client secret.
@@ -219,7 +219,7 @@ pub struct ClientPatch {
     /// Additional `WireGuard` peers.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wireguard_devices: Option<Vec<WireGuardDevice>>,
-    /// `WireGuard` device limit override.
+    /// Tunnel device limit override. Both `None` and `Some(0)` preserve the stored limit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wg_device_limit: Option<u32>,
     /// Tunnel private key.
@@ -419,8 +419,12 @@ impl ClientRecord {
                 .collect(),
             allowed_ips_by_inbound: HashMap::new(),
             pre_shared_key: self.pre_shared_key.clone(),
-            keep_alive: Some(self.keep_alive),
-            forwarded_ports: Some(self.forwarded_ports.clone()),
+            keep_alive: match self.keep_alive {
+                KeepAlive::LegacySeconds(_) => None,
+                value => Some(value),
+            },
+            forwarded_ports: (!self.forwarded_ports.is_empty())
+                .then(|| self.forwarded_ports.clone()),
             client_host_rule_ids: self.client_host_rule_ids.clone(),
             wireguard_devices: self.wireguard_devices.clone(),
             wg_device_limit: Some(self.wg_device_limit),
@@ -528,8 +532,33 @@ pub struct ClientDetails {
     /// Sum of uploaded and downloaded bytes.
     pub used_traffic: i64,
     /// Effective `WireGuard`/`AmneziaWG` addresses keyed by inbound identifier.
-    #[serde(default, deserialize_with = "deserialize_null_default")]
+    #[serde(
+        default,
+        rename = "tunnelAllowedIPs",
+        deserialize_with = "deserialize_tunnel_allowed_ips"
+    )]
     pub tunnel_allowed_ips: HashMap<i64, Vec<String>>,
+}
+
+fn deserialize_tunnel_allowed_ips<'de, D>(
+    deserializer: D,
+) -> Result<HashMap<i64, Vec<String>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let entries: HashMap<i64, String> = deserialize_null_default(deserializer)?;
+    Ok(entries
+        .into_iter()
+        .map(|(id, networks)| {
+            let networks = networks
+                .split(',')
+                .map(str::trim)
+                .filter(|network| !network.is_empty())
+                .map(str::to_owned)
+                .collect();
+            (id, networks)
+        })
+        .collect())
 }
 
 /// Registered subscription device metadata. Raw HWIDs are never returned.
@@ -927,6 +956,15 @@ pub struct ClientExternalLinkInput {
     pub value: String,
     /// Optional display label.
     pub remark: String,
+    /// Whether the link is enabled. Omit to use the panel's enabled default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enable: Option<bool>,
+    /// Expiry as a Unix timestamp in milliseconds. Zero or omission means no expiry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expiry_time: Option<i64>,
+    /// Optional prefix for the displayed names of links from a remote subscription.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name_prefix: Option<String>,
 }
 
 impl fmt::Debug for ClientExternalLinkInput {
@@ -936,6 +974,9 @@ impl fmt::Debug for ClientExternalLinkInput {
             .field("kind", &self.kind)
             .field("value", &"[REDACTED]")
             .field("remark", &self.remark)
+            .field("enable", &self.enable)
+            .field("expiry_time", &self.expiry_time)
+            .field("name_prefix", &self.name_prefix)
             .finish()
     }
 }
@@ -1350,6 +1391,7 @@ mod tests {
             kind: ClientExternalLinkKind::Subscription,
             value: "https://example.com/input-link-secret".into(),
             remark: "primary".into(),
+            ..Default::default()
         };
         let link = ClientExternalLink {
             id: 3,

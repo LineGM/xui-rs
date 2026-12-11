@@ -312,21 +312,27 @@ pub struct IncyMetadata {
 
 impl IncyMetadata {
     fn from_headers(headers: &HeaderMap) -> Self {
+        let text = |name| {
+            let value = header_text(headers, name)?;
+            if value.starts_with("base64:") {
+                decode_text_header(value)
+            } else {
+                Some(value.to_owned())
+            }
+        };
         let switch = |name| match header_text(headers, name) {
             Some("1") => Some(true),
             Some("0") => Some(false),
             _ => None,
         };
         Self {
-            profile_description: header_text(headers, "profile-description")
-                .and_then(decode_text_header),
+            profile_description: text("profile-description"),
             sort_order: header_text(headers, "sort-order").map(str::to_owned),
             support_email: header_text(headers, "support-email").map(str::to_owned),
             announce_url: header_text(headers, "announce-url").map(str::to_owned),
             premium_url: header_text(headers, "premium-url").map(str::to_owned),
-            banner_text: header_text(headers, "banner-text").and_then(decode_text_header),
-            banner_button_text: header_text(headers, "banner-button-text")
-                .and_then(decode_text_header),
+            banner_text: text("banner-text"),
+            banner_button_text: text("banner-button-text"),
             banner_button_url: header_text(headers, "banner-button-url").map(str::to_owned),
             banner_bg_color: header_text(headers, "banner-bg-color").map(str::to_owned),
             banner_button_color: header_text(headers, "banner-button-color").map(str::to_owned),
@@ -687,6 +693,26 @@ mod tests {
         assert_eq!(document.as_value(), &value);
         assert!(!format!("{document:?}").contains("subscription-secret"));
         assert_eq!(document.into_value(), value);
+    }
+
+    #[test]
+    fn incy_text_headers_accept_printable_text_and_prefixed_base64() {
+        let mut headers = HeaderMap::new();
+        headers.insert("profile-description", "Plain profile".parse().unwrap());
+        headers.insert("banner-text", "base64:0KLQtdGB0YI=".parse().unwrap());
+        headers.insert("banner-button-text", "Open settings".parse().unwrap());
+        let incy = SubscriptionMetadata::from_headers(&headers).incy;
+        assert_eq!(incy.profile_description.as_deref(), Some("Plain profile"));
+        assert_eq!(incy.banner_text.as_deref(), Some("Тест"));
+        assert_eq!(incy.banner_button_text.as_deref(), Some("Open settings"));
+
+        headers.insert("banner-text", "base64:%%%".parse().unwrap());
+        assert!(
+            SubscriptionMetadata::from_headers(&headers)
+                .incy
+                .banner_text
+                .is_none()
+        );
     }
 
     #[test]

@@ -106,6 +106,7 @@ pub xui_rs::clients::ClientStatusFilter::Depleted
 pub xui_rs::clients::ClientStatusFilter::Expiring
 pub xui_rs::clients::ClientStatusFilter::Online
 pub enum xui_rs::clients::KeepAlive
+pub xui_rs::clients::KeepAlive::LegacySeconds(i64)
 pub xui_rs::clients::KeepAlive::Range(xui_rs::KeepAliveRange)
 pub xui_rs::clients::KeepAlive::Seconds(u16)
 impl core::default::Default for xui_rs::KeepAlive
@@ -271,7 +272,10 @@ pub xui_rs::clients::ClientExternalLink::value: alloc::string::String
 impl core::fmt::Debug for xui_rs::ClientExternalLink
 pub fn xui_rs::ClientExternalLink::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::clients::ClientExternalLinkInput
+pub xui_rs::clients::ClientExternalLinkInput::enable: core::option::Option<bool>
+pub xui_rs::clients::ClientExternalLinkInput::expiry_time: core::option::Option<i64>
 pub xui_rs::clients::ClientExternalLinkInput::kind: xui_rs::ClientExternalLinkKind
+pub xui_rs::clients::ClientExternalLinkInput::name_prefix: core::option::Option<alloc::string::String>
 pub xui_rs::clients::ClientExternalLinkInput::remark: alloc::string::String
 pub xui_rs::clients::ClientExternalLinkInput::value: alloc::string::String
 impl core::fmt::Debug for xui_rs::ClientExternalLinkInput
@@ -1177,7 +1181,7 @@ pub xui_rs::inbounds::MasqueInboundSettings::mtu: core::option::Option<u16>
 impl core::default::Default for xui_rs::inbounds::MasqueInboundSettings
 pub fn xui_rs::inbounds::MasqueInboundSettings::default() -> Self
 pub struct xui_rs::inbounds::MtprotoDomainFronting
-pub xui_rs::inbounds::MtprotoDomainFronting::ip: core::option::Option<core::net::ip_addr::IpAddr>
+pub xui_rs::inbounds::MtprotoDomainFronting::ip: core::option::Option<alloc::string::String>
 pub xui_rs::inbounds::MtprotoDomainFronting::port: core::option::Option<u16>
 pub xui_rs::inbounds::MtprotoDomainFronting::proxy_protocol: core::option::Option<bool>
 pub struct xui_rs::inbounds::MtprotoInboundSettings
@@ -3044,6 +3048,7 @@ pub xui_rs::InboundProtocol::Wireguard
 impl xui_rs::inbounds::InboundProtocol
 pub const fn xui_rs::inbounds::InboundProtocol::as_str(self) -> &'static str
 pub enum xui_rs::KeepAlive
+pub xui_rs::KeepAlive::LegacySeconds(i64)
 pub xui_rs::KeepAlive::Range(xui_rs::KeepAliveRange)
 pub xui_rs::KeepAlive::Seconds(u16)
 impl core::default::Default for xui_rs::KeepAlive
@@ -3618,7 +3623,10 @@ pub xui_rs::ClientExternalLink::value: alloc::string::String
 impl core::fmt::Debug for xui_rs::ClientExternalLink
 pub fn xui_rs::ClientExternalLink::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientExternalLinkInput
+pub xui_rs::ClientExternalLinkInput::enable: core::option::Option<bool>
+pub xui_rs::ClientExternalLinkInput::expiry_time: core::option::Option<i64>
 pub xui_rs::ClientExternalLinkInput::kind: xui_rs::ClientExternalLinkKind
+pub xui_rs::ClientExternalLinkInput::name_prefix: core::option::Option<alloc::string::String>
 pub xui_rs::ClientExternalLinkInput::remark: alloc::string::String
 pub xui_rs::ClientExternalLinkInput::value: alloc::string::String
 impl core::fmt::Debug for xui_rs::ClientExternalLinkInput
@@ -4485,7 +4493,7 @@ pub xui_rs::Mlkem768KeyPair::seed: alloc::string::String
 impl core::fmt::Debug for xui_rs::Mlkem768KeyPair
 pub fn xui_rs::Mlkem768KeyPair::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::MtprotoDomainFronting
-pub xui_rs::MtprotoDomainFronting::ip: core::option::Option<core::net::ip_addr::IpAddr>
+pub xui_rs::MtprotoDomainFronting::ip: core::option::Option<alloc::string::String>
 pub xui_rs::MtprotoDomainFronting::port: core::option::Option<u16>
 pub xui_rs::MtprotoDomainFronting::proxy_protocol: core::option::Option<bool>
 pub struct xui_rs::MtprotoInboundSettings

@@ -49,14 +49,14 @@ pub struct AttachCandidate {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AttachCandidatePage {
-    /// Candidate rows for the current page.
+    /// Candidate rows for a normal page. Empty when freezing a selection.
     #[serde(deserialize_with = "null_default")]
     pub items: Vec<AttachCandidate>,
-    /// Number of clients matching the search.
+    /// Number of clients matching a normal page search. Use `eligible` for frozen selections.
     pub total: u64,
-    /// Number of matching clients that still need an attachment.
+    /// Number of clients needing an attachment, including the count when freezing a selection.
     pub eligible: u64,
-    /// Available group labels.
+    /// Available group labels for a normal page. Empty when freezing a selection.
     #[serde(deserialize_with = "null_default")]
     pub groups: Vec<String>,
     /// Opaque token issued when `freeze` was requested.
@@ -350,6 +350,8 @@ pub enum KeepAlive {
     Seconds(u16),
     /// Randomized interval between two bounds, supported by `AmneziaWG`.
     Range(KeepAliveRange),
+    /// Stored scalar outside the range accepted for new writes. This variant cannot be serialized.
+    LegacySeconds(i64),
 }
 
 /// Ordered bounds of a randomized keepalive interval.
@@ -393,6 +395,9 @@ impl Serialize for KeepAlive {
             Self::Range(range) => {
                 serializer.collect_str(&format_args!("{}-{}", range.min, range.max))
             }
+            Self::LegacySeconds(_) => Err(serde::ser::Error::custom(
+                "legacy keepalive is read-only; omit it or choose a supported interval",
+            )),
         }
     }
 }
@@ -402,14 +407,16 @@ impl<'de> Deserialize<'de> for KeepAlive {
         #[derive(Deserialize)]
         #[serde(untagged)]
         enum Wire {
-            Number(u16),
+            Number(i64),
             Text(String),
         }
         let Some(value) = Option::<Wire>::deserialize(deserializer)? else {
             return Ok(Self::default());
         };
         match value {
-            Wire::Number(seconds) => Ok(Self::Seconds(seconds)),
+            Wire::Number(seconds) => {
+                Ok(u16::try_from(seconds).map_or(Self::LegacySeconds(seconds), Self::Seconds))
+            }
             Wire::Text(text) => {
                 let canonical = |value: &str| {
                     let seconds = value.parse::<u16>().ok()?;

@@ -399,6 +399,7 @@ async fn client_and_group_operations_use_expected_wire_formats() {
                 kind: ClientExternalLinkKind::Link,
                 value: "vless://secret-link".to_owned(),
                 remark: "edge".to_owned(),
+                ..Default::default()
             }],
         )
         .await

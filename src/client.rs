@@ -7,6 +7,7 @@ use reqwest::{
     cookie::{CookieStore, Jar},
     header,
 };
+use rustls::pki_types::{CertificateDer, pem::PemObject};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::Mutex;
@@ -50,7 +51,7 @@ pub enum AuthenticationKind {
 
 struct NodeTlsIdentity {
     identity: reqwest::Identity,
-    server_roots: Vec<reqwest::Certificate>,
+    server_roots: Vec<CertificateDer<'static>>,
 }
 
 /// Builder for [`Client`].
@@ -121,7 +122,8 @@ impl ClientBuilder {
     ///
     /// Supply the certificate chain and its private key in a single PEM bundle.
     /// The API sees the node-sync identity unless a node-admin bearer token is
-    /// supplied. The WebSocket endpoint still requires a cookie session.
+    /// supplied. The optional CA is trusted for panel HTTP and WebSocket connections.
+    /// The WebSocket endpoint still requires a cookie session.
     ///
     /// # Errors
     /// Returns an error when the endpoint is not HTTPS or a PEM bundle is invalid.
@@ -139,9 +141,11 @@ impl ClientBuilder {
             .map_err(|error| Error::Configuration(format!("invalid node TLS identity: {error}")))?;
         let server_roots = match server_ca_pem {
             Some(pem) => {
-                let roots = reqwest::Certificate::from_pem_bundle(pem).map_err(|error| {
-                    Error::Configuration(format!("invalid node CA bundle: {error}"))
-                })?;
+                let roots = CertificateDer::pem_slice_iter(pem)
+                    .collect::<std::result::Result<Vec<_>, _>>()
+                    .map_err(|error| {
+                        Error::Configuration(format!("invalid node CA bundle: {error}"))
+                    })?;
                 if roots.is_empty() {
                     return Err(Error::Configuration(
                         "node CA bundle has no certificates".into(),
@@ -284,12 +288,23 @@ impl ClientBuilder {
             .user_agent(self.user_agent.clone())
             .danger_accept_invalid_certs(self.accept_invalid_certs);
         let uses_mutual_tls = self.node_tls_identity.is_some();
-        if let Some(identity) = self.node_tls_identity {
+        let server_roots = if let Some(identity) = self.node_tls_identity {
+            let http_roots = identity
+                .server_roots
+                .iter()
+                .map(|certificate| reqwest::Certificate::from_der(certificate.as_ref()))
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .map_err(|error| {
+                    Error::Configuration(format!("invalid node CA bundle: {error}"))
+                })?;
             http_builder = http_builder
                 .identity(identity.identity)
-                .tls_certs_merge(identity.server_roots)
+                .tls_certs_merge(http_roots)
                 .redirect(reqwest::redirect::Policy::none());
-        }
+            identity.server_roots
+        } else {
+            Vec::new()
+        };
         if let Some(proxy) = &self.proxy {
             http_builder = http_builder.proxy(proxy.reqwest_proxy()?);
         }
@@ -303,6 +318,7 @@ impl ClientBuilder {
                 base_url: self.base_url,
                 bearer_token: self.bearer_token,
                 uses_mutual_tls,
+                server_roots,
                 node_push: self.node_push,
                 cookie_jar,
                 csrf_token: Mutex::new(None),
@@ -342,6 +358,7 @@ struct Inner {
     base_url: Url,
     bearer_token: Option<SecretString>,
     uses_mutual_tls: bool,
+    server_roots: Vec<CertificateDer<'static>>,
     node_push: Option<NodeConfigEncoding>,
     cookie_jar: Arc<Jar>,
     csrf_token: Mutex<Option<CachedCsrfToken>>,
@@ -491,6 +508,10 @@ impl Client {
 
     pub(crate) fn accepts_invalid_certs(&self) -> bool {
         self.inner.accept_invalid_certs
+    }
+
+    pub(crate) fn server_roots(&self) -> &[CertificateDer<'static>] {
+        &self.inner.server_roots
     }
 
     pub(crate) fn proxy(&self) -> Option<&ProxyConfig> {

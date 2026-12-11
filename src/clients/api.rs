@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use reqwest::Method;
 use serde::{Serialize, de::DeserializeOwned};
@@ -85,8 +87,9 @@ impl<'client> ClientsApi<'client> {
     /// Fetches all clients with the specified subscription identifier.
     ///
     /// # Errors
-    /// Returns an error when the lookup or response decoding fails.
+    /// Returns an error for the unsupported IDs `.` and `..`, or when lookup or decoding fails.
     pub async fn get_by_subscription_id(self, sub_id: &str) -> Result<Vec<ClientDetails>> {
+        require_path_identifier(sub_id, "subscription lookup")?;
         self.get_object(&format!("get/subId/{}", segment(sub_id)))
             .await
     }
@@ -94,8 +97,9 @@ impl<'client> ClientsApi<'client> {
     /// Fetches traffic windows and recent settings changes for one client.
     ///
     /// # Errors
-    /// Returns an error when the history or response cannot be fetched.
+    /// Returns an error for the unsupported names `.` and `..`, or when fetching history fails.
     pub async fn usage_history(self, email: &str) -> Result<ClientUsageHistory> {
+        require_path_identifier(email, "usage history")?;
         self.get_object(&format!("usageHistory/{}", segment(email)))
             .await
     }
@@ -151,8 +155,11 @@ impl<'client> ClientsApi<'client> {
 
     /// Schedules bulk attachment using IDs or a frozen selection.
     ///
+    /// A stale frozen selection may return a job ID before validation. Poll
+    /// [`Self::bulk_attach_status`] and inspect [`AttachJobStatus::error`] when the job finishes.
+    ///
     /// # Errors
-    /// Returns an error when the selection is rejected or another job is running.
+    /// Returns an error for synchronous failures, such as another job already running.
     pub async fn start_bulk_attach(
         self,
         inbound_ids: &[i64],
@@ -319,12 +326,13 @@ impl<'client> ClientsApi<'client> {
     /// Blocks or unblocks a registered subscription device without removing it.
     ///
     /// # Errors
-    /// Returns an error when the client or device is missing or the update fails.
+    /// Returns an error for the unsupported names `.` and `..`, or when the update fails.
     pub async fn set_hwid_blocked(self, email: &str, id: i64, blocked: bool) -> Result<()> {
         #[derive(Serialize)]
         struct Body {
             blocked: bool,
         }
+        require_path_identifier(email, "HWID blocking")?;
         self.post_empty(
             &format!("hwids/{}/{id}/block", segment(email)),
             Some(&Body { blocked }),
@@ -372,6 +380,7 @@ impl<'client> ClientsApi<'client> {
     /// Updates a client with the fields serialized from its full configuration.
     ///
     /// For individual field changes, use [`Self::patch`].
+    /// Updates to a legacy client named `.` or `..` require a valid replacement email.
     ///
     /// # Errors
     /// Returns an error when validation, transport, or decoding fails.
@@ -380,6 +389,7 @@ impl<'client> ClientsApi<'client> {
     }
 
     /// Applies changes to only the supplied fields.
+    /// A patch for a legacy client named `.` or `..` must include a valid replacement email.
     ///
     /// # Errors
     /// Returns an error when validation, transport, or decoding fails.
@@ -975,6 +985,20 @@ impl<'client> ClientsApi<'client> {
             #[serde(deserialize_with = "crate::response::null_default")]
             host_group_ids: Vec<String>,
         }
+        if matches!(name, "." | "..") {
+            // The body-based controller delegates to the same group-host service,
+            // but returns only the affected count. Match that service's normalization.
+            let mut seen = HashSet::new();
+            let normalized = host_group_ids
+                .iter()
+                .map(|id| id.as_ref().trim())
+                .filter(|id| !id.is_empty() && seen.insert(*id))
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            self.rename_group_with_hosts(name, name, Some(&normalized))
+                .await?;
+            return Ok(normalized);
+        }
         let result: UpdatedHosts = self
             .post_object(
                 &format!("groups/{}/hosts", segment(name)),
@@ -1251,6 +1275,15 @@ impl From<&ClientPageRequest> for PageQuery {
 
 fn segment(value: &str) -> String {
     utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
+}
+
+fn require_path_identifier(value: &str, operation: &str) -> Result<()> {
+    if matches!(value, "." | "..") {
+        return Err(Error::Configuration(format!(
+            "{operation} does not support a dot-only identifier ({value:?})"
+        )));
+    }
+    Ok(())
 }
 
 fn join_numbers(values: &[i64]) -> String {

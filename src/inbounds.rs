@@ -1169,9 +1169,9 @@ pub enum MtprotoIpPreference {
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MtprotoDomainFronting {
-    /// Destination IP address.
+    /// Destination IP or hostname. An empty string leaves the destination unset.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub ip: Option<std::net::IpAddr>,
+    pub ip: Option<String>,
     /// Destination port.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub port: Option<u16>,

@@ -322,9 +322,15 @@ async fn connect_socket(client: &Client) -> Result<(Url, Socket)> {
     let duration = client.connect_timeout();
     let connect = async {
         let transport = open_transport(client, &endpoint).await?;
-        let connector = client
-            .accepts_invalid_certs()
-            .then(insecure_rustls_connector);
+        let connector = if client.accepts_invalid_certs() {
+            Some(insecure_rustls_connector())
+        } else if client.server_roots().is_empty() {
+            None
+        } else {
+            let config =
+                verified_tls_config(client.server_roots()).map_err(Error::Configuration)?;
+            Some(Connector::Rustls(config))
+        };
         client_async_tls_with_config(request, transport, Some(config), connector)
             .await
             .map_err(|source| handshake_error(endpoint.clone(), source))
@@ -525,14 +531,22 @@ fn proxy_tls_config(
         });
     }
 
-    let loaded = rustls_native_certs::load_native_certs();
-    if loaded.certs.is_empty() {
-        return Err(ProxyError::TlsConfiguration(
-            "no native root CA certificates were found".to_owned(),
-        ));
-    }
+    verified_tls_config(&[]).map_err(ProxyError::TlsConfiguration)
+}
+
+fn verified_tls_config(
+    server_roots: &[CertificateDer<'static>],
+) -> std::result::Result<Arc<ClientConfig>, String> {
     let mut roots = RootCertStore::empty();
-    roots.add_parsable_certificates(loaded.certs);
+    roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+    for certificate in server_roots {
+        roots
+            .add(certificate.clone())
+            .map_err(|error| format!("invalid panel CA certificate: {error}"))?;
+    }
+    if roots.is_empty() {
+        return Err("no trusted root CA certificates were found".to_owned());
+    }
     Ok(Arc::new(
         ClientConfig::builder()
             .with_root_certificates(roots)

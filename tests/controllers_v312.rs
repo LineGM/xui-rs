@@ -90,7 +90,7 @@ async fn wireguard_device_operations_use_the_query_email_and_return_inbound_grou
 }
 
 #[tokio::test]
-async fn attachment_jobs_and_dot_segment_aliases_use_the_source_contract() {
+async fn attachment_jobs_use_the_source_contract() {
     let server = MockServer::start().await;
     Mock::given(method("GET")).and(path("/private/panel/api/clients/attachCandidates"))
         .and(query_param("inboundIds", "31,32"))
@@ -108,33 +108,6 @@ async fn attachment_jobs_and_dot_segment_aliases_use_the_source_contract() {
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("GET"))
-        .and(path("/private/panel/api/clients/get"))
-        .and(query_param("email", ".."))
-        .respond_with(response(json!({"client":{"email":".."},"usedTraffic":0})))
-        .expect(1)
-        .mount(&server)
-        .await;
-    Mock::given(method("POST"))
-        .and(path("/private/panel/api/clients/update"))
-        .and(query_param("email", ".."))
-        .and(query_param("inboundIds", "4"))
-        .and(body_json(
-            json!({"enable":false, "flow":"", "reverse":null, "clientHostRuleIds":[]}),
-        ))
-        .respond_with(response(Value::Null))
-        .expect(1)
-        .mount(&server)
-        .await;
-    Mock::given(method("POST"))
-        .and(path("/private/panel/api/clients/del"))
-        .and(query_param("email", ".."))
-        .and(query_param("keepTraffic", "1"))
-        .respond_with(response(Value::Null))
-        .expect(1)
-        .mount(&server)
-        .await;
-
     let client = client(&server);
     let api = client.clients();
     let page = api
@@ -155,10 +128,66 @@ async fn attachment_jobs_and_dot_segment_aliases_use_the_source_contract() {
     let job = api.start_bulk_attach(&[31, 32], &selection).await.unwrap();
     let status = api.bulk_attach_status(&job.job_id).await.unwrap();
     assert_eq!(status.result.unwrap().attached, 1);
+}
+
+#[tokio::test]
+async fn client_dot_segment_update_requires_a_replacement_email() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/private/panel/api/clients/get"))
+        .and(query_param("email", ".."))
+        .respond_with(response(json!({"client":{"email":".."},"usedTraffic":0})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/private/panel/api/clients/update"))
+        .and(query_param("email", ".."))
+        .and(body_json(json!({"enable":false})))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success":false, "msg":"client email must not be '.' or '..'", "obj":null
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/private/panel/api/clients/update"))
+        .and(query_param("email", ".."))
+        .and(query_param("inboundIds", "4"))
+        .and(body_json(json!({
+            "email":"renamed", "enable":false, "flow":"", "reverse":null, "clientHostRuleIds":[]
+        })))
+        .respond_with(response(Value::Null))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/private/panel/api/clients/del"))
+        .and(query_param("email", "."))
+        .and(query_param("keepTraffic", "1"))
+        .respond_with(response(Value::Null))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let client = client(&server);
+    let api = client.clients();
     assert_eq!(api.get("..").await.unwrap().client.email, "..");
+    let error = api
+        .patch(
+            "..",
+            &ClientPatch {
+                enable: Some(false),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), xui_rs::ErrorKind::Api);
     api.patch_on_inbounds(
         "..",
         &ClientPatch {
+            email: Some("renamed".into()),
             enable: Some(false),
             flow: Some(String::new()),
             reverse: Some(None),
@@ -169,7 +198,25 @@ async fn attachment_jobs_and_dot_segment_aliases_use_the_source_contract() {
     )
     .await
     .unwrap();
-    api.delete("..", true).await.unwrap();
+    api.delete(".", true).await.unwrap();
+}
+
+#[tokio::test]
+async fn endpoints_without_dot_segment_aliases_reject_before_sending() {
+    let server = MockServer::start().await;
+    let client = client(&server);
+    let api = client.clients();
+    for name in [".", ".."] {
+        for error in [
+            api.get_by_subscription_id(name).await.unwrap_err(),
+            api.usage_history(name).await.unwrap_err(),
+            api.set_hwid_blocked(name, 3, true).await.unwrap_err(),
+        ] {
+            assert_eq!(error.kind(), xui_rs::ErrorKind::Configuration);
+            assert!(error.to_string().contains("dot-only identifier"));
+        }
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -381,6 +428,19 @@ fn new_inbound_fragments_round_trip_protocol_settings() {
     let value = serde_json::to_value(mtproto).unwrap();
     assert_eq!(value["pendingHandshakesMaxPerIp"], 12);
     assert_eq!(value["preferIp"], "prefer-ipv4");
+
+    for destination in ["", "front.example", "192.0.2.3", "2001:db8::3"] {
+        let wire = json!({"domainFronting":{"ip":destination}});
+        let settings: xui_rs::MtprotoInboundSettings = serde_json::from_value(wire).unwrap();
+        assert_eq!(
+            settings.domain_fronting.as_ref().unwrap().ip.as_deref(),
+            Some(destination)
+        );
+        assert_eq!(
+            serde_json::to_value(settings).unwrap()["domainFronting"]["ip"],
+            destination
+        );
+    }
 }
 
 #[tokio::test]
@@ -489,7 +549,11 @@ async fn client_group_hosts_and_history_match_runtime_fields() {
         (
             "GET",
             "clients/get/subId/id",
-            json!([{"client":{"email":"alice"},"usedTraffic":4}]),
+            json!([
+                {"client":{"email":"alice"},"usedTraffic":4,"tunnelAllowedIPs":{"7":"10.0.0.2/32,fd00::2/128","9":""}},
+                {"client":{"email":"bob"},"usedTraffic":0,"tunnelAllowedIPs":null},
+                {"client":{"email":"charlie"},"usedTraffic":0}
+            ]),
         ),
         (
             "POST",
@@ -501,11 +565,6 @@ async fn client_group_hosts_and_history_match_runtime_fields() {
         ),
         ("POST", "clients/groups/create", json!({"name":"team"})),
         ("POST", "clients/groups/rename", json!({"affected":1})),
-        (
-            "POST",
-            "clients/groups/team/hosts",
-            json!({"hostGroupIds":["group-1"]}),
-        ),
         (
             "POST",
             "clients/bulkAdjust",
@@ -524,7 +583,7 @@ async fn client_group_hosts_and_history_match_runtime_fields() {
             )),
             "clients/hwids/alice/3/block" => mock.and(body_json(json!({"blocked":false}))),
             "clients/bulkAdjust" => mock.and(body_json(json!({
-                "emails":["alice"],"externalLinks":[{"kind":"subscription","value":"https://sub.example.test/test","remark":""}]
+                "emails":["alice"],"externalLinks":[{"kind":"subscription","value":"https://sub.example.test/test","remark":"","enable":false,"expiryTime":2_000_000_000_000_i64,"namePrefix":"edge-"}]
             }))),
             _ => mock,
         };
@@ -540,30 +599,30 @@ async fn client_group_hosts_and_history_match_runtime_fields() {
         api.usage_history("alice").await.unwrap().windows[0].reason,
         xui_rs::TrafficWindowReason::Reset
     );
+    let details = api.get_by_subscription_id("id").await.unwrap();
+    assert_eq!(details[0].used_traffic, 4);
     assert_eq!(
-        api.get_by_subscription_id("id").await.unwrap()[0].used_traffic,
-        4
+        details[0].tunnel_allowed_ips[&7],
+        ["10.0.0.2/32", "fd00::2/128"]
     );
-    assert!(
-        !api.renewal_preview(&xui_rs::ClientRenewalPreviewRequest::default())
-            .await
-            .unwrap()
-            .can_renew
-    );
+    assert!(details[0].tunnel_allowed_ips[&9].is_empty());
+    assert!(details[1].tunnel_allowed_ips.is_empty());
+    assert!(details[2].tunnel_allowed_ips.is_empty());
+    let request = xui_rs::ClientRenewalPreviewRequest::default();
+    assert!(!api.renewal_preview(&request).await.unwrap().can_renew);
     api.create_group_with_hosts("team", &["group-1"])
         .await
         .unwrap();
     api.rename_group_with_hosts("team", "team2", Some(&[]))
         .await
         .unwrap();
-    assert_eq!(
-        api.set_group_hosts("team", &["group-1"]).await.unwrap(),
-        ["group-1"]
-    );
     let link = xui_rs::ClientExternalLinkInput {
         kind: xui_rs::ClientExternalLinkKind::Subscription,
         value: "https://sub.example.test/test".into(),
         remark: String::new(),
+        enable: Some(false),
+        expiry_time: Some(2_000_000_000_000),
+        name_prefix: Some("edge-".into()),
     };
     assert_eq!(
         api.bulk_append_external_links(&["alice"], &[link])
@@ -575,6 +634,47 @@ async fn client_group_hosts_and_history_match_runtime_fields() {
         1
     );
     api.set_hwid_blocked("alice", 3, false).await.unwrap();
+}
+
+#[tokio::test]
+async fn group_host_bindings_send_literal_arrays_and_support_dot_only_names() {
+    let server = MockServer::start().await;
+    for ids in [vec!["group-1"], vec![]] {
+        Mock::given(method("POST"))
+            .and(path("/private/panel/api/clients/groups/team/hosts"))
+            .and(body_json(json!({"hostGroupIds":ids})))
+            .respond_with(response(json!({"hostGroupIds":ids})))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    Mock::given(method("POST"))
+        .and(path("/private/panel/api/clients/groups/rename"))
+        .and(body_json(
+            json!({"oldName":"..","newName":"..","hostGroupIds":["group-2","group-1"]}),
+        ))
+        .respond_with(response(json!({"affected":1})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = client(&server);
+    let api = client.clients();
+    assert_eq!(
+        api.set_group_hosts("team", &["group-1"]).await.unwrap(),
+        ["group-1"]
+    );
+    assert!(
+        api.set_group_hosts("team", &[] as &[&str])
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        api.set_group_hosts("..", &[" group-2 ", "", "group-1", "group-2"])
+            .await
+            .unwrap(),
+        ["group-2", "group-1"]
+    );
 }
 
 #[tokio::test]
@@ -766,4 +866,37 @@ fn keep_alive_supports_canonical_range_zero_and_api_null() {
     for malformed in ["9-1", "01-2", "1-65536"] {
         assert!(serde_json::from_value::<xui_rs::KeepAlive>(json!(malformed)).is_err());
     }
+    assert_eq!(
+        serde_json::from_value::<xui_rs::KeepAlive>(json!(25)).unwrap(),
+        xui_rs::KeepAlive::Seconds(25)
+    );
+    let record: xui_rs::ClientRecord = serde_json::from_value(json!({"keepAlive":70000})).unwrap();
+    assert_eq!(record.keep_alive, xui_rs::KeepAlive::LegacySeconds(70_000));
+    assert!(serde_json::to_value(record.keep_alive).is_err());
+    assert!(
+        serde_json::to_value(record.to_config())
+            .unwrap()
+            .get("keepAlive")
+            .is_none()
+    );
+}
+
+#[test]
+fn forwarding_round_trip_omits_empty_values_unless_explicitly_cleared() {
+    let empty: xui_rs::ClientRecord = serde_json::from_value(json!({"forwardedPorts":""})).unwrap();
+    let mut config = empty.to_config();
+    assert!(
+        serde_json::to_value(&config)
+            .unwrap()
+            .get("forwardedPorts")
+            .is_none()
+    );
+    config.forwarded_ports = Some(String::new());
+    assert_eq!(serde_json::to_value(&config).unwrap()["forwardedPorts"], "");
+    let configured: xui_rs::ClientRecord =
+        serde_json::from_value(json!({"forwardedPorts":"8022"})).unwrap();
+    assert_eq!(
+        serde_json::to_value(configured.to_config()).unwrap()["forwardedPorts"],
+        "8022"
+    );
 }

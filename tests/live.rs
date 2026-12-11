@@ -347,6 +347,7 @@ async fn check_live_client_update(client: &Client, inbound_id: i64) -> TestResul
             kind: xui_rs::ClientExternalLinkKind::Link,
             value: "vless://8a27a178-d6fc-43ec-8788-67ebaa82d7af@example.test:443".into(),
             remark: "SDK live link".into(),
+            ..Default::default()
         };
         let appended = api.bulk_append_external_links(&[&email], &[link]).await?;
         require(
@@ -533,7 +534,8 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
         let status: ServerStatus = serde_json::from_str(text)?;
         require(
             !result.is_error
-                && normalized_version(&status.panel_version) == config.expected_version,
+                && normalized_version(&status.panel_version)
+                    == normalized_version(&config.expected_version),
             "MCP server status did not report the tagged running panel",
         )?;
         for scope in [
