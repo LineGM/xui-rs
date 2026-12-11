@@ -1,6 +1,6 @@
 # Subscription host overrides
 
-`Client::hosts()` covers all 12 routes registered by the 3x-ui v3.8.5
+`Client::hosts()` covers all 13 routes registered by the 3x-ui v3.12.0
 `HostController`, including the documented `/panel/api/hosts/bulk/add` alias.
 
 Hosts are overrides used while generating subscription links and client
@@ -56,7 +56,7 @@ notation. Group IDs in URL paths are percent-encoded as one segment.
 
 ## Typed overrides
 
-`HostSecurity`, `MihomoIpVersion`, and `SubscriptionFormat` expose the v3.8.5
+`HostSecurity`, `MihomoIpVersion`, and `SubscriptionFormat` expose the v3.12.0
 vocabulary while retaining unknown strings from newer panels. `VlessRoute`
 accepts only the source-supported 0–65535 range and maps its disabled state to
 the historical empty-string wire representation.
@@ -70,3 +70,8 @@ override is configured.
 The API uses positive `enabled` arguments although the database stores the
 inverse `isDisabled` flag. Empty bulk ID lists deliberately retain the upstream
 no-op behavior.
+
+`hosts().raw()` returns physical row IDs for per-client bindings.
+`HostOptions` also carries the SNI pool, shared random-SNI flag, TLS cipher
+suites, and number of randomly selected hosts. Client group host bindings use
+logical group IDs through `ClientsApi::set_group_hosts`.

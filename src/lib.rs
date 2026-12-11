@@ -1,4 +1,4 @@
-//! A typed, asynchronous SDK for the complete 3x-ui v3.8.5 API.
+//! A typed, asynchronous SDK for the complete 3x-ui v3.12.0 API.
 //!
 //! API tokens are the preferred authentication mechanism for automation.
 //! Cookie sessions remain available for username/password and 2FA login flows,
@@ -36,9 +36,11 @@ pub mod error;
 pub mod events;
 pub mod hosts;
 pub mod inbounds;
+pub mod mcp;
 pub mod nodes;
 pub mod panel;
 pub mod proxy;
+pub mod reality_watch;
 mod response;
 mod transport;
 
@@ -65,15 +67,29 @@ pub use clients::{
     ClientWithAttachments, ClientsApi, ClientsByGuid, DeletedCount, GroupName, GroupSummary,
     HappLink, LastOnlineByEmail, SortOrder,
 };
+pub use clients::{
+    AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
+    AttachSelection, AttachSelectionResult, BulkExternalLinksResult, ClientChangeLog,
+    ClientChangeSource, ClientNodeUsage, ClientPatch, ClientPortableTraffic, ClientRenewalPreview,
+    ClientRenewalPreviewRequest, ClientTrafficWindow, ClientUsageHistory, KeepAlive,
+    KeepAliveRange, TrafficWindowReason, WireGuardDevice, WireGuardDevicePatch, WireGuardDevices,
+    WireGuardInboundDevices,
+};
 pub use error::{Error, ErrorKind, Result};
 pub use events::{
-    ClientStatsUpdate, EventMessageType, EventStream, EventsApi, InboundTrafficSummary,
-    Invalidation, NotificationLevel, PanelEvent, PanelEventKind, PanelNotification, TrafficDelta,
-    TrafficUpdate, WebSocketClose, XrayStateChange,
+    ClientStatsUpdate, ClientTrafficSource, EventMessageType, EventStream, EventsApi,
+    InboundTrafficSummary, Invalidation, NotificationLevel, PanelEvent, PanelEventKind,
+    PanelNotification, TrafficDelta, TrafficUpdate, WebSocketClose, XrayStateChange,
 };
 pub use hosts::{
     HostGroup, HostJsonOverride, HostOptions, HostRow, HostSecurity, HostsApi, MihomoIpVersion,
     SubscriptionFormat, VlessRoute,
+};
+pub use inbounds::{
+    AmneziaWgKernelBlocker, AmneziaWgKernelBlockerCode, AmneziaWgKernelReadiness,
+    MasqueInboundSettings, MtprotoDomainFronting, MtprotoInboundSettings, MtprotoIpPreference,
+    NodeClientTraffic, NodeInboundTraffic, NodeSnapshotAttachment, NodeSnapshotStructure,
+    NodeTrafficSnapshot, TunInboundSettings,
 };
 pub use inbounds::{
     AmneziaWgServerSettings, BulkDeleteClientsResult, BulkDeleteInboundsResult, ClientTraffic,
@@ -81,13 +97,21 @@ pub use inbounds::{
     InboundOption, InboundProtocol, InboundsApi, ShareAddressStrategy, SkippedClient,
     SkippedInbound, TrafficPushRequest, TrafficReset, TuicServerSettings,
 };
-pub use nodes::{
-    NodeInboundSyncMode, NodeMetric, NodeMtlsCa, NodeProbeResult, NodeRequest, NodeScheme,
-    NodeStatus, NodeTlsVerifyMode, NodeUpdateChannel, NodeUpdateResult, NodeView, NodesApi,
-    RemoteInboundOption, RemoteInboundProtocol,
+pub use mcp::{
+    McpApi, McpContent, McpImplementation, McpInitialization, McpResponse, McpRpcError,
+    McpServerCapabilities, McpTool, McpToolAnnotations, McpToolPage, McpToolResult,
+    McpToolsCapability, McpToolset,
 };
-pub use panel::{OpenApiDocument, PanelApi};
+pub use nodes::{
+    NodeCapability, NodeConfigEncoding, NodeInboundSyncMode, NodeMetric, NodeMtlsCa,
+    NodeProbeResult, NodeRequest, NodeScheme, NodeStatus, NodeTlsVerifyMode, NodeUpdateChannel,
+    NodeUpdateResult, NodeView, NodesApi, RemoteInboundOption, RemoteInboundProtocol,
+};
+pub use panel::{OpenApiDocument, PanelApi, Sponsor, SponsorList, SponsorLogo};
 pub use proxy::{ProxyConfig, ProxyError, ProxyScheme};
+pub use reality_watch::{
+    RealityWatchApi, RealityWatchConfig, RealityWatchEvent, RealityWatchStatus,
+};
 pub use server::{
     AmneziaWgLogs, AmneziaWgPeerActivity, AmneziaWgStatus, AppStats, ClientIpObservation,
     ClientIpRecord, DatabaseFile, DiskIo, EchKeyPair, Fail2banStatus, HistoryBucket,
@@ -97,6 +121,10 @@ pub use server::{
     RealityScanResult, ResourceUsage, ServerApi, ServerStatus, SystemMetric, VlessEncryptionAuth,
     VlessEncryptionOptions, WebCertificateFiles, X25519KeyPair, XrayConfig, XrayLogEntry,
     XrayLogEvent, XrayLogRequest, XrayMetric, XrayMetricsState, XrayObservatoryEntry, XrayStatus,
+};
+pub use server::{
+    NetworkInterfaceOption, NetworkInterfaces, NetworkTrafficMode, NetworkTrafficSelection,
+    OverviewHistory, ResourceScope,
 };
 pub use settings::{
     ApiTokenCreateRequest, ApiTokenMetadata, ApiTokenScope, BalancerStatus, CreatedApiToken,
@@ -110,13 +138,16 @@ pub use settings::{
     TelegramSettings, TestEgressResult, TestEndpointResult, UserCredentialsUpdate,
     WarpRegistration, WebSettings, XraySettingsApi, XraySettingsSnapshot,
 };
+pub use settings::{
+    IncySettings, PanelRestart, TgBotCapabilities, WarpMasqueRegistration, WechatSettings,
+};
 pub use subscription::{
-    DEFAULT_SUBSCRIPTION_RESPONSE_BODY_LIMIT, HappMetadata, HwidSlotStatus, SubscriptionClient,
-    SubscriptionClientBuilder, SubscriptionDecodeError, SubscriptionDevice, SubscriptionDocument,
-    SubscriptionInfo, SubscriptionJson, SubscriptionMetadata, SubscriptionResponse,
-    SubscriptionTraffic,
+    DEFAULT_SUBSCRIPTION_RESPONSE_BODY_LIMIT, HappMetadata, HwidRejection, HwidSlotStatus,
+    IncyMetadata, SubscriptionClient, SubscriptionClientBuilder, SubscriptionDecodeError,
+    SubscriptionDevice, SubscriptionDocument, SubscriptionInfo, SubscriptionJson,
+    SubscriptionMetadata, SubscriptionResponse, SubscriptionTraffic,
 };
 pub use subscription_balancers::{
-    SubscriptionBalancer, SubscriptionBalancerInput, SubscriptionBalancerStrategy,
-    SubscriptionBalancersApi,
+    SubscriptionBalancer, SubscriptionBalancerInput, SubscriptionBalancerProblem,
+    SubscriptionBalancerProblemCode, SubscriptionBalancerStrategy, SubscriptionBalancersApi,
 };

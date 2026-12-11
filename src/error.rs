@@ -23,6 +23,8 @@ pub enum ErrorKind {
     Forbidden,
     /// Non-success HTTP status other than 401 or 403.
     HttpStatus,
+    /// A public subscription request was denied based on its device.
+    SubscriptionDeviceRejected,
     /// HTTP transport or response-body IO failure.
     Transport,
     /// HTTP response body exceeded its configured memory limit.
@@ -31,6 +33,8 @@ pub enum ErrorKind {
     Encode,
     /// Application-level rejection in a successful HTTP response.
     Api,
+    /// The panel refused an unapproved private network target.
+    PrivateTarget,
     /// HTTP response JSON decoding failure.
     Decode,
     /// Invalid UTF-8 response body.
@@ -57,10 +61,12 @@ impl ErrorKind {
             Self::Unauthorized => "unauthorized",
             Self::Forbidden => "forbidden",
             Self::HttpStatus => "http_status",
+            Self::SubscriptionDeviceRejected => "subscription_device_rejected",
             Self::Transport => "transport",
             Self::ResponseTooLarge => "response_too_large",
             Self::Encode => "encode",
             Self::Api => "api",
+            Self::PrivateTarget => "private_target",
             Self::Decode => "decode",
             Self::Utf8 => "utf8",
             Self::WebSocketConnectTimeout => "websocket_connect_timeout",
@@ -116,6 +122,17 @@ pub enum Error {
         status: StatusCode,
     },
 
+    /// The public subscription server rejected this request's device.
+    #[error("{method} {url} was denied: {reason}")]
+    SubscriptionDeviceRejected {
+        /// HTTP method used for the request.
+        method: Method,
+        /// Request URL with the subscription identifier redacted.
+        url: Box<Url>,
+        /// Reason supplied by the device-limit headers.
+        reason: crate::HwidRejection,
+    },
+
     /// The request could not be sent or its body could not be read.
     #[error("request {method} {url} failed: {source}")]
     Transport {
@@ -159,6 +176,17 @@ pub enum Error {
         /// Request URL.
         url: Box<Url>,
         /// Human-readable message returned by 3x-ui.
+        message: String,
+    },
+
+    /// The panel refused a probe of a private network target.
+    #[error("panel rejected private target for {method} {url}: {message}")]
+    PrivateTarget {
+        /// HTTP method of the panel request.
+        method: Method,
+        /// Request URL.
+        url: Box<Url>,
+        /// Diagnostic from the panel.
         message: String,
     },
 
@@ -228,7 +256,7 @@ pub enum Error {
         source: serde_json::Error,
     },
 
-    /// The panel sent a data-frame format not used by the v3.8.5 protocol.
+    /// The panel sent a data-frame format not used by the v3.12.0 protocol.
     #[error("unexpected WebSocket {kind} frame from {url}")]
     UnexpectedWebSocketFrame {
         /// WebSocket endpoint.
@@ -255,10 +283,12 @@ impl Error {
             Self::Unauthorized { .. } => ErrorKind::Unauthorized,
             Self::Forbidden { .. } => ErrorKind::Forbidden,
             Self::HttpStatus { .. } => ErrorKind::HttpStatus,
+            Self::SubscriptionDeviceRejected { .. } => ErrorKind::SubscriptionDeviceRejected,
             Self::Transport { .. } => ErrorKind::Transport,
             Self::ResponseTooLarge { .. } => ErrorKind::ResponseTooLarge,
             Self::Encode { .. } => ErrorKind::Encode,
             Self::Api { .. } => ErrorKind::Api,
+            Self::PrivateTarget { .. } => ErrorKind::PrivateTarget,
             Self::Decode { .. } => ErrorKind::Decode,
             Self::Utf8 { .. } => ErrorKind::Utf8,
             Self::WebSocketConnectTimeout { .. } => ErrorKind::WebSocketConnectTimeout,
@@ -280,6 +310,7 @@ impl Error {
             Self::Unauthorized { .. } => Some(StatusCode::UNAUTHORIZED),
             Self::Forbidden { .. } => Some(StatusCode::FORBIDDEN),
             Self::HttpStatus { status, .. } => Some(*status),
+            Self::SubscriptionDeviceRejected { .. } => Some(StatusCode::NOT_FOUND),
             _ => None,
         }
     }
@@ -290,9 +321,11 @@ impl Error {
             Self::Unauthorized { method, .. }
             | Self::Forbidden { method, .. }
             | Self::HttpStatus { method, .. }
+            | Self::SubscriptionDeviceRejected { method, .. }
             | Self::Transport { method, .. }
             | Self::ResponseTooLarge { method, .. }
             | Self::Api { method, .. }
+            | Self::PrivateTarget { method, .. }
             | Self::Decode { method, .. }
             | Self::Utf8 { method, .. }
             | Self::MissingObject { method, .. } => Some(method),
@@ -306,9 +339,11 @@ impl Error {
             Self::Unauthorized { url, .. }
             | Self::Forbidden { url, .. }
             | Self::HttpStatus { url, .. }
+            | Self::SubscriptionDeviceRejected { url, .. }
             | Self::Transport { url, .. }
             | Self::ResponseTooLarge { url, .. }
             | Self::Api { url, .. }
+            | Self::PrivateTarget { url, .. }
             | Self::Decode { url, .. }
             | Self::Utf8 { url, .. }
             | Self::WebSocketConnectTimeout { url, .. }
@@ -396,10 +431,15 @@ mod tests {
             (ErrorKind::Unauthorized, "unauthorized"),
             (ErrorKind::Forbidden, "forbidden"),
             (ErrorKind::HttpStatus, "http_status"),
+            (
+                ErrorKind::SubscriptionDeviceRejected,
+                "subscription_device_rejected",
+            ),
             (ErrorKind::Transport, "transport"),
             (ErrorKind::ResponseTooLarge, "response_too_large"),
             (ErrorKind::Encode, "encode"),
             (ErrorKind::Api, "api"),
+            (ErrorKind::PrivateTarget, "private_target"),
             (ErrorKind::Decode, "decode"),
             (ErrorKind::Utf8, "utf8"),
             (

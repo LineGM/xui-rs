@@ -5,7 +5,7 @@ use serde_json::Value;
 use url::Url;
 
 use super::{
-    SubscriptionDevice, SubscriptionDocument, SubscriptionInfo, SubscriptionJson,
+    HwidRejection, SubscriptionDevice, SubscriptionDocument, SubscriptionInfo, SubscriptionJson,
     SubscriptionMetadata, SubscriptionResponse,
 };
 use crate::{
@@ -676,6 +676,15 @@ impl SubscriptionClient {
         )
         .await?;
         let status = response.status();
+        if status == reqwest::StatusCode::NOT_FOUND
+            && let Some(reason) = HwidRejection::from_headers(response.headers())
+        {
+            return Err(Error::SubscriptionDeviceRejected {
+                method,
+                url: Box::new(redacted_url),
+                reason,
+            });
+        }
         if !status.is_success() {
             return Err(Error::HttpStatus {
                 method,

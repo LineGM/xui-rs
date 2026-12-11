@@ -7,7 +7,7 @@ pub use client::{
     DEFAULT_SUBSCRIPTION_RESPONSE_BODY_LIMIT, SubscriptionClient, SubscriptionClientBuilder,
 };
 pub use models::{
-    HappMetadata, HwidSlotStatus, SubscriptionDecodeError, SubscriptionDevice,
-    SubscriptionDocument, SubscriptionInfo, SubscriptionJson, SubscriptionMetadata,
-    SubscriptionResponse, SubscriptionTraffic,
+    HappMetadata, HwidRejection, HwidSlotStatus, IncyMetadata, SubscriptionDecodeError,
+    SubscriptionDevice, SubscriptionDocument, SubscriptionInfo, SubscriptionJson,
+    SubscriptionMetadata, SubscriptionResponse, SubscriptionTraffic,
 };

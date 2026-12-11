@@ -191,6 +191,66 @@
     {
       "method": "post",
       "path": "/panel/api/clients/happLink/{id}"
+    },
+    {
+      "method": "delete",
+      "path": "/panel/api/clients/wireguardDevices/{deviceId}"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/attachCandidates"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/bulkAttach/{id}"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/get"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/get/subId/{subId}"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/usageHistory/{email}"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/wireguardDevices"
+    },
+    {
+      "method": "patch",
+      "path": "/panel/api/clients/wireguardDevices/{deviceId}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/del"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/groups/{name}/hosts"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/hwids/{email}/{id}/block"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/renewalPreview"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/update"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/wireguardDevices"
+    },
+    {
+      "method": "put",
+      "path": "/panel/api/clients/wireguardDevices/limit"
     }
   ]
 }

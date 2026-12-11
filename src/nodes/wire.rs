@@ -1,0 +1,117 @@
+use std::fmt::Write;
+
+use reqwest::{RequestBuilder, header};
+
+use crate::{Error, Result};
+
+pub(crate) const CAPABILITIES_HEADER: &str = "x-3x-node-caps";
+pub(crate) const MASTER_PUSH_HEADER: &str = "x-3x-master-push";
+
+const SHA256_HEADER: &str = "x-config-sha256";
+const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
+const ZSTD_MIN_BYTES: usize = 1024;
+
+/// Configuration envelope to use when sending requests as a managing node.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NodeConfigEncoding {
+    /// Hash the JSON body without compression.
+    #[default]
+    Identity,
+    /// Hash the JSON body and compress it with Zstandard when at least 1 KiB.
+    Zstd,
+}
+
+/// A capability advertised by a node in `X-3x-Node-Caps`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum NodeCapability {
+    /// Compressed node configuration envelope.
+    Zstd,
+    /// `AmneziaWG` kernel datapath.
+    AmneziaWgKernel,
+    /// Scheduled inbound resets can preserve client counters.
+    PreserveClientTraffic,
+    /// Multiple `WireGuard` devices per client.
+    WireGuardDevices,
+    /// Revisioned node traffic snapshot format v1.
+    TrafficSnapshotV1,
+    /// An additional capability token from the node.
+    Other(String),
+}
+
+impl NodeCapability {
+    pub(crate) fn parse_list(value: &str) -> Vec<Self> {
+        value
+            .split(',')
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| match value {
+                "zstd" => Self::Zstd,
+                "awg-kernel" => Self::AmneziaWgKernel,
+                "preserve-client-traffic" => Self::PreserveClientTraffic,
+                "wg-devices" => Self::WireGuardDevices,
+                "traffic-snapshot-v1" => Self::TrafficSnapshotV1,
+                other => Self::Other(other.to_owned()),
+            })
+            .collect()
+    }
+}
+
+pub(crate) struct NodeEnvelope {
+    bytes: Vec<u8>,
+    hash: String,
+    compressed: bool,
+}
+
+impl NodeEnvelope {
+    pub(crate) fn json(
+        body: &(impl serde::Serialize + ?Sized),
+        encoding: NodeConfigEncoding,
+    ) -> Result<Self> {
+        use sha2::{Digest, Sha256};
+
+        let mut bytes = serde_json::to_vec(body).map_err(|source| Error::Encode {
+            operation: "node configuration envelope",
+            source,
+        })?;
+        if bytes.len() > MAX_BODY_BYTES {
+            return Err(Error::Configuration(
+                "3x-ui node configuration envelopes accept at most 8 MiB of JSON".into(),
+            ));
+        }
+        let mut hash = String::with_capacity(64);
+        for byte in Sha256::digest(&bytes) {
+            write!(&mut hash, "{byte:02x}").expect("writing to a String is infallible");
+        }
+        let compressed = encoding == NodeConfigEncoding::Zstd && bytes.len() >= ZSTD_MIN_BYTES;
+        if compressed {
+            bytes =
+                zstd::bulk::compress(&bytes, zstd::DEFAULT_COMPRESSION_LEVEL).map_err(|error| {
+                    Error::Configuration(format!(
+                        "could not compress the node configuration: {error}"
+                    ))
+                })?;
+        }
+        if bytes.len() > MAX_BODY_BYTES {
+            return Err(Error::Configuration(
+                "encoded node configuration exceeds 8 MiB".into(),
+            ));
+        }
+        Ok(Self {
+            bytes,
+            hash,
+            compressed,
+        })
+    }
+
+    pub(crate) fn apply(&self, mut request: RequestBuilder) -> RequestBuilder {
+        if self.compressed {
+            request = request.header(header::CONTENT_ENCODING, "zstd");
+        }
+        request
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(SHA256_HEADER, &self.hash)
+            .body(self.bytes.clone())
+    }
+}

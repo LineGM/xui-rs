@@ -1,7 +1,56 @@
-use std::fmt;
+use std::{collections::BTreeMap, fmt};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+/// Public sponsor directory shown on the panel login page.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct SponsorList {
+    /// Contact URL for sponsorship enquiries.
+    #[serde(default)]
+    pub contact: String,
+    /// Active sponsor entries.
+    #[serde(default, deserialize_with = "crate::response::null_default")]
+    pub sponsors: Vec<Sponsor>,
+}
+
+/// One active sponsor entry.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct Sponsor {
+    /// Sponsor identifier.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Browser-facing logo URL.
+    #[serde(default)]
+    pub logo: String,
+    /// Sponsor website.
+    pub link: String,
+    /// Placement identifiers such as `login`.
+    #[serde(default)]
+    pub slots: Vec<String>,
+    /// Localized headings keyed by language.
+    #[serde(default, deserialize_with = "crate::response::null_default")]
+    pub title: BTreeMap<String, String>,
+    /// Localized descriptions keyed by language.
+    #[serde(default, deserialize_with = "crate::response::null_default")]
+    pub text: BTreeMap<String, String>,
+    /// Inclusive activation time in RFC 3339 format, when set.
+    pub from: Option<String>,
+    /// End time in RFC 3339 format.
+    pub until: String,
+    /// Explicit activation override, when set.
+    pub enable: Option<bool>,
+}
+
+/// Bytes and HTTP content type of a sponsor logo.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SponsorLogo {
+    /// MIME type supplied by the panel.
+    pub content_type: Option<String>,
+    /// Encoded image.
+    pub bytes: Vec<u8>,
+}
 
 /// Runtime `OpenAPI` document embedded in the connected panel.
 ///

@@ -238,6 +238,81 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
         "/panel/api/clients/groups/bulkRemove",
         Some("post_panel_api_clients_groups_bulkRemove"),
     ),
+    (
+        "delete",
+        "/panel/api/clients/wireguardDevices/{deviceId}",
+        Some("delete_panel_api_clients_wireguardDevices_deviceId"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/attachCandidates",
+        Some("get_panel_api_clients_attachCandidates"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/bulkAttach/{id}",
+        Some("get_panel_api_clients_bulkAttach_id"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/get",
+        Some("get_panel_api_clients_get"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/get/subId/{subId}",
+        Some("get_panel_api_clients_get_subId_subId"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/usageHistory/{email}",
+        Some("get_panel_api_clients_usageHistory_email"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/wireguardDevices",
+        Some("get_panel_api_clients_wireguardDevices"),
+    ),
+    (
+        "patch",
+        "/panel/api/clients/wireguardDevices/{deviceId}",
+        Some("patch_panel_api_clients_wireguardDevices_deviceId"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/del",
+        Some("post_panel_api_clients_del"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/groups/{name}/hosts",
+        Some("post_panel_api_clients_groups_name_hosts"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/hwids/{email}/{id}/block",
+        Some("post_panel_api_clients_hwids_email_id_block"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/renewalPreview",
+        Some("post_panel_api_clients_renewalPreview"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/update",
+        Some("post_panel_api_clients_update"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/wireguardDevices",
+        Some("post_panel_api_clients_wireguardDevices"),
+    ),
+    (
+        "put",
+        "/panel/api/clients/wireguardDevices/limit",
+        Some("put_panel_api_clients_wireguardDevices_limit"),
+    ),
 ];
 
 /// Compares the SDK route inventory with both tagged `OpenAPI` operations and Go-router snapshots.
@@ -245,7 +320,7 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
 #[test]
 fn sdk_covers_openapi_and_source_routes() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
     let paths = openapi["paths"].as_object().unwrap();
     let documented = paths
         .iter()
@@ -274,11 +349,11 @@ fn sdk_covers_openapi_and_source_routes() {
             operation.map(|operation| (*method, *path, operation))
         })
         .collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 47);
+    assert_eq!(documented.len(), 62);
     assert_eq!(documented, implemented_openapi);
 
     let source: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.8.5.clients-routes.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.clients-routes.json")).unwrap();
     let source_routes = source["routes"]
         .as_array()
         .unwrap()
@@ -294,6 +369,6 @@ fn sdk_covers_openapi_and_source_routes() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source_routes.len(), 47);
+    assert_eq!(source_routes.len(), 62);
     assert_eq!(source_routes, implemented_routes);
 }

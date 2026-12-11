@@ -28,7 +28,25 @@ async fn mount_csrf(server: &MockServer, expected_calls: u64) {
 #[tokio::test]
 async fn login_fetches_csrf_and_lets_cookie_jar_manage_the_session() {
     let server = MockServer::start().await;
-    mount_csrf(&server, 1).await;
+    Mock::given(matchers::method("GET"))
+        .and(matchers::path("/secret/csrf-token"))
+        .and(|request: &wiremock::Request| !request.headers.contains_key("cookie"))
+        .respond_with(
+            json_response(serde_json::json!({"success": true, "obj": "csrf-value"}))
+                .insert_header("set-cookie", "3x-ui=preauth-cookie; Path=/secret/"),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(matchers::method("GET"))
+        .and(matchers::path("/secret/csrf-token"))
+        .and(matchers::header("cookie", "3x-ui=authenticated-cookie"))
+        .respond_with(json_response(
+            serde_json::json!({"success": true, "obj": "session-csrf"}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
     Mock::given(matchers::method("POST"))
         .and(matchers::path("/secret/login"))
         .and(matchers::header("x-csrf-token", "csrf-value"))
@@ -53,7 +71,7 @@ async fn login_fetches_csrf_and_lets_cookie_jar_manage_the_session() {
         .await;
     Mock::given(matchers::method("POST"))
         .and(matchers::path("/secret/logout"))
-        .and(matchers::header("x-csrf-token", "csrf-value"))
+        .and(matchers::header("x-csrf-token", "session-csrf"))
         .and(matchers::header("cookie", "3x-ui=authenticated-cookie"))
         .respond_with(json_response(serde_json::json!({ "success": true })))
         .expect(1)

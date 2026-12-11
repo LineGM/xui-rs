@@ -79,11 +79,11 @@ pub enum MihomoIpVersion {
     Dual,
     /// IPv4 only.
     Ipv4,
-    /// IPv6 only.
+    /// `IPv6` only.
     Ipv6,
     /// Dual stack preferring IPv4.
     Ipv4Prefer,
-    /// Dual stack preferring IPv6.
+    /// Dual stack preferring `IPv6`.
     Ipv6Prefer,
     /// Value introduced by a newer panel release.
     Other(String),
@@ -371,6 +371,15 @@ pub struct HostOptions {
     pub security: HostSecurity,
     /// TLS/REALITY server name override.
     pub sni: String,
+    /// Pool of alternative server names used when rendering subscription links.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub snis: Vec<String>,
+    /// Shares one randomly selected SNI across the generated configurations.
+    pub sni_shared_random: bool,
+    /// TLS cipher suite override as a colon-separated string.
+    pub cipher_suites: String,
+    /// Number of this group's hosts chosen when random selection is enabled.
+    pub random_count: u32,
     /// HTTP Host header override.
     pub host_header: String,
     /// Transport path override.

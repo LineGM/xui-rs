@@ -74,7 +74,7 @@ async fn empty_all_links_normalizes_the_upstream_null_slice() {
 /// Exercises inbound routes against HTTP mocks to verify methods, authentication, and payloads.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
-async fn every_v385_inbound_route_is_wired() {
+async fn inbound_lifecycle_and_administration_use_expected_wire_formats() {
     let server = MockServer::start().await;
     let routes = [
         (

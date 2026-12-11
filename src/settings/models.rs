@@ -5,10 +5,183 @@ use std::{collections::BTreeMap, fmt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Listener information returned when the server schedules a panel restart.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PanelRestart {
+    /// Whether the request reached the panel over direct TLS.
+    pub tls: bool,
+    /// Whether the next listener is configured for direct TLS.
+    pub next_tls: bool,
+    /// Port on which the request reached the panel.
+    pub port: u16,
+    /// Configured port of the next listener.
+    pub next_port: u16,
+}
+
+/// Result of enrolling a separate WARP device for MASQUE.
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WarpMasqueRegistration {
+    /// PEM-encoded ECDSA private key.
+    pub private_key: String,
+    /// Remote public key returned by the service.
+    pub public_key: String,
+    /// Addresses provided by the WARP service.
+    pub address: Vec<String>,
+    /// WARP MASQUE endpoint host.
+    pub endpoint: String,
+}
+
+impl fmt::Debug for WarpMasqueRegistration {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("WarpMasqueRegistration")
+            .field("endpoint", &self.endpoint)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Runtime capabilities of the configured Telegram bot.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TgBotCapabilities {
+    /// Whether Telegram inline queries are enabled for the bot.
+    pub inline_enabled: bool,
+    /// Whether Telegram restricts which group messages reach the bot.
+    pub group_privacy: bool,
+    /// The Telegram username of the bot.
+    pub username: String,
+    /// Whether the bot service is running.
+    pub running: bool,
+}
+
+/// `WeChat` notification and scheduled-report settings.
+#[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct WechatSettings {
+    /// Enables `WeChat` notifications.
+    pub wechat_enable: bool,
+    /// `WeChat` channel or bot mode.
+    pub wechat_mode: String,
+    /// Webhook URL. A blank update preserves the stored endpoint.
+    #[serde(rename = "wechatWebhookURL")]
+    pub wechat_webhook_url: String,
+    /// Bot token. A blank update preserves the stored token.
+    pub wechat_token: String,
+    /// Notification language.
+    pub wechat_lang: String,
+    /// Enables scheduled `WeChat` reports.
+    pub wechat_report_enable: bool,
+    /// Scheduled report time.
+    pub wechat_run_time: String,
+    /// Comma-separated enabled event identifiers.
+    pub wechat_enabled_events: String,
+    /// CPU warning percentage.
+    pub wechat_cpu: u8,
+    /// Memory warning percentage.
+    pub wechat_memory: u8,
+}
+
+impl fmt::Debug for WechatSettings {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("WechatSettings")
+            .field("wechat_enable", &self.wechat_enable)
+            .field("wechat_mode", &self.wechat_mode)
+            .field("wechat_report_enable", &self.wechat_report_enable)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Incy application-management directives. String directives are passed
+/// through as configured, with an empty value leaving the app setting alone.
+#[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct IncySettings {
+    /// Detects the Incy user agent automatically.
+    pub sub_incy_app_auto_detect: bool,
+    /// Profile description.
+    pub sub_incy_profile_description: String,
+    /// Profile sorting directive.
+    pub sub_incy_sort_order: String,
+    /// Support email address.
+    pub sub_incy_support_email: String,
+    /// Announcement URL.
+    pub sub_incy_announce_url: String,
+    /// Premium URL.
+    pub sub_incy_premium_url: String,
+    /// Banner message.
+    pub sub_incy_banner_text: String,
+    /// Banner button label.
+    pub sub_incy_banner_button_text: String,
+    /// Banner button destination.
+    pub sub_incy_banner_button_url: String,
+    /// Banner background color.
+    pub sub_incy_banner_bg_color: String,
+    /// Banner button color.
+    pub sub_incy_banner_button_color: String,
+    /// Subscription URL visibility directive.
+    pub sub_incy_hide_url: String,
+    /// Configuration check visibility directive.
+    pub sub_incy_hide_check: String,
+    /// Unlimited-usage display directive.
+    pub sub_incy_no_limit_enabled: String,
+    /// Per-app proxy enable directive.
+    pub sub_incy_per_app_enable: String,
+    /// Per-app proxy selection mode.
+    pub sub_incy_per_app_mode: String,
+    /// Per-app proxy application list.
+    pub sub_incy_per_app_list: String,
+    /// Packet fragmentation enable directive.
+    pub sub_incy_fragmentation_enable: String,
+    /// Fragmentation lengths.
+    pub sub_incy_fragment_length: String,
+    /// Fragmentation intervals.
+    pub sub_incy_fragment_interval: String,
+    /// Packets selected for fragmentation.
+    pub sub_incy_fragment_packets: String,
+    /// Noise packet enable directive.
+    pub sub_incy_noises_enable: String,
+    /// Noise packet type.
+    pub sub_incy_noises_type: String,
+    /// Noise packet payload or size.
+    pub sub_incy_noises_packet: String,
+    /// Noise packet delay.
+    pub sub_incy_noises_delay: String,
+    /// Server address resolution enable directive.
+    pub sub_incy_resolve_enable: String,
+    /// Resolver domain for server addresses.
+    pub sub_incy_resolve_dns_domain: String,
+    /// Resolver IP for server addresses.
+    pub sub_incy_resolve_dns_ip: String,
+}
+
+impl fmt::Debug for IncySettings {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("IncySettings")
+            .field("sub_incy_app_auto_detect", &self.sub_incy_app_auto_detect)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Panel listener, session, and outbound settings.
 #[derive(Clone, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct WebSettings {
+    /// Public address refresh interval in minutes. Zero keeps the first result.
+    pub public_ip_refresh_minutes: u32,
+    /// Enables `IPv6` detection when no override is configured.
+    pub public_ipv6_detect: bool,
+    /// Public IPv4 override, or an empty string for detection.
+    pub public_ipv4_override: String,
+    /// Public `IPv6` override, or an empty string for detection.
+    pub public_ipv6_override: String,
+    /// Network accounting selection policy.
+    pub network_traffic_mode: crate::NetworkTrafficMode,
+    /// Network interface used by manual mode.
+    pub network_traffic_interface: String,
     /// Listener IP, or an empty string for all interfaces.
     pub web_listen: String,
     /// Public panel domain.
@@ -167,6 +340,12 @@ impl fmt::Debug for SmtpSettings {
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct SecuritySettings {
+    /// Enables the built-in panel MCP service.
+    pub mcp_enable: bool,
+    /// Consecutive failed heartbeats before a node is marked offline.
+    pub node_down_threshold: u8,
+    /// Timeout in seconds for a node traffic poll.
+    pub node_traffic_fetch_timeout: u32,
     /// Comma-separated host:port candidates for REALITY scans.
     pub reality_scan_candidates: String,
     /// Percentage below which an outbound is treated as down.
@@ -195,6 +374,12 @@ impl fmt::Debug for SecuritySettings {
             .field("two_factor_enable", &self.two_factor_enable)
             .field("two_factor_token", &"[REDACTED]")
             .field("warp_update_interval", &self.warp_update_interval)
+            .field("mcp_enable", &self.mcp_enable)
+            .field("node_down_threshold", &self.node_down_threshold)
+            .field(
+                "node_traffic_fetch_timeout",
+                &self.node_traffic_fetch_timeout,
+            )
             .finish()
     }
 }
@@ -203,6 +388,27 @@ impl fmt::Debug for SecuritySettings {
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct SubscriptionSettings {
+    /// Return a substitute configuration on a rejected HWID request.
+    pub sub_hwid_reject_with_config: bool,
+    /// Subscription host ordering mode.
+    pub sub_host_sort_mode: String,
+    /// Configured user agent for fetching external subscriptions.
+    pub external_sub_user_agent: String,
+    /// Enables the subscription listener's HTTP rate limit.
+    pub sub_rate_limit_enable: bool,
+    /// Maximum rate used by the subscription limiter.
+    pub sub_rate_limit: u32,
+    /// Interval in minutes between external traffic reports.
+    pub external_traffic_inform_interval: u32,
+    /// Whether depletion alone should trigger a core restart.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub restart_xray_on_client_depleted: Option<bool>,
+    /// Retains remote Clash DNS and sniffer sections when enabled.
+    #[serde(rename = "subClashRemoteDNS")]
+    pub sub_clash_remote_dns: bool,
+    /// Incy application-management settings.
+    #[serde(flatten)]
+    pub incy: IncySettings,
     /// Enables local Happ Crypt5 link generation.
     pub happ_link_enable: bool,
     /// Adds a synthetic usage/status node to subscriptions.
@@ -461,6 +667,8 @@ impl fmt::Debug for DiscordSettings {
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct HappSettings {
+    /// Happ local proxy authentication directive.
+    pub sub_happ_local_proxy_auth: String,
     /// Always requests device identification from Happ.
     pub sub_happ_always_hwid: bool,
     /// Automatically connects after importing the subscription.
@@ -523,6 +731,9 @@ impl fmt::Debug for HappSettings {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct PanelSettings {
+    /// `WeChat` notification settings.
+    #[serde(flatten)]
+    pub wechat: WechatSettings,
     /// Web listener and session settings.
     #[serde(flatten)]
     pub web: WebSettings,
@@ -553,6 +764,11 @@ pub struct PanelSettings {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PanelSettingsView {
+    /// A `WeChat` webhook URL is stored.
+    #[serde(rename = "hasWechatWebhookURL")]
+    pub has_wechat_webhook_url: bool,
+    /// A `WeChat` token is stored.
+    pub has_wechat_token: bool,
     /// Redacted settings.
     #[serde(flatten)]
     pub settings: PanelSettings,
@@ -575,9 +791,14 @@ pub struct PanelSettingsView {
 }
 
 /// Full-replacement settings update plus request-only secret controls.
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PanelSettingsUpdate {
+    /// Explicitly clears the stored `WeChat` webhook URL.
+    #[serde(rename = "clearWechatWebhookURL")]
+    pub clear_wechat_webhook_url: bool,
+    /// Explicitly clears the stored `WeChat` token.
+    pub clear_wechat_token: bool,
     /// Complete settings replacement.
     #[serde(flatten)]
     pub settings: PanelSettings,
@@ -591,6 +812,16 @@ pub struct PanelSettingsUpdate {
     pub clear_ldap_password: bool,
     /// Explicitly clears the stored SMTP password.
     pub clear_smtp_password: bool,
+}
+
+impl fmt::Debug for PanelSettingsUpdate {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("PanelSettingsUpdate")
+            .field("settings", &self.settings)
+            .field("two_factor_code", &"[REDACTED]")
+            .finish_non_exhaustive()
+    }
 }
 
 impl PanelSettingsUpdate {
@@ -718,6 +949,8 @@ pub enum ApiTokenScope {
     Monitor,
     /// Node synchronization access.
     NodeSync,
+    /// Node synchronization plus direct panel restart and update.
+    NodeAdmin,
 }
 
 impl ApiTokenScope {
@@ -726,6 +959,7 @@ impl ApiTokenScope {
             Self::Admin => "admin",
             Self::Monitor => "monitor",
             Self::NodeSync => "node-sync",
+            Self::NodeAdmin => "node-admin",
         }
     }
 }
@@ -1133,7 +1367,7 @@ pub struct TestEndpointResult {
 pub struct TestEgressResult {
     /// Observed IPv4 address.
     pub ipv4: String,
-    /// Observed IPv6 address.
+    /// Observed `IPv6` address.
     pub ipv6: String,
     /// Observed country code.
     pub country: String,
@@ -1472,6 +1706,7 @@ mod tests {
         assert_eq!(ApiTokenScope::Admin.as_str(), "admin");
         assert_eq!(ApiTokenScope::Monitor.as_str(), "monitor");
         assert_eq!(ApiTokenScope::NodeSync.as_str(), "node-sync");
+        assert_eq!(ApiTokenScope::NodeAdmin.as_str(), "node-admin");
         let request = ApiTokenCreateRequest::new("deploy");
         assert_eq!(request.name, "deploy");
         assert_eq!(request.scope, ApiTokenScope::Admin);

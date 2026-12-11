@@ -1,29 +1,30 @@
 # Real-time WebSocket events
 
 `Client::events()` covers the complete real-time protocol registered by 3x-ui
-v3.8.5. The endpoint is the panel base path plus `/ws`, so custom secret paths
+v3.12.0. The endpoint is the panel base path plus `/ws`, so custom secret paths
 are handled in the same way as HTTP API routes.
 
 ## Authentication and the shared cookie jar
 
-The upstream WebSocket controller calls `session.IsLogin` before upgrading the
-connection. It does not run the `/panel/api/*` bearer-token middleware, so an
-API token by itself cannot authenticate `/ws`.
+The upstream controller requires a valid session cookie before upgrading.
+When sent by a browser, Origin is checked against the request hostname,
+explicit Host port, and scheme. The SDK uses the upstream-supported
+originless handshake for native clients.
 
 Call `AuthApi::login` before connecting:
 
 ```rust
 use xui_rs::{Client, LoginRequest};
 async fn example() -> xui_rs::Result<()> {
-let client = Client::new("https://panel.example.com/secret/")?;
-client
-    .auth()
-    .login(LoginRequest::new("admin", "password"))
-    .await?;
+    let client = Client::new("https://panel.example.com/secret/")?;
+    client
+        .auth()
+        .login(LoginRequest::new("admin", "password"))
+        .await?;
 
-let mut events = client.events().connect().await?;
-events.close().await?;
-Ok(())
+    let mut events = client.events().connect().await?;
+    events.close().await?;
+    Ok(())
 }
 ```
 
@@ -46,26 +47,26 @@ and also offers `next_event` when importing `StreamExt` is undesirable:
 ```rust
 use xui_rs::{Client, PanelEventKind};
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let mut events = client.events().connect().await?;
-while let Some(event) = events.next_event().await? {
-    match event.kind {
-        PanelEventKind::Status(status) => {
-            println!("CPU {:.1}%; Xray {:?}", status.cpu, status.xray.state);
+    let mut events = client.events().connect().await?;
+    while let Some(event) = events.next_event().await? {
+        match event.kind {
+            PanelEventKind::Status(status) => {
+                println!("CPU {:.1}%; Xray {:?}", status.cpu, status.xray.state);
+            }
+            PanelEventKind::Invalidate(invalidation) => {
+                println!("refresh {} through HTTP", invalidation.target.as_str());
+            }
+            _ => {}
         }
-        PanelEventKind::Invalidate(invalidation) => {
-            println!("refresh {} through HTTP", invalidation.target.as_str());
-        }
-        _ => {}
     }
-}
-Ok(())
+    Ok(())
 }
 ```
 
 Every message carries the server-generated Unix timestamp in
 `PanelEvent::timestamp_ms`. Ping/pong control frames are handled internally.
 The SDK accepts at most 10 MiB per message, matching the hub's own outbound
-limit, and rejects binary application frames because v3.8.5 sends JSON text
+limit, and rejects binary application frames because v3.12.0 sends JSON text
 only.
 
 3x-ui currently discards every client application frame and applies a 512-byte
@@ -77,20 +78,20 @@ operation; only a standards-compliant close frame can be written.
 | Wire type | `PanelEventKind` | Payload semantics |
 |---|---|---|
 | `status` | `Status` | Complete `ServerStatus` snapshot every two seconds |
-| `traffic` | `Traffic` | Partial local or remote-node live deltas |
+| `traffic` | `Traffic` | Partial Xray, TUIC, and remote-node live deltas |
 | `inbounds` | `Inbounds` | Complete inbound-list replacement |
 | `outbounds` | `Outbounds` | Complete outbound-traffic replacement |
 | `nodes` | `Nodes` | Complete node-tree replacement |
 | `notification` | `Notification` | Title, body, and typed severity |
 | `xray_state` | `XrayState` | Xray `running`/`stop`/`error` transition |
 | `client_stats` | `ClientStats` | Absolute client and inbound counters |
-| `clients` | `Clients` | Reserved source constant with no v3.8.5 direct broadcaster |
+| `clients` | `Clients` | Reserved source constant with no v3.12.0 direct broadcaster |
 | `invalidate` | `Invalidate` | Resource that must be refreshed over HTTP |
 
 Unknown message names are preserved as `PanelEventKind::Unknown` with their
 exact JSON payload, allowing applications to observe events added by newer
 panels before upgrading the SDK. The reserved `clients` payload and unknown
-payloads remain open-ended because v3.8.5 defines no stable structure for
+payloads remain open-ended because v3.12.0 defines no stable structure for
 them.
 
 The tagged OpenAPI now describes all nine emitted events in the
@@ -106,8 +107,9 @@ independently:
 
 - `traffics` contains local Xray deltas;
 - `node_traffics` contains remote-node inbound deltas;
-- `client_traffics` contains clients that moved bytes in the latest local
-  collection window;
+- `client_traffics` contains clients that moved bytes in the latest sample.
+  Tagged TUIC and managed-node samples also carry `client_traffic_source`
+  and `client_traffic_interval_ms` for rate calculations.
 - online/active maps and last-online timestamps accompany both forms.
 
 An absent optional delta list means that the other job produced this event.

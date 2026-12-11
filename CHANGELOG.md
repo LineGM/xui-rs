@@ -4,6 +4,37 @@ All notable changes to this project will be documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-11
+
+### Added
+
+- Typed 3x-ui v3.12.0 support for REALITY watch, MCP, sponsor data, network
+  interface selection, overview history, and revisioned node traffic snapshots.
+- Client subscription lookup, partial updates, usage and renewal previews,
+  background attachment jobs, group host controls, and WireGuard device management.
+- Node restarts, the node-admin token scope, WeChat settings and testing, Telegram
+  capabilities, MASQUE, kernel AmneziaWG, and WARP MASQUE enrollment.
+- Typed subscription device denial, Incy and Happ response headers, balancer
+  advisories, and WebSocket sample provenance and duration.
+
+### Changed
+
+- Advance the vendored API contracts and isolated live test target to 3x-ui
+  v3.12.0. See the [migration guide](docs/upgrading-3.12.0.md).
+- Model keepalive as fixed seconds or an AmneziaWG range. Distinguish omitted
+  forwarding from explicitly clearing it.
+- Return the current and next direct listener from `SettingsApi::restart_panel`.
+- Update all direct dependencies to their latest stable versions and refresh
+  the full lockfile while retaining Rust 1.88 support.
+  The updated graph resolves the `cookie` and `rustls-webpki` advisories.
+
+### Fixed
+
+- Refresh CSRF after login replaces the cookie, preserve portable client
+  traffic on export/import, and decode nullable client statistics in inbound lists.
+- Preserve the panel's private-target diagnostic and its application errors
+  when the failure object has a different shape from the success response.
+
 ## [2.0.1] - 2026-10-01
 
 ### Changed

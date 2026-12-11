@@ -48,7 +48,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 
 ## API implementation rules
 
-- Treat the pinned 3x-ui OpenAPI document and v3.8.5 source as the contract.
+- Treat the pinned 3x-ui OpenAPI document and v3.12.0 source as the contract.
 - Use explicit domain re-exports; a glob can accidentally make a helper part of
   the permanent public API.
 - Mark enums that may gain variants `#[non_exhaustive]`, and prefer generic

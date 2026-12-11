@@ -5,10 +5,11 @@ use serde_json::Value;
 
 use super::models::{
     AmneziaWgLogs, ClientIpRecord, DatabaseFile, EchKeyPair, Fail2banStatus, HistoryBucket,
-    LegacyCpuPoint, MetricPoint, Mldsa65KeyPair, Mlkem768KeyPair, NodeSummary, PanelLogRequest,
-    PanelUpdateInfo, PanelUpdateRun, PanelUpdateStatus, RealityScanRequest, RealityScanResult,
-    ServerStatus, SystemMetric, VlessEncryptionOptions, WebCertificateFiles, X25519KeyPair,
-    XrayConfig, XrayLogEntry, XrayLogRequest, XrayMetric, XrayMetricsState, XrayObservatoryEntry,
+    LegacyCpuPoint, MetricPoint, Mldsa65KeyPair, Mlkem768KeyPair, NetworkInterfaces, NodeSummary,
+    OverviewHistory, PanelLogRequest, PanelUpdateInfo, PanelUpdateRun, PanelUpdateStatus,
+    RealityScanRequest, RealityScanResult, ServerStatus, SystemMetric, VlessEncryptionOptions,
+    WebCertificateFiles, X25519KeyPair, XrayConfig, XrayLogEntry, XrayLogRequest, XrayMetric,
+    XrayMetricsState, XrayObservatoryEntry,
 };
 use crate::{Client, Error, Result, client::AuthenticationScope, response::ApiResponse};
 
@@ -32,6 +33,23 @@ impl<'client> ServerApi<'client> {
     /// Returns an error when the request or response contract fails.
     pub async fn status(self) -> Result<ServerStatus> {
         self.get_object("status").await
+    }
+
+    /// Lists network interfaces and reports the automatic selection.
+    ///
+    /// # Errors
+    /// Returns an error when the enumeration or decoding fails.
+    pub async fn network_interfaces(self) -> Result<NetworkInterfaces> {
+        self.get_object("networkInterfaces").await
+    }
+
+    /// Returns the aggregated series used by the panel's server overview.
+    ///
+    /// # Errors
+    /// Returns an error when retrieval or decoding fails.
+    pub async fn overview_history(self, bucket: HistoryBucket) -> Result<OverviewHistory> {
+        self.get_object(&format!("overviewHistory/{}", bucket.seconds()))
+            .await
     }
 
     /// Returns CPU history through the legacy `{t, cpu}` endpoint.
@@ -182,16 +200,38 @@ impl<'client> ServerApi<'client> {
     ///
     /// Returns an error when upload, validation, import, or restart fails.
     pub async fn import_database(self, filename: &str, database_bytes: &[u8]) -> Result<()> {
+        self.import_database_with_host_settings(filename, database_bytes, true)
+            .await
+    }
+
+    /// Restores a database and explicitly controls whether to keep this host's settings.
+    ///
+    /// The panel keeps settings such as the listener, certificates, node identity,
+    /// and network interface selection when `keep_host_settings` is true.
+    ///
+    /// # Errors
+    /// Returns an error when upload, validation, import, or restart fails.
+    pub async fn import_database_with_host_settings(
+        self,
+        filename: &str,
+        database_bytes: &[u8],
+        keep_host_settings: bool,
+    ) -> Result<()> {
         let path = format!("{ROOT}/importDB");
         self.client
-            .execute_multipart::<Value>(
-                Method::POST,
-                &path,
-                "db",
-                filename,
-                database_bytes,
-                AuthenticationScope::PanelApi,
-            )
+            .execute_multipart::<Value>(Method::POST, &path, AuthenticationScope::PanelApi, || {
+                let mut headers = header::HeaderMap::new();
+                headers.insert(
+                    header::CONTENT_TYPE,
+                    header::HeaderValue::from_static("application/octet-stream"),
+                );
+                let part = reqwest::multipart::Part::bytes(database_bytes.to_vec())
+                    .file_name(filename.to_owned())
+                    .headers(headers);
+                reqwest::multipart::Form::new()
+                    .part("db", part)
+                    .text("keepHostSettings", keep_host_settings.to_string())
+            })
             .await?;
         Ok(())
     }
@@ -308,13 +348,35 @@ impl<'client> ServerApi<'client> {
     ///
     /// Returns an error when probing, hashing, or decoding fails.
     pub async fn remote_certificate_hashes(self, server: &str) -> Result<Vec<String>> {
+        self.remote_certificate_hashes_with_private(server, false)
+            .await
+    }
+
+    /// Fetches the remote certificate hash with explicit private-address permission.
+    ///
+    /// # Errors
+    /// Returns an error when the panel rejects, cannot reach, or cannot hash the target.
+    pub async fn remote_certificate_hashes_with_private(
+        self,
+        server: &str,
+        allow_private: bool,
+    ) -> Result<Vec<String>> {
         #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
         struct Form<'a> {
             server: &'a str,
+            #[serde(skip_serializing_if = "std::ops::Not::not")]
+            allow_private: bool,
         }
 
-        self.post_form_object("getRemoteCertHash", &Form { server })
-            .await
+        self.post_form_object(
+            "getRemoteCertHash",
+            &Form {
+                server,
+                allow_private,
+            },
+        )
+        .await
     }
 
     /// Probes one REALITY target and returns its feasibility verdict.
@@ -327,9 +389,14 @@ impl<'client> ServerApi<'client> {
         request: &RealityScanRequest,
     ) -> Result<RealityScanResult> {
         #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
         struct Form<'a> {
             target: &'a str,
             xver: i32,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            sni: Option<&'a str>,
+            #[serde(skip_serializing_if = "std::ops::Not::not")]
+            allow_private: bool,
         }
 
         self.post_form_object(
@@ -337,6 +404,8 @@ impl<'client> ServerApi<'client> {
             &Form {
                 target: &request.target,
                 xver: request.xray_version,
+                sni: request.sni.as_deref(),
+                allow_private: request.allow_private,
             },
         )
         .await
@@ -484,7 +553,7 @@ impl<'client> ServerApi<'client> {
     /// Refreshes one named Xray geo file.
     ///
     /// The filename is encoded as one path segment; the server additionally
-    /// enforces its v3.8.5 safe-filename allowlist.
+    /// enforces its v3.12.0 safe-filename allowlist.
     ///
     /// # Errors
     ///

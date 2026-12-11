@@ -13,7 +13,8 @@ use tokio::sync::Mutex;
 use url::Url;
 
 use crate::{
-    AuthApi, Error, ProxyConfig, Result,
+    AuthApi, Error, NodeConfigEncoding, ProxyConfig, Result,
+    nodes::wire::{MASTER_PUSH_HEADER, NodeEnvelope},
     response::ApiResponse,
     transport::{self, ErrorUrlPolicy},
 };
@@ -30,8 +31,8 @@ pub const DEFAULT_DOWNLOAD_RESPONSE_BODY_LIMIT: usize = 512 * 1024 * 1024;
 
 #[derive(Clone, Copy)]
 pub(crate) enum AuthenticationScope {
+    Public,
     Session,
-    #[allow(dead_code)]
     PanelApi,
 }
 
@@ -43,6 +44,13 @@ pub enum AuthenticationKind {
     Session,
     /// An API token sent in the `Authorization` header.
     BearerToken,
+    /// Client TLS certificate, optionally accompanied by a scoped bearer token.
+    MutualTls,
+}
+
+struct NodeTlsIdentity {
+    identity: reqwest::Identity,
+    server_roots: Vec<reqwest::Certificate>,
 }
 
 /// Builder for [`Client`].
@@ -50,6 +58,8 @@ pub enum AuthenticationKind {
 pub struct ClientBuilder {
     base_url: Url,
     bearer_token: Option<SecretString>,
+    node_tls_identity: Option<NodeTlsIdentity>,
+    node_push: Option<NodeConfigEncoding>,
     timeout: Duration,
     connect_timeout: Duration,
     user_agent: String,
@@ -75,6 +85,8 @@ impl std::fmt::Debug for ClientBuilder {
             .field("connect_timeout", &self.connect_timeout)
             .field("user_agent", &self.user_agent)
             .field("accept_invalid_certs", &self.accept_invalid_certs)
+            .field("node_tls_identity", &self.node_tls_identity.is_some())
+            .field("node_push", &self.node_push)
             .field("proxy", &self.proxy.as_ref().map(ProxyConfig::scheme))
             .field("response_body_limit", &self.response_body_limit)
             .field("download_body_limit", &self.download_body_limit)
@@ -87,6 +99,8 @@ impl ClientBuilder {
         Ok(Self {
             base_url: normalize_base_url(base_url.as_ref())?,
             bearer_token: None,
+            node_tls_identity: None,
+            node_push: None,
             timeout: DEFAULT_TIMEOUT,
             connect_timeout: DEFAULT_CONNECT_TIMEOUT,
             user_agent: DEFAULT_USER_AGENT.to_owned(),
@@ -100,6 +114,56 @@ impl ClientBuilder {
     /// Uses a 3x-ui API token for protected API endpoints.
     pub fn bearer_token(mut self, token: impl Into<String>) -> Self {
         self.bearer_token = Some(SecretString::from(token.into()));
+        self
+    }
+
+    /// Configures a client certificate and optional private CA for the node HTTPS API.
+    ///
+    /// Supply the certificate chain and its private key in a single PEM bundle.
+    /// The API sees the node-sync identity unless a node-admin bearer token is
+    /// supplied. The WebSocket endpoint still requires a cookie session.
+    ///
+    /// # Errors
+    /// Returns an error when the endpoint is not HTTPS or a PEM bundle is invalid.
+    pub fn node_tls_identity(
+        mut self,
+        identity_pem: &[u8],
+        server_ca_pem: Option<&[u8]>,
+    ) -> Result<Self> {
+        if self.base_url.scheme() != "https" {
+            return Err(Error::Configuration(
+                "node client certificates require an HTTPS base URL".into(),
+            ));
+        }
+        let identity = reqwest::Identity::from_pem(identity_pem)
+            .map_err(|error| Error::Configuration(format!("invalid node TLS identity: {error}")))?;
+        let server_roots = match server_ca_pem {
+            Some(pem) => {
+                let roots = reqwest::Certificate::from_pem_bundle(pem).map_err(|error| {
+                    Error::Configuration(format!("invalid node CA bundle: {error}"))
+                })?;
+                if roots.is_empty() {
+                    return Err(Error::Configuration(
+                        "node CA bundle has no certificates".into(),
+                    ));
+                }
+                roots
+            }
+            None => Vec::new(),
+        };
+        self.node_tls_identity = Some(NodeTlsIdentity {
+            identity,
+            server_roots,
+        });
+        Ok(self)
+    }
+
+    /// Sends panel requests with upstream master-push semantics.
+    ///
+    /// The SDK hashes JSON writes in this mode. Request Zstandard only for a
+    /// node that advertised it through [`crate::NodesApi::capabilities`].
+    pub const fn node_push(mut self, encoding: NodeConfigEncoding) -> Self {
+        self.node_push = Some(encoding);
         self
     }
 
@@ -194,6 +258,16 @@ impl ClientBuilder {
                 "bearer token must not be empty".to_owned(),
             ));
         }
+        if self.node_tls_identity.is_some()
+            && self
+                .proxy
+                .as_ref()
+                .is_some_and(|proxy| proxy.scheme() == crate::ProxyScheme::Https)
+        {
+            return Err(Error::Configuration(
+                "an HTTPS proxy can request the node TLS identity; use an HTTP CONNECT or SOCKS proxy".into(),
+            ));
+        }
         let mut headers = header::HeaderMap::new();
         headers.insert(
             "x-requested-with",
@@ -209,6 +283,13 @@ impl ClientBuilder {
             .connect_timeout(self.connect_timeout)
             .user_agent(self.user_agent.clone())
             .danger_accept_invalid_certs(self.accept_invalid_certs);
+        let uses_mutual_tls = self.node_tls_identity.is_some();
+        if let Some(identity) = self.node_tls_identity {
+            http_builder = http_builder
+                .identity(identity.identity)
+                .tls_certs_merge(identity.server_roots)
+                .redirect(reqwest::redirect::Policy::none());
+        }
         if let Some(proxy) = &self.proxy {
             http_builder = http_builder.proxy(proxy.reqwest_proxy()?);
         }
@@ -221,8 +302,11 @@ impl ClientBuilder {
                 http,
                 base_url: self.base_url,
                 bearer_token: self.bearer_token,
+                uses_mutual_tls,
+                node_push: self.node_push,
                 cookie_jar,
                 csrf_token: Mutex::new(None),
+                session_writes: Mutex::new(()),
                 connect_timeout: self.connect_timeout,
                 user_agent: self.user_agent,
                 accept_invalid_certs: self.accept_invalid_certs,
@@ -257,14 +341,22 @@ struct Inner {
     http: reqwest::Client,
     base_url: Url,
     bearer_token: Option<SecretString>,
+    uses_mutual_tls: bool,
+    node_push: Option<NodeConfigEncoding>,
     cookie_jar: Arc<Jar>,
-    csrf_token: Mutex<Option<SecretString>>,
+    csrf_token: Mutex<Option<CachedCsrfToken>>,
+    session_writes: Mutex<()>,
     connect_timeout: Duration,
     user_agent: String,
     accept_invalid_certs: bool,
     proxy: Option<ProxyConfig>,
     response_body_limit: usize,
     download_body_limit: usize,
+}
+
+struct CachedCsrfToken {
+    token: SecretString,
+    cookie: Option<header::HeaderValue>,
 }
 
 impl Client {
@@ -294,7 +386,9 @@ impl Client {
 
     /// Returns the authentication mechanism for protected panel endpoints.
     pub fn authentication_kind(&self) -> AuthenticationKind {
-        if self.inner.bearer_token.is_some() {
+        if self.inner.uses_mutual_tls {
+            AuthenticationKind::MutualTls
+        } else if self.inner.bearer_token.is_some() {
             AuthenticationKind::BearerToken
         } else {
             AuthenticationKind::Session
@@ -356,6 +450,16 @@ impl Client {
         crate::PanelApi::new(self)
     }
 
+    /// Returns the optional panel MCP API, which shares this client's credentials.
+    pub const fn mcp(&self) -> crate::McpApi<'_> {
+        crate::McpApi::new(self)
+    }
+
+    /// Returns the API for monitoring and replacing REALITY inbound targets.
+    pub const fn reality_watch(&self) -> crate::RealityWatchApi<'_> {
+        crate::RealityWatchApi::new(self)
+    }
+
     /// Accesses the authenticated real-time event stream.
     pub const fn events(&self) -> crate::EventsApi<'_> {
         crate::EventsApi::new(self)
@@ -404,11 +508,34 @@ impl Client {
         T: DeserializeOwned,
         B: Serialize + ?Sized,
     {
-        self.execute_with(method, path, scope, |request| match body {
-            Some(body) => request.json(body),
-            None => request,
+        let envelope = self.prepare_node_envelope(&method, scope, body)?;
+        self.execute_with(method, path, scope, |request| match (&envelope, body) {
+            (Some(envelope), _) => envelope.apply(request),
+            (None, Some(body)) => request.json(body),
+            (None, None) => request,
         })
         .await
+    }
+
+    fn prepare_node_envelope<B: Serialize + ?Sized>(
+        &self,
+        method: &Method,
+        scope: AuthenticationScope,
+        body: Option<&B>,
+    ) -> Result<Option<NodeEnvelope>> {
+        if !matches!(scope, AuthenticationScope::PanelApi)
+            || matches!(
+                *method,
+                Method::GET | Method::HEAD | Method::OPTIONS | Method::TRACE
+            )
+        {
+            return Ok(None);
+        }
+        self.inner
+            .node_push
+            .zip(body)
+            .map(|(encoding, body)| NodeEnvelope::json(body, encoding))
+            .transpose()
     }
 
     pub(crate) async fn execute_form<T, B>(
@@ -490,8 +617,13 @@ impl Client {
         Q: Serialize + ?Sized,
         B: Serialize + ?Sized,
     {
+        let envelope = self.prepare_node_envelope(&method, scope, Some(body))?;
         self.execute_with(method, path, scope, |request| {
-            request.query(query).json(body)
+            let request = request.query(query);
+            match &envelope {
+                Some(envelope) => envelope.apply(request),
+                None => request.json(body),
+            }
         })
         .await
     }
@@ -500,22 +632,31 @@ impl Client {
         &self,
         method: Method,
         path: &str,
-        field: &'static str,
-        filename: &str,
-        bytes: &[u8],
         scope: AuthenticationScope,
+        form: impl Fn() -> reqwest::multipart::Form,
     ) -> Result<ApiResponse<T>>
     where
         T: DeserializeOwned,
     {
-        self.execute_with(method, path, scope, |request| {
-            let part = reqwest::multipart::Part::bytes(bytes.to_vec())
-                .file_name(filename.to_owned())
-                .mime_str("application/octet-stream")
-                .expect("static MIME type is valid");
-            request.multipart(reqwest::multipart::Form::new().part(field, part))
-        })
-        .await
+        self.execute_with(method, path, scope, |request| request.multipart(form()))
+            .await
+    }
+
+    pub(crate) async fn panel_response_header(
+        &self,
+        path: &str,
+        name: &'static str,
+    ) -> Result<Option<header::HeaderValue>> {
+        let response = self
+            .execute_raw_once(
+                Method::GET,
+                self.endpoint(path)?,
+                AuthenticationScope::PanelApi,
+                false,
+                |request| request,
+            )
+            .await?;
+        Ok(response.headers().get(name).cloned())
     }
 
     pub(crate) async fn execute_bytes(
@@ -554,24 +695,46 @@ impl Client {
         let (method, url, bytes) = self
             .execute_configured(method, path, scope, configure)
             .await?;
-        let envelope: ApiResponse<T> =
-            serde_json::from_slice(&bytes).map_err(|source| Error::Decode {
-                method: method.clone(),
-                url: Box::new(url.clone()),
-                source,
-            })?;
-        if !envelope.success {
-            return Err(Error::Api {
-                method,
-                url: Box::new(url),
-                message: if envelope.msg.is_empty() {
-                    "unknown panel error".to_owned()
-                } else {
-                    envelope.msg
-                },
-            });
+        let decoded = serde_json::from_slice::<ApiResponse<T>>(&bytes);
+        match decoded {
+            Ok(envelope) if envelope.success => Ok(envelope),
+            decoded => {
+                // Error envelopes can carry diagnostics instead of an endpoint's success object.
+                if let Ok(failure) =
+                    serde_json::from_slice::<ApiResponse<serde_json::Value>>(&bytes)
+                    && !failure.success
+                {
+                    let message = if failure.msg.is_empty() {
+                        "unknown panel error".to_owned()
+                    } else {
+                        failure.msg
+                    };
+                    if failure
+                        .obj
+                        .as_ref()
+                        .and_then(|object| object.get("privateTarget"))
+                        .and_then(serde_json::Value::as_bool)
+                        == Some(true)
+                    {
+                        return Err(Error::PrivateTarget {
+                            method,
+                            url: Box::new(url),
+                            message,
+                        });
+                    }
+                    return Err(Error::Api {
+                        method,
+                        url: Box::new(url),
+                        message,
+                    });
+                }
+                decoded.map_err(|source| Error::Decode {
+                    method,
+                    url: Box::new(url),
+                    source,
+                })
+            }
         }
-        Ok(envelope)
     }
 
     async fn execute_response_with<T, F>(
@@ -595,7 +758,7 @@ impl Client {
         })
     }
 
-    async fn execute_configured<F>(
+    pub(crate) async fn execute_configured<F>(
         &self,
         method: Method,
         path: &str,
@@ -612,9 +775,18 @@ impl Client {
         );
         let unsafe_session_request = is_unsafe
             && match scope {
+                AuthenticationScope::Public => false,
                 AuthenticationScope::Session => true,
-                AuthenticationScope::PanelApi => self.inner.bearer_token.is_none(),
+                AuthenticationScope::PanelApi => {
+                    self.inner.bearer_token.is_none() && !self.inner.uses_mutual_tls
+                }
             };
+        // Keep login/logout cookie replacement ordered with CSRF-bearing writes.
+        let _session_write = if unsafe_session_request {
+            Some(self.inner.session_writes.lock().await)
+        } else {
+            None
+        };
         let first = self
             .execute_raw_once(
                 method.clone(),
@@ -662,6 +834,9 @@ impl Client {
         let mut request = self.inner.http.request(method.clone(), url.clone());
         if matches!(scope, AuthenticationScope::PanelApi) {
             request = self.authenticate(request);
+            if self.inner.node_push.is_some() {
+                request = request.header(MASTER_PUSH_HEADER, "1");
+            }
         }
         if csrf_required {
             let token = self.ensure_csrf_token().await?;
@@ -697,14 +872,23 @@ impl Client {
         }
     }
 
-    pub(crate) async fn ensure_csrf_token(&self) -> Result<SecretString> {
-        let mut current = self.inner.csrf_token.lock().await;
-        if let Some(token) = current.as_ref() {
-            return Ok(token.clone());
-        }
+    pub(crate) async fn session_csrf_token(&self) -> Result<SecretString> {
+        let _session_write = self.inner.session_writes.lock().await;
+        self.ensure_csrf_token().await
+    }
 
+    async fn ensure_csrf_token(&self) -> Result<SecretString> {
+        let mut current = self.inner.csrf_token.lock().await;
         let method = Method::GET;
         let url = self.endpoint("csrf-token")?;
+        // Login replaces the pre-authentication session cookie. Bind the
+        // cached token to the cookie that was issued alongside it.
+        if let Some(cached) = current
+            .as_ref()
+            .filter(|cached| cached.cookie == self.cookie_header(&url))
+        {
+            return Ok(cached.token.clone());
+        }
         let response = transport::send_request(
             self.inner.http.get(url.clone()),
             &method,
@@ -741,15 +925,16 @@ impl Client {
                 message: envelope.msg,
             });
         }
-        let token = SecretString::from(envelope.obj.ok_or_else(|| Error::MissingObject {
-            method,
-            url: Box::new(url),
-        })?);
-        *current = Some(token.clone());
+        let cookie = self.cookie_header(&url);
+        let token = SecretString::from(envelope.required(method, url)?);
+        *current = Some(CachedCsrfToken {
+            token: token.clone(),
+            cookie,
+        });
         Ok(token)
     }
 
-    pub(crate) async fn clear_csrf_token(&self) {
+    async fn clear_csrf_token(&self) {
         *self.inner.csrf_token.lock().await = None;
     }
 }

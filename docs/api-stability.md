@@ -1,9 +1,9 @@
 # API stability
 
-xui-rs follows Semantic Versioning for its Rust API. The 2.0 line is the stable
-contract for 3x-ui v3.8.5 and is intentionally not source-compatible with the
-original implementation. The 1.x line remains the contract for 3x-ui v3.7.0;
-[2.0 migration](upgrading-3.8.5.md) describes its intentional model changes.
+xui-rs follows Semantic Versioning for its Rust API. The 3.x line targets
+3x-ui v3.12.0. The [3.0 migration](upgrading-3.12.0.md) describes changes from
+the v3.8.5 contract supported by 2.x. The [2.0 migration](upgrading-3.8.5.md)
+describes the transition from 1.x and 3x-ui v3.7.0.
 
 ## What a major series guarantees
 
@@ -14,7 +14,7 @@ Within a major series, ordinary dependency updates must preserve:
   model fields;
 - documented trait guarantees such as `Send`, `Sync`, `Clone`, and `Copy`;
 - stable `ErrorKind` labels and error-introspection semantics;
-- serde wire names and the v3.8.5 endpoint contract.
+- serde wire names and the v3.12.0 endpoint contract.
 
 Adding a method or a new type is normally compatible. Removing or renaming an
 item, narrowing a generic input, changing a return type, removing a trait

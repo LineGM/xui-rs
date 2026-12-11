@@ -32,5 +32,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
+    if let Some(email) = std::env::var_os("XUI_CLIENT_EMAIL") {
+        let email = email
+            .into_string()
+            .map_err(|_| std::io::Error::other("XUI_CLIENT_EMAIL must be UTF-8"))?;
+        let usage = client.clients().usage_history(&email).await?;
+        println!("{} closed accounting windows", usage.windows.len());
+    }
+
     Ok(())
 }

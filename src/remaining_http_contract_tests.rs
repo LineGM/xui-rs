@@ -33,13 +33,49 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
     ("head", "/mihomo/{subid}", None),
     ("get", "/clash-legacy/{subid}", None),
     ("head", "/clash-legacy/{subid}", None),
+    ("get", "/csrf-token", Some("get_csrf_token")),
+    (
+        "get",
+        "/panel/api/realityWatch/list",
+        Some("get_panel_api_realityWatch_list"),
+    ),
+    (
+        "get",
+        "/panel/api/realityWatch/status/{id}",
+        Some("get_panel_api_realityWatch_status_id"),
+    ),
+    ("get", "/sponsors", Some("get_sponsors")),
+    (
+        "post",
+        "/getTwoFactorEnable",
+        Some("post_getTwoFactorEnable"),
+    ),
+    ("post", "/login", Some("post_login")),
+    ("post", "/logout", Some("post_logout")),
+    ("post", "/panel/api/mcp", Some("post_panel_api_mcp")),
+    (
+        "post",
+        "/panel/api/realityWatch/save/{id}",
+        Some("post_panel_api_realityWatch_save_id"),
+    ),
+    (
+        "post",
+        "/panel/api/realityWatch/switch/{id}",
+        Some("post_panel_api_realityWatch_switch_id"),
+    ),
+    (
+        "post",
+        "/panel/api/realityWatch/test",
+        Some("post_panel_api_realityWatch_test"),
+    ),
+    ("get", "/sponsors/logo/{name}", None),
 ];
 
 /// Checks API-document, backup, and subscription routes against both upstream contract snapshots.
 #[test]
 fn sdk_covers_every_remaining_openapi_and_source_http_route() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
     let documented = openapi["paths"]
         .as_object()
         .unwrap()
@@ -52,7 +88,16 @@ fn sdk_covers_every_remaining_openapi_and_source_http_route() {
                         path == "/panel/api/openapi.json"
                             || operation["tags"].as_array().is_some_and(|tags| {
                                 tags.iter().any(|tag| {
-                                    matches!(tag.as_str(), Some("Backup" | "Subscription Server"))
+                                    matches!(
+                                        tag.as_str(),
+                                        Some(
+                                            "Authentication"
+                                                | "Backup"
+                                                | "Subscription Server"
+                                                | "REALITY watch"
+                                                | "MCP"
+                                        )
+                                    )
                                 })
                             })
                     })
@@ -72,11 +117,11 @@ fn sdk_covers_every_remaining_openapi_and_source_http_route() {
             operation.map(|operation| (*method, *path, operation))
         })
         .collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 10);
+    assert_eq!(documented.len(), 21);
     assert_eq!(documented, implemented_openapi);
 
     let snapshot: Value = serde_json::from_str(include_str!(
-        "../spec/3x-ui-v3.8.5.remaining-http-routes.json"
+        "../spec/3x-ui-v3.12.0.remaining-http-routes.json"
     ))
     .unwrap();
     let source = snapshot["routes"]
@@ -94,6 +139,6 @@ fn sdk_covers_every_remaining_openapi_and_source_http_route() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source.len(), 14);
+    assert_eq!(source.len(), 26);
     assert_eq!(source, implemented);
 }

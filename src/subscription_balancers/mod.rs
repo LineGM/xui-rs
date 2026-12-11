@@ -7,4 +7,7 @@ mod models;
 mod contract_tests;
 
 pub use api::SubscriptionBalancersApi;
-pub use models::{SubscriptionBalancer, SubscriptionBalancerInput, SubscriptionBalancerStrategy};
+pub use models::{
+    SubscriptionBalancer, SubscriptionBalancerInput, SubscriptionBalancerProblem,
+    SubscriptionBalancerProblemCode, SubscriptionBalancerStrategy,
+};

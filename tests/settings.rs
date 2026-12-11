@@ -27,7 +27,7 @@ async fn mount_envelope(server: &MockServer, method: Method, path: &str, object:
 /// Exercises panel and Xray settings operations with the expected routes and request encodings.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
-async fn every_v385_settings_and_xray_route_is_wired() {
+async fn settings_and_xray_operations_use_expected_wire_formats() {
     let server = MockServer::start().await;
     let subscription = json!({
         "id": 7, "remark": "remote", "url": "https://secret.example/sub?token=abc",
@@ -62,7 +62,11 @@ async fn every_v385_settings_and_xray_route_is_wired() {
         (Method::POST, "/panel/api/setting/update", None),
         (Method::POST, "/panel/api/setting/validateRegex", None),
         (Method::POST, "/panel/api/setting/updateUser", None),
-        (Method::POST, "/panel/api/setting/restartPanel", None),
+        (
+            Method::POST,
+            "/panel/api/setting/restartPanel",
+            Some(json!({"tls": true, "nextTls": false, "port": 2053, "nextPort": 8080})),
+        ),
         (
             Method::GET,
             "/panel/api/setting/getDefaultJsonConfig",
@@ -335,7 +339,7 @@ async fn every_v385_settings_and_xray_route_is_wired() {
         })
         .await
         .unwrap();
-    settings.restart_panel().await.unwrap();
+    assert_eq!(settings.restart_panel().await.unwrap().next_port, 8080);
     settings.default_xray_config().await.unwrap();
     assert_eq!(settings.api_tokens().await.unwrap()[0].name, "automation");
     let created = settings
@@ -563,8 +567,10 @@ fn exact_acronym_wire_names_and_sensitive_wrappers_are_safe() {
 /// Compares serialized settings keys with the persisted upstream field inventory to catch omissions.
 #[test]
 #[allow(clippy::too_many_lines)]
-fn panel_settings_cover_every_v385_all_setting_field() {
-    let actual = serde_json::to_value(PanelSettings::default()).unwrap();
+fn panel_settings_cover_every_v312_all_setting_field() {
+    let mut settings = PanelSettings::default();
+    settings.subscriptions.restart_xray_on_client_depleted = Some(false);
+    let actual = serde_json::to_value(settings).unwrap();
     let actual = actual
         .as_object()
         .unwrap()
@@ -572,14 +578,14 @@ fn panel_settings_cover_every_v385_all_setting_field() {
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
     let spec: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
     let expected = spec["components"]["schemas"]["AllSetting"]["properties"]
         .as_object()
         .unwrap()
         .keys()
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
-    assert_eq!(actual.len(), 147);
+    assert_eq!(actual.len(), 203);
     assert_eq!(actual, expected);
 }
 

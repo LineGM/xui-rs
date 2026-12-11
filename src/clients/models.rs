@@ -2,6 +2,7 @@ use std::{collections::HashMap, fmt};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use super::operations::{KeepAlive, WireGuardDevice};
 use crate::{ClientTraffic, InboundProtocol};
 
 pub(crate) fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -44,6 +45,15 @@ pub struct ClientConfig {
     /// Hysteria authentication value.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub auth: String,
+    /// Host override row IDs, if configured. An empty list clears the binding.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_host_rule_ids: Option<Vec<i64>>,
+    /// Additional `WireGuard` peers for import/export.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wireguard_devices: Option<Vec<WireGuardDevice>>,
+    /// Override for the per-client `WireGuard` device limit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wg_device_limit: Option<u32>,
     /// `WireGuard` private key.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub private_key: String,
@@ -58,17 +68,20 @@ pub struct ClientConfig {
     )]
     pub allowed_ips: Vec<String>,
     /// Per-inbound `WireGuard`/`AmneziaWG` allowed-network overrides.
-    #[serde(skip_serializing_if = "HashMap::is_empty")]
+    #[serde(
+        rename = "allowedIPsByInbound",
+        skip_serializing_if = "HashMap::is_empty"
+    )]
     pub allowed_ips_by_inbound: HashMap<i64, Vec<String>>,
     /// `WireGuard` pre-shared key.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub pre_shared_key: String,
-    /// `WireGuard` keepalive seconds: `None` preserves the stored value; `Some(0)` disables it.
+    /// `WireGuard` keepalive seconds: `None` preserves the stored value; `Some(KeepAlive::Seconds(0))` disables it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub keep_alive: Option<i32>,
+    pub keep_alive: Option<KeepAlive>,
     /// `AmneziaWG` per-client port-forwarding specification.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub forwarded_ports: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forwarded_ports: Option<String>,
     /// `MTProto` client secret.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub secret: String,
@@ -101,6 +114,8 @@ pub struct ClientConfig {
     pub reset: i32,
     /// Calendar renewal day; zero keeps interval-based renewal.
     pub reset_day: i32,
+    /// Weekly renewal day: Monday is one, Sunday is seven, zero disables it.
+    pub reset_weekday: i32,
     /// Maximum automatic renewals; zero is unlimited.
     pub reset_max: i32,
     /// Independent per-client traffic reset cycle.
@@ -146,6 +161,9 @@ impl fmt::Debug for ClientConfig {
             .field("pre_shared_key", &"[REDACTED]")
             .field("keep_alive", &self.keep_alive)
             .field("forwarded_ports", &self.forwarded_ports)
+            .field("client_host_rule_ids", &self.client_host_rule_ids)
+            .field("wireguard_devices", &self.wireguard_devices)
+            .field("wg_device_limit", &self.wg_device_limit)
             .field("secret", &"[REDACTED]")
             .field("ad_tag", &"[REDACTED]")
             .field("email", &self.email)
@@ -160,12 +178,143 @@ impl fmt::Debug for ClientConfig {
             .field("comment", &self.comment)
             .field("reset", &self.reset)
             .field("reset_day", &self.reset_day)
+            .field("reset_weekday", &self.reset_weekday)
             .field("reset_max", &self.reset_max)
             .field("traffic_reset", &self.traffic_reset)
             .field("traffic_reset_day", &self.traffic_reset_day)
             .field("created_at", &self.created_at)
             .field("updated_at", &self.updated_at)
             .finish()
+    }
+}
+
+/// Partial update accepted by the client controller.
+///
+/// Omitted fields retain their existing values. A present value such as zero,
+/// an empty string, or an empty list is serialized as supplied.
+#[derive(Clone, Default, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientPatch {
+    /// `VMess` or VLESS UUID.
+    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
+    pub protocol_id: Option<String>,
+    /// Protocol security method.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub security: Option<String>,
+    /// Trojan or Shadowsocks password.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// XTLS flow. An empty string clears the flow.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flow: Option<String>,
+    /// VLESS reverse settings. Use `Some(None)` to clear them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reverse: Option<Option<ClientReverse>>,
+    /// Hysteria authentication value.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auth: Option<String>,
+    /// Host override row IDs. An empty list clears the binding.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_host_rule_ids: Option<Vec<i64>>,
+    /// Additional `WireGuard` peers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wireguard_devices: Option<Vec<WireGuardDevice>>,
+    /// `WireGuard` device limit override.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wg_device_limit: Option<u32>,
+    /// Tunnel private key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub private_key: Option<String>,
+    /// Tunnel public key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_key: Option<String>,
+    /// Shared tunnel addresses.
+    #[serde(rename = "allowedIPs", skip_serializing_if = "Option::is_none")]
+    pub allowed_ips: Option<Vec<String>>,
+    /// Tunnel addresses overridden per inbound.
+    #[serde(
+        rename = "allowedIPsByInbound",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub allowed_ips_by_inbound: Option<HashMap<i64, Vec<String>>>,
+    /// Tunnel pre-shared key.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pre_shared_key: Option<String>,
+    /// Tunnel keepalive. Zero seconds disables it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_alive: Option<KeepAlive>,
+    /// `AmneziaWG` forwarding specification. An empty string withdraws it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forwarded_ports: Option<String>,
+    /// `MTProto` client secret.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub secret: Option<String>,
+    /// `MTProto` advertisement tag.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ad_tag: Option<String>,
+    /// Replacement client email.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    /// Maximum concurrent source IPs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit_ip: Option<i32>,
+    /// Maximum registered subscription devices.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit_hwid: Option<i32>,
+    /// Traffic quota in bytes.
+    #[serde(rename = "totalGB", skip_serializing_if = "Option::is_none")]
+    pub total_gb: Option<i64>,
+    /// Expiration time in milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expiry_time: Option<i64>,
+    /// Whether the client is enabled.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enable: Option<bool>,
+    /// Telegram user ID.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tg_id: Option<i64>,
+    /// Subscription ID.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub_id: Option<String>,
+    /// Logical group. An empty string removes membership.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// Operator comment.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
+    /// Renewal interval in days.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reset: Option<i32>,
+    /// Monthly renewal day of month.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reset_day: Option<i32>,
+    /// Weekly renewal day, Monday through Sunday as 1–7.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reset_weekday: Option<i32>,
+    /// Maximum renewal count.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reset_max: Option<i32>,
+    /// Independent traffic reset cycle. Use `Some(None)` to clear it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub traffic_reset: Option<Option<crate::TrafficReset>>,
+    /// Day of month of the independent monthly reset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub traffic_reset_day: Option<i32>,
+    /// Creation timestamp in milliseconds.
+    #[serde(rename = "created_at", skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<i64>,
+    /// Update timestamp in milliseconds.
+    #[serde(rename = "updated_at", skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<i64>,
+}
+
+impl fmt::Debug for ClientPatch {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ClientPatch")
+            .field("email", &self.email)
+            .field("enable", &self.enable)
+            .finish_non_exhaustive()
     }
 }
 
@@ -189,8 +338,14 @@ pub struct ClientRecord {
     pub flow: String,
     /// Protocol security method.
     pub security: String,
-    /// VLESS reverse-proxy settings, serialized as a nested object by v3.8.5.
+    /// VLESS reverse-proxy settings, serialized as a nested object by v3.12.0.
     pub reverse: Option<ClientReverse>,
+    /// Host override row IDs, when the client has a binding.
+    pub client_host_rule_ids: Option<Vec<i64>>,
+    /// Additional `WireGuard` peers.
+    pub wireguard_devices: Option<Vec<WireGuardDevice>>,
+    /// Saved device limit. Zero means the panel uses its default.
+    pub wg_device_limit: u32,
     /// `WireGuard` private key.
     pub private_key: String,
     /// `WireGuard` public key.
@@ -201,7 +356,7 @@ pub struct ClientRecord {
     /// `WireGuard` pre-shared key.
     pub pre_shared_key: String,
     /// `WireGuard` keepalive interval.
-    pub keep_alive: i32,
+    pub keep_alive: KeepAlive,
     /// `AmneziaWG` per-client port-forwarding specification.
     pub forwarded_ports: String,
     /// `MTProto` client secret.
@@ -229,6 +384,8 @@ pub struct ClientRecord {
     pub reset: i32,
     /// Calendar renewal day; zero keeps interval-based renewal.
     pub reset_day: i32,
+    /// Weekly renewal day: Monday is one, Sunday is seven, zero disables it.
+    pub reset_weekday: i32,
     /// Maximum automatic renewals; zero is unlimited.
     pub reset_max: i32,
     /// Independent per-client traffic reset cycle.
@@ -263,7 +420,10 @@ impl ClientRecord {
             allowed_ips_by_inbound: HashMap::new(),
             pre_shared_key: self.pre_shared_key.clone(),
             keep_alive: Some(self.keep_alive),
-            forwarded_ports: self.forwarded_ports.clone(),
+            forwarded_ports: Some(self.forwarded_ports.clone()),
+            client_host_rule_ids: self.client_host_rule_ids.clone(),
+            wireguard_devices: self.wireguard_devices.clone(),
+            wg_device_limit: Some(self.wg_device_limit),
             secret: self.secret.clone(),
             ad_tag: self.ad_tag.clone(),
             email: self.email.clone(),
@@ -278,6 +438,7 @@ impl ClientRecord {
             comment: self.comment.clone(),
             reset: self.reset,
             reset_day: self.reset_day,
+            reset_weekday: self.reset_weekday,
             reset_max: self.reset_max,
             traffic_reset: match self.traffic_reset.as_str() {
                 "hourly" => Some(crate::TrafficReset::Hourly),
@@ -313,6 +474,9 @@ impl fmt::Debug for ClientRecord {
             .field("pre_shared_key", &"[REDACTED]")
             .field("keep_alive", &self.keep_alive)
             .field("forwarded_ports", &self.forwarded_ports)
+            .field("client_host_rule_ids", &self.client_host_rule_ids)
+            .field("wireguard_devices", &self.wireguard_devices)
+            .field("wg_device_limit", &self.wg_device_limit)
             .field("secret", &"[REDACTED]")
             .field("ad_tag", &"[REDACTED]")
             .field("limit_ip", &self.limit_ip)
@@ -325,6 +489,7 @@ impl fmt::Debug for ClientRecord {
             .field("comment", &self.comment)
             .field("reset", &self.reset)
             .field("reset_day", &self.reset_day)
+            .field("reset_weekday", &self.reset_weekday)
             .field("reset_max", &self.reset_max)
             .field("traffic_reset", &self.traffic_reset)
             .field("traffic_reset_day", &self.traffic_reset_day)
@@ -371,6 +536,8 @@ pub struct ClientDetails {
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ClientHwidDevice {
+    /// Whether this registration is blocked.
+    pub blocked: bool,
     /// Database identifier used to revoke this registration.
     pub id: i64,
     /// First successful subscription fetch in Unix milliseconds.
@@ -394,6 +561,14 @@ pub struct ClientHwidDevice {
 #[derive(Clone, Default, Deserialize, Eq, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ClientSlim {
+    /// Calendar day for monthly renewal.
+    pub reset_day: i32,
+    /// Calendar day for weekly renewal, Monday through Sunday as 1–7.
+    pub reset_weekday: i32,
+    /// Maximum renewal count, or zero for unlimited.
+    pub reset_max: i32,
+    /// Maximum registered subscription devices.
+    pub limit_hwid: i32,
     /// Unique client email/name.
     pub email: String,
     /// Subscription identifier.
@@ -435,6 +610,10 @@ impl fmt::Debug for ClientSlim {
             .field("expiry_time", &self.expiry_time)
             .field("limit_ip", &self.limit_ip)
             .field("reset", &self.reset)
+            .field("limit_hwid", &self.limit_hwid)
+            .field("reset_day", &self.reset_day)
+            .field("reset_weekday", &self.reset_weekday)
+            .field("reset_max", &self.reset_max)
             .field("group", &self.group)
             .field("comment", &self.comment)
             .field("inbound_ids", &self.inbound_ids)
@@ -645,6 +824,22 @@ impl Default for ClientPageRequest {
     }
 }
 
+/// Traffic counters carried alongside exported client configuration.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ClientPortableTraffic {
+    /// Uploaded bytes.
+    pub up: i64,
+    /// Downloaded bytes.
+    pub down: i64,
+    /// Number of automatic renewals already applied.
+    pub reset_count: i32,
+    /// Most recent online timestamp in milliseconds.
+    pub last_online: i64,
+    /// Most recent subscription fetch timestamp in milliseconds.
+    pub last_sub_fetch: i64,
+}
+
 /// Request accepted by create, bulk-create, export, and import.
 #[derive(Clone, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -653,6 +848,9 @@ pub struct ClientCreateRequest {
     pub client: ClientConfig,
     /// Inbounds to attach the client to.
     pub inbound_ids: Vec<i64>,
+    /// Optional usage to restore on import.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub traffic: Option<ClientPortableTraffic>,
 }
 
 impl ClientCreateRequest {
@@ -661,6 +859,7 @@ impl ClientCreateRequest {
         Self {
             client,
             inbound_ids,
+            traffic: None,
         }
     }
 }
@@ -671,6 +870,7 @@ impl fmt::Debug for ClientCreateRequest {
             .debug_struct("ClientCreateRequest")
             .field("client", &self.client)
             .field("inbound_ids", &self.inbound_ids)
+            .field("traffic", &self.traffic)
             .finish()
     }
 }
@@ -686,11 +886,13 @@ impl<'de> Deserialize<'de> for ClientCreateRequest {
             client: ClientConfig,
             #[serde(default, deserialize_with = "deserialize_null_default")]
             inbound_ids: Vec<i64>,
+            traffic: Option<ClientPortableTraffic>,
         }
 
         Wire::deserialize(deserializer).map(|wire| Self {
             client: wire.client,
             inbound_ids: wire.inbound_ids,
+            traffic: wire.traffic,
         })
     }
 }
@@ -843,13 +1045,27 @@ pub struct BulkClientIssue {
 
 /// Result of bulk expiry/quota/flow adjustment.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct BulkAdjustResult {
+    /// Link-row counts when this endpoint appended external links.
+    pub external_links: Option<BulkExternalLinksResult>,
     /// Number of adjusted clients.
     pub adjusted: u64,
     /// Per-client skip reasons. A client can also be counted in `adjusted` when
     /// some requested fields changed and others were skipped.
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub skipped: Vec<BulkClientIssue>,
+}
+
+/// Counts from appending external links to multiple clients.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+pub struct BulkExternalLinksResult {
+    /// Rows appended.
+    pub added: u64,
+    /// Rows skipped.
+    pub skipped: u64,
+    /// Rows that could not be applied.
+    pub errors: u64,
 }
 
 /// Result shared by bulk create and import.
@@ -937,6 +1153,11 @@ pub struct GroupName {
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GroupSummary {
+    /// Persisted group ID, or zero for a derived group.
+    pub id: i64,
+    /// Ordered host group IDs used by the group's clients.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub host_group_ids: Vec<String>,
     /// Group name.
     pub name: String,
     /// Number of clients in the group.

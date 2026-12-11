@@ -19,3 +19,6 @@ pub use models::{
     TestEgressResult, TestEndpointResult, UserCredentialsUpdate, WarpRegistration, WebSettings,
     XraySettingsSnapshot,
 };
+pub use models::{
+    IncySettings, PanelRestart, TgBotCapabilities, WarpMasqueRegistration, WechatSettings,
+};

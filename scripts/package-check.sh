@@ -71,8 +71,11 @@ for required in \
     src/lib.rs \
     tests/public_api.rs \
     tests/live.rs \
-    spec/3x-ui-v3.8.5.openapi.json \
+    spec/3x-ui-v3.12.0.openapi.json \
+    spec/3x-ui-v3.12.0.authentication-contract.json \
+    api/public-api.txt \
     docs/api-stability.md \
+    docs/upgrading-3.12.0.md \
     scripts/live-test.sh \
     scripts/package-check.sh; do
     if [[ ! -f "${package_root}/${required}" ]]; then

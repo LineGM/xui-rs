@@ -1,4 +1,4 @@
-//! Opt-in integration tests against a real disposable 3x-ui v3.8.5 panel.
+//! Opt-in integration tests against a real disposable 3x-ui v3.12.0 panel.
 
 use std::{collections::BTreeSet, env, error::Error as StdError, io, time::Duration};
 
@@ -74,7 +74,7 @@ async fn wait_for_server_status(client: &Client) -> TestResult<ServerStatus> {
 /// Checks cookie login, typed HTTP responses, the live API contract, WebSocket status, and logout.
 /// Requires an explicitly configured real panel and remains ignored in ordinary test runs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires XUI_LIVE_* credentials for a real 3x-ui v3.8.5 panel"]
+#[ignore = "requires XUI_LIVE_* credentials for a real 3x-ui v3.12.0 panel"]
 async fn live_cookie_http_and_websocket_smoke() -> TestResult {
     let config = LiveConfig::from_env()?;
     let client = config.client()?;
@@ -93,6 +93,19 @@ async fn live_cookie_http_and_websocket_smoke() -> TestResult {
         .auth()
         .login(LoginRequest::new(&config.username, &config.password))
         .await?;
+
+    require(
+        csrf.expose() != client.auth().csrf_token().await?.expose(),
+        "login did not rotate the pre-authentication CSRF token",
+    )?;
+    client.server().network_interfaces().await?;
+    client
+        .server()
+        .overview_history(xui_rs::HistoryBucket::Minutes5)
+        .await?;
+    client.inbounds().amneziawg_kernel_readiness().await?;
+    client.hosts().raw().await?;
+    client.reality_watch().list().await?;
 
     let settings = client.settings().all().await?;
     require(
@@ -162,7 +175,7 @@ async fn live_cookie_http_and_websocket_smoke() -> TestResult {
 /// Exercises token revocation and inbound/balancer mutations on an explicitly disposable panel.
 /// Attempts cleanup of created resources even when the operation checks fail.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.8.5 panel"]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.12.0 panel"]
 async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
     require(
         env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
@@ -193,6 +206,7 @@ async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
 
         let bearer = Client::builder(&config.base_url)?
             .bearer_token(created_token.token)
+            .node_push(xui_rs::NodeConfigEncoding::Zstd)
             .build()?;
         bearer.settings().all().await?;
         wait_for_server_status(&bearer).await?;
@@ -209,25 +223,10 @@ async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
 
         let fetched = client.inbounds().get(created.id).await?;
         require(fetched.id == created.id, "inbound get returned another row")?;
-        require(
-            client
-                .inbounds()
-                .list()
-                .await?
-                .iter()
-                .any(|item| item.id == created.id),
-            "created inbound is absent from the full list",
-        )?;
-        require(
-            client
-                .inbounds()
-                .list_slim()
-                .await?
-                .iter()
-                .any(|item| item.id == created.id),
-            "created inbound is absent from the slim list",
-        )?;
+        check_inbound_lists(&client, created.id).await?;
         check_inbound_option(&client, created.id).await?;
+        check_revisioned_snapshot(&client, created.id).await?;
+        check_live_client_update(&bearer, created.id).await?;
         client.inbounds().all_links().await?;
 
         check_weighted_balancer_and_sort(&client, created.id, &mut balancer_id).await?;
@@ -272,6 +271,341 @@ async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
         .and(balancer_cleanup)
         .and(inbound_cleanup)
         .and(token_cleanup)
+}
+
+async fn check_inbound_lists(client: &Client, inbound_id: i64) -> TestResult {
+    require(
+        client
+            .inbounds()
+            .list()
+            .await?
+            .iter()
+            .any(|item| item.id == inbound_id),
+        "created inbound is absent from the full list",
+    )?;
+    require(
+        client
+            .inbounds()
+            .list_slim()
+            .await?
+            .iter()
+            .any(|item| item.id == inbound_id),
+        "created inbound is absent from the slim list",
+    )?;
+    Ok(())
+}
+
+async fn check_revisioned_snapshot(client: &Client, inbound_id: i64) -> TestResult {
+    let full = client.inbounds().traffic_snapshot(None).await?;
+    require(full.version == 1, "unknown node snapshot version")?;
+    require(
+        full.structure.as_ref().is_some_and(|structure| {
+            structure
+                .inbounds
+                .iter()
+                .any(|inbound| inbound.id == inbound_id)
+        }),
+        "full node snapshot must contain the newly created inbound",
+    )?;
+    let unchanged = client
+        .inbounds()
+        .traffic_snapshot(Some(&full.revision))
+        .await?;
+    require(
+        unchanged.revision == full.revision && unchanged.structure.is_none(),
+        "matching revision must omit structure and retain the revision",
+    )
+}
+
+async fn check_live_client_update(client: &Client, inbound_id: i64) -> TestResult {
+    let api = client.clients();
+    let email = format!("live-client-{}", std::process::id());
+    let sub_id = format!("livesub{}", std::process::id());
+    let mut config = xui_rs::ClientConfig::new(&email);
+    config.sub_id.clone_from(&sub_id);
+    config.total_gb = 10_000_000;
+    api.create(&xui_rs::ClientCreateRequest::new(config, vec![inbound_id]))
+        .await?;
+    let verified = async {
+        let comment = "partial update ".repeat(128);
+        let patch = xui_rs::ClientPatch {
+            comment: Some(comment.clone()),
+            ..Default::default()
+        };
+        api.patch(&email, &patch).await?;
+        let results = api.get_by_subscription_id(&sub_id).await?;
+        require(
+            results.len() == 1,
+            "subscription lookup did not return one matching client",
+        )?;
+        let details = &results[0];
+        require(
+            details.client.comment == comment && details.client.total_gb == 10_000_000,
+            "partial client update changed an omitted quota or lost the new comment",
+        )?;
+        let link = xui_rs::ClientExternalLinkInput {
+            kind: xui_rs::ClientExternalLinkKind::Link,
+            value: "vless://8a27a178-d6fc-43ec-8788-67ebaa82d7af@example.test:443".into(),
+            remark: "SDK live link".into(),
+        };
+        let appended = api.bulk_append_external_links(&[&email], &[link]).await?;
+        require(
+            appended
+                .external_links
+                .is_some_and(|result| result.added == 1),
+            "bulk external link append did not report the new row",
+        )?;
+        let usage = api.usage_history(&email).await?;
+        require(
+            usage.email == email,
+            "usage history returned a different client",
+        )?;
+        let page = api
+            .attach_candidates(&xui_rs::AttachCandidateRequest {
+                source_id: Some(inbound_id),
+                inbound_ids: vec![inbound_id],
+                ..Default::default()
+            })
+            .await;
+        require(
+            page.is_err(),
+            "panel unexpectedly accepted the source itself as the only target",
+        )?;
+        api.renewal_preview(&xui_rs::ClientRenewalPreviewRequest::default())
+            .await?;
+        Ok(())
+    }
+    .await;
+    let cleanup = api.delete(&email, false).await.map_err(Into::into);
+    verified.and(cleanup)
+}
+
+/// Exercises actual `WireGuard` peer writes on a disabled disposable inbound.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.12.0 panel"]
+async fn live_wireguard_device_lifecycle() -> TestResult {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    require(
+        env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
+        "requires a disposable panel",
+    )?;
+    let client = LiveConfig::from_env()?.authenticated_client().await?;
+    let mut inbound = InboundConfig::new(InboundProtocol::Wireguard, 24_081);
+    inbound.enable = false;
+    inbound.remark = "SDK live WireGuard".into();
+    inbound.settings = json!({
+        "mtu": 1420,
+        "secretKey": STANDARD.encode([1; 32]),
+        "clients": [],
+        "peers": [],
+        "noKernelTun": true,
+        "subnetIp": "10.0.0.0",
+        "subnetCidr": 24
+    });
+    let inbound = client.inbounds().create(&inbound).await?;
+    let email = "sdk-live-wireguard";
+    let outcome = check_wireguard_devices(&client, inbound.id, email).await;
+    let client_cleanup = client
+        .clients()
+        .delete(email, false)
+        .await
+        .map_err(Into::into);
+    let inbound_cleanup = client
+        .inbounds()
+        .delete(inbound.id)
+        .await
+        .map(|_| ())
+        .map_err(Into::into);
+    outcome.and(client_cleanup).and(inbound_cleanup)
+}
+
+async fn check_wireguard_devices(client: &Client, inbound_id: i64, email: &str) -> TestResult {
+    let clients = client.clients();
+    clients
+        .create(&xui_rs::ClientCreateRequest::new(
+            xui_rs::ClientConfig::new(email),
+            vec![inbound_id],
+        ))
+        .await?;
+    let updated = clients.set_wireguard_device_limit(email, 3).await?;
+    require(
+        updated.limit == 3,
+        "the panel did not persist the WireGuard device limit",
+    )?;
+    let added = clients.add_wireguard_device(email, "test phone").await?;
+    let device = added
+        .inbounds
+        .iter()
+        .flat_map(|inbound| &inbound.devices)
+        .find(|device| device.name == "test phone")
+        .ok_or_else(|| io::Error::other("new WireGuard peer was omitted from the response"))?;
+    require(
+        !device.private_key.is_empty() && !device.allowed_ips.is_empty(),
+        "the panel did not allocate a key or address for the WireGuard peer",
+    )?;
+    let patched = clients
+        .update_wireguard_device(
+            email,
+            &device.id,
+            &xui_rs::WireGuardDevicePatch {
+                name: Some("test laptop".into()),
+                enable: Some(false),
+            },
+        )
+        .await?;
+    require(
+        patched
+            .inbounds
+            .iter()
+            .flat_map(|inbound| &inbound.devices)
+            .any(|peer| peer.id == device.id && !peer.enable && peer.name == "test laptop"),
+        "the WireGuard peer edit was not persisted",
+    )?;
+    clients.delete_wireguard_device(email, &device.id).await?;
+    let remaining = clients.wireguard_devices(email).await?;
+    require(
+        remaining
+            .inbounds
+            .iter()
+            .flat_map(|inbound| &inbound.devices)
+            .all(|peer| peer.id != device.id),
+        "the deleted WireGuard peer still appears",
+    )
+}
+
+/// Confirms scope restrictions and stateless MCP on a disposable panel.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.12.0 panel"]
+async fn live_scoped_tokens_and_mcp() -> TestResult {
+    require(
+        env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
+        "requires a disposable panel",
+    )?;
+    let config = LiveConfig::from_env()?;
+    let client = config.authenticated_client().await?;
+    let mut settings = client.settings().all().await?.settings;
+    let original_mcp_enabled = settings.security.mcp_enable;
+    settings.security.mcp_enable = true;
+    client
+        .settings()
+        .update(&xui_rs::PanelSettingsUpdate::new(settings.clone()))
+        .await?;
+
+    let outcome = async {
+        let mcp = client.mcp().with_toolsets(&[xui_rs::McpToolset::Server]);
+        let init = mcp
+            .initialize(&xui_rs::McpImplementation {
+                name: "xui-rs-live".into(),
+                version: env!("CARGO_PKG_VERSION").into(),
+                title: None,
+            })
+            .await?;
+        let xui_rs::McpResponse::Success { result } = init else {
+            return Err(io::Error::other("MCP initialization was rejected").into());
+        };
+        require(
+            result.server_info.name == "3x-ui",
+            "unexpected MCP implementation",
+        )?;
+        mcp.initialized().await?;
+        let xui_rs::McpResponse::Success { result } = mcp.list_tools(None).await? else {
+            return Err(io::Error::other("MCP tool discovery was rejected").into());
+        };
+        require(
+            result.tools.iter().any(|tool| tool.name == "call_api"),
+            "missing MCP call_api tool",
+        )?;
+        require(
+            result.tools.iter().all(|tool| tool.name != "list_clients"),
+            "MCP ignored toolsets filter",
+        )?;
+        let xui_rs::McpResponse::Success { result } =
+            mcp.call_tool("get_server_status", &json!({})).await?
+        else {
+            return Err(
+                io::Error::other("MCP server status tool returned a JSON-RPC error").into(),
+            );
+        };
+        let [xui_rs::McpContent::Text { text }] = result.content.as_slice() else {
+            return Err(io::Error::other("MCP server status tool omitted its text block").into());
+        };
+        let status: ServerStatus = serde_json::from_str(text)?;
+        require(
+            !result.is_error
+                && normalized_version(&status.panel_version) == config.expected_version,
+            "MCP server status did not report the tagged running panel",
+        )?;
+        for scope in [
+            ApiTokenScope::Monitor,
+            ApiTokenScope::NodeSync,
+            ApiTokenScope::NodeAdmin,
+        ] {
+            check_live_token_scope(&client, &config, scope).await?;
+        }
+        Ok(())
+    }
+    .await;
+
+    settings.security.mcp_enable = original_mcp_enabled;
+    let restored = client
+        .settings()
+        .update(&xui_rs::PanelSettingsUpdate::new(settings))
+        .await
+        .map_err(Into::into);
+    outcome.and(restored)
+}
+
+async fn check_live_token_scope(
+    client: &Client,
+    config: &LiveConfig,
+    scope: ApiTokenScope,
+) -> TestResult {
+    let mut request = ApiTokenCreateRequest::new(format!("scope-{scope:?}"));
+    request.scope = scope;
+    let created = client.settings().create_api_token(&request).await?;
+    let outcome = async {
+        require(
+            created.scope == scope,
+            "token creation lost the requested scope",
+        )?;
+        let scoped = Client::builder(&config.base_url)?
+            .bearer_token(created.token)
+            .build()?;
+        scoped.server().status().await?;
+        let capabilities = scoped.nodes().capabilities().await?;
+        require(
+            capabilities.contains(&xui_rs::NodeCapability::Zstd)
+                && capabilities.contains(&xui_rs::NodeCapability::TrafficSnapshotV1),
+            "panel did not advertise its node transport capabilities",
+        )?;
+        let snapshot = scoped.inbounds().traffic_snapshot(None).await;
+        if scope == ApiTokenScope::Monitor {
+            require(
+                snapshot.is_err_and(|error| error.kind() == ErrorKind::Forbidden),
+                "monitor token accessed a node snapshot",
+            )?;
+            scoped
+                .server()
+                .overview_history(xui_rs::HistoryBucket::Minutes5)
+                .await?;
+        } else {
+            snapshot?;
+        }
+        let mcp = scoped.mcp().list_tools(None).await;
+        require(
+            mcp.is_err_and(|error| error.kind() == ErrorKind::Forbidden),
+            "restricted token accessed MCP",
+        )
+    }
+    .await;
+    outcome.and(
+        client
+            .settings()
+            .delete_api_token(created.id, scope)
+            .await
+            .map_err(Into::into),
+    )
 }
 
 /// Verifies that a newly created inbound appears in the panel option list.
@@ -394,7 +728,7 @@ async fn check_weighted_balancer_and_sort(
 
 /// Returns the embedded `OpenAPI` snapshot used to compare the live panel with the supported release.
 fn json_include() -> &'static str {
-    include_str!("../spec/3x-ui-v3.8.5.openapi.json")
+    include_str!("../spec/3x-ui-v3.12.0.openapi.json")
 }
 
 fn live_inbound_config() -> InboundConfig {
@@ -446,13 +780,13 @@ fn http_operations(document: &OpenApiDocument) -> BTreeSet<String> {
 /// Normalizes route parameters so they can be compared with the live API document.
 fn source_only_panel_operations() -> TestResult<BTreeSet<String>> {
     const ROUTE_SNAPSHOTS: &[&str] = &[
-        include_str!("../spec/3x-ui-v3.8.5.clients-routes.json"),
-        include_str!("../spec/3x-ui-v3.8.5.hosts-routes.json"),
-        include_str!("../spec/3x-ui-v3.8.5.inbounds-routes.json"),
-        include_str!("../spec/3x-ui-v3.8.5.remaining-http-routes.json"),
-        include_str!("../spec/3x-ui-v3.8.5.server-routes.json"),
-        include_str!("../spec/3x-ui-v3.8.5.settings-routes.json"),
-        include_str!("../spec/3x-ui-v3.8.5.subscription-balancers-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.clients-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.hosts-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.inbounds-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.remaining-http-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.server-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.settings-routes.json"),
+        include_str!("../spec/3x-ui-v3.12.0.subscription-balancers-routes.json"),
     ];
     let mut operations = BTreeSet::new();
     for snapshot in ROUTE_SNAPSHOTS {

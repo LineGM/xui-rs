@@ -1,0 +1,568 @@
+# Upstream commit inventory
+
+All 550 commits reachable from 3x-ui v3.12.0 and outside v3.8.5, grouped by the first tagged release in the audited history.
+
+## v3.8.5 to v3.9.0
+
+- [`b78dd828`](https://github.com/MHSanaei/3x-ui/commit/b78dd8286910a8c049e661d345ec6cf5a7abfd52) fix(nodes): chart node net throughput in KB/s, not percent
+- [`040d01c5`](https://github.com/MHSanaei/3x-ui/commit/040d01c5dcdbce9701695c6322f993c8151b4ac5) fix(clients): list HWID devices when the HWID limit is 0
+- [`17e89db9`](https://github.com/MHSanaei/3x-ui/commit/17e89db9794200e103ba46decbf3e518607c50e9) feat(hosts): add a cipher suites override and accept custom suites
+- [`d59b77bc`](https://github.com/MHSanaei/3x-ui/commit/d59b77bcdbc8151b4c5676e8bf0ca262a8094c2c) fix(sub): send stable X-HWID on external subscription fetch (#6567)
+- [`536f9a63`](https://github.com/MHSanaei/3x-ui/commit/536f9a63382d96663851bbe06921490421b5f8a0) fix(tgbot): localize QR caption via I18nBot (#6564)
+- [`f8db7f6c`](https://github.com/MHSanaei/3x-ui/commit/f8db7f6c29e5e2325369bee9b9667a6c5b926f7b) fix(nodes): say which half of node mTLS failed, and say it as an error (#6565)
+- [`1c0ce80e`](https://github.com/MHSanaei/3x-ui/commit/1c0ce80e8ea8a3e047d2ed8b2ea35e9292a89981) fix(ci): keep a refused Claude credential from reddening a pull request (#6585)
+- [`95f19b19`](https://github.com/MHSanaei/3x-ui/commit/95f19b192f477b59cc368dcb7751bcf2e0180e5b) fix(nodes): stop a restarting panel from reporting itself as down
+- [`86302d2f`](https://github.com/MHSanaei/3x-ui/commit/86302d2f2db941b3cfe9166e2ba6904a5443e676) chore(deps): update toolchains and dependencies
+- [`a03228c4`](https://github.com/MHSanaei/3x-ui/commit/a03228c45539b6b5f013c6fc3ec93d824fd9f854) ci: update Claude workflow model settings
+- [`89e200ea`](https://github.com/MHSanaei/3x-ui/commit/89e200ead49e68ba0d88f74d625c1a2be2e20b6b) fix(frontend): key geo entries by page position and clear test-suite noise
+- [`fd7b3559`](https://github.com/MHSanaei/3x-ui/commit/fd7b3559bc95d3722fe24c214c8b1d51cc4754a1) feat(panel): add sponsor slots fed from sponsors.sanaei.dev
+- [`dcaadd48`](https://github.com/MHSanaei/3x-ui/commit/dcaadd4857ece9910cdc933453ec9c7cc17d0adb) fix(panel): validate sponsor logo name before any file or network use
+- [`d86a3def`](https://github.com/MHSanaei/3x-ui/commit/d86a3def855d49774f703d92f785bb8e7fed7ac8) fix(ip-limit): append fail2ban lines only after the scan commits (#6590)
+- [`c0c01360`](https://github.com/MHSanaei/3x-ui/commit/c0c0136037d8869f459fcd631715ccb9e4437a88) fix(hwid): serialize the device-limit write with its trim (#6591)
+- [`3b9ca47a`](https://github.com/MHSanaei/3x-ui/commit/3b9ca47a4ecdda5c81c20fd4a62cd0aafdf41b1c) fix(database): keep the legacy tag cleanup from colliding with an existing tag (#6592)
+- [`ee2ff48c`](https://github.com/MHSanaei/3x-ui/commit/ee2ff48c8131db41d96d5e496352a238f3315372) fix(tgbot): scope the add-client wizard to the admin, not the chat (#6604)
+- [`07ee638a`](https://github.com/MHSanaei/3x-ui/commit/07ee638a50e2f87785c80b091bbe212e51e9fdd5) fix(sub): emit Hysteria certificate pin for Mihomo (#6651)
+- [`0dec3d65`](https://github.com/MHSanaei/3x-ui/commit/0dec3d65bae960bde71ba89b5ad36a554e7ce7f3) fix(sub): preserve per-inbound tunnel identity in subscriptions (#6653)
+- [`5d41e65a`](https://github.com/MHSanaei/3x-ui/commit/5d41e65a3c4e5f1a795a836903d6cf8d8c443bbe) fix(sub): preserve external VLESS encryption in Clash subscriptions (#6576)
+- [`c54c28d9`](https://github.com/MHSanaei/3x-ui/commit/c54c28d92d2dd48862f0846f1de634014ffcbce7) fix(sub): drop legacy freedom.domainStrategy from JSON sub template (#6609)
+- [`66df7766`](https://github.com/MHSanaei/3x-ui/commit/66df77665f3d26ae901368382abe9730e4474015) test(database): give each package its own schema when tests run on PostgreSQL (#6594)
+- [`169cd86e`](https://github.com/MHSanaei/3x-ui/commit/169cd86e00585056080e95b55356ab00be06e1a0) fix(sub): never use X-Real-IP as the subscription host (#6608)
+- [`3fe92df7`](https://github.com/MHSanaei/3x-ui/commit/3fe92df7ad4e5c59855c15da1c58cf56eec0129d) docs: adopt correct-fix-over-small-fix and TDD policy
+- [`a2ca0233`](https://github.com/MHSanaei/3x-ui/commit/a2ca02333612593ed5f68994e85e5706e57931b4) fix(sub): send panel guid as X-HWID on outbound subscription fetch (#6579)
+- [`d42e2133`](https://github.com/MHSanaei/3x-ui/commit/d42e2133c78bda639097ba874854da566a3b8064) fix(sub): keep serverDescription literal in external link fragments (#6580)
+- [`8f120155`](https://github.com/MHSanaei/3x-ui/commit/8f1201553ea003476fe0384bb0c37484a64845f1) fix(ip-limit): CAS-retry inbound_client_ips merges under Postgres (#6612)
+- [`b3a5be9d`](https://github.com/MHSanaei/3x-ui/commit/b3a5be9da43898bce98b254171dacdf256e3c029) fix(amneziawg): stop AAAA fallback on v4-only tunnels and expose I2–I5 (#6611)
+- [`bd01f923`](https://github.com/MHSanaei/3x-ui/commit/bd01f923fb7ee16a2ad4843e59e3809dbf8c63b1) fix(tgbot): unstick the add-client wizard's inbound picker (#6621)
+- [`f3b10028`](https://github.com/MHSanaei/3x-ui/commit/f3b100282afaa29dc16cbcf11752fd90d59d669f) fix: allow IPv4 and IPv6 inbounds to share a port (#6603)
+- [`8979072b`](https://github.com/MHSanaei/3x-ui/commit/8979072bd9b9132f5b8e346c77ba0bae0dff5626) fix(amneziawg): bound S1-S3 by the receive buffer, reject overlapping H (#6642)
+- [`6ab718f8`](https://github.com/MHSanaei/3x-ui/commit/6ab718f8134d1445fe05e2e26663fc29a6b45d30) fix(sub): make Happ require auth on its local SOCKS/HTTP proxy (#6628)
+- [`6ac0c880`](https://github.com/MHSanaei/3x-ui/commit/6ac0c88084d06d5eef816178dddae8618b552655) fix(xray): hot-apply Hysteria client changes without replacing the inbound (#6606)
+- [`788b76c5`](https://github.com/MHSanaei/3x-ui/commit/788b76c5441c166a6a9982dbb4657ecfd93f434c) fix(amneziawg): sniff the relay with routeOnly; scope the v6 egress to IPv6 (#6654)
+- [`94fa317e`](https://github.com/MHSanaei/3x-ui/commit/94fa317e76f8a72a9c0cd9007954219f4092ec5f) chore(gen): regenerate types for addrFamily
+- [`5e15120c`](https://github.com/MHSanaei/3x-ui/commit/5e15120cecad3250ee6ff5103fb10e23acf74a8f) feat(happ): add routing editor, optional ad blocking, and LAN bypass preset (#6545)
+- [`9672249e`](https://github.com/MHSanaei/3x-ui/commit/9672249edb4875ce3fb470dfc046e1e3cd9c2f96) feat(clients): add calendar weekly renewal and schedule previews (#6524)
+- [`bd9ccde1`](https://github.com/MHSanaei/3x-ui/commit/bd9ccde1f4e0fc15bf388d0ff8588e9276bc2085) feat(sub): make external subscription fetch User-Agent configurable (#6613)
+- [`71e38367`](https://github.com/MHSanaei/3x-ui/commit/71e38367c1b488328612f72ef0573c3874ef4523) feat(sub): add Incy app-management parameters (#6650)
+- [`0ef94b68`](https://github.com/MHSanaei/3x-ui/commit/0ef94b686e789a76a97da491801cf3d017c19a71) feat(tgbot): add /broadcast to relay an admin message to all clients (#6510)
+- [`ac43b19c`](https://github.com/MHSanaei/3x-ui/commit/ac43b19cfa260bd2b613263b080a4e5d80e232d7) chore(ci): stop release and CodeQL runs on PRs, drop deploy smoke tests
+- [`33a46931`](https://github.com/MHSanaei/3x-ui/commit/33a469315a62dffeef8a112eef986a9adb7faf58) feat(clients): preserve traffic counters in portable export/import (#6469)
+- [`12d51d71`](https://github.com/MHSanaei/3x-ui/commit/12d51d7195afecde284c82dbe533ed6c6d19eb26) perf(tests): copy a migrated template DB instead of migrating per test
+- [`6f40a759`](https://github.com/MHSanaei/3x-ui/commit/6f40a759098e79039aa09141f22232e1e3fcc537) feat(inbound): excludeFromSub hides links without disabling (#6463)
+- [`7aa5fc08`](https://github.com/MHSanaei/3x-ui/commit/7aa5fc085f119de870586714ba1e9e755b6e9a0e) feat(tgbot): access levels and /start account binding (#6518)
+- [`a5793573`](https://github.com/MHSanaei/3x-ui/commit/a579357343682236627b6451141d831682cbf5d5) refactor(logger): choose the console backend with build tags
+- [`f6a1a3bb`](https://github.com/MHSanaei/3x-ui/commit/f6a1a3bbd1b7d5e90aad30eb7748b41393da0048) chore(git): check out every text file with LF, not only Go and scripts
+- [`18b337d1`](https://github.com/MHSanaei/3x-ui/commit/18b337d131d4b6013f0ae5f667b5bf7699038635) fix(database): close the pool a second InitDB replaces
+- [`249b38e1`](https://github.com/MHSanaei/3x-ui/commit/249b38e156331ae182b38e27cce3c61a60dfbc7a) fix(logger): reuse the open log rotator when InitLogger runs again
+- [`ff322f90`](https://github.com/MHSanaei/3x-ui/commit/ff322f901ac19e1a9698c818221ade289c8bbd6f) fix(panel): skip the proxy env forwarding test on Windows
+- [`3fc3992a`](https://github.com/MHSanaei/3x-ui/commit/3fc3992a4628ccbfae24d1f001a8ffed66473f10) fix(nodetoken): stop refusing every node-token key file on Windows
+- [`a33b2341`](https://github.com/MHSanaei/3x-ui/commit/a33b2341e9fd39ae8756b014748afc316d32026f) style(clients): put Traffic Reset and Auto renewal on one row
+- [`8f47b538`](https://github.com/MHSanaei/3x-ui/commit/8f47b53879adaf87fb833ddec48df70062c0f992) style(settings): fold the Happ settings into four tabs
+- [`75f3702d`](https://github.com/MHSanaei/3x-ui/commit/75f3702dd3db172dbc83c1178e4e2a206ca40ae4) fix(amneziawg): fall back to a free egress port when 64900 is refused
+- [`044e2926`](https://github.com/MHSanaei/3x-ui/commit/044e2926a0fd45a1b876872982344f24520b16e1) fix(amneziawg): let the wrapped bind build peer endpoints
+- [`09617f04`](https://github.com/MHSanaei/3x-ui/commit/09617f04f5a7fc3b1c374993e5227368b3cf6b8d) feat(panel): let a sponsor slot start at a scheduled time
+- [`3308c816`](https://github.com/MHSanaei/3x-ui/commit/3308c816db2ce432e9535a8eedb4aa9d96336f99) fix(i18n): scope the empty Min Client Ver hint to cores that honour it
+- [`4df570b3`](https://github.com/MHSanaei/3x-ui/commit/4df570b3b096e96d7ef950ede96dec1744fc49ab) fix(tgbot): build a client's individual links in-process
+- [`c8a182b6`](https://github.com/MHSanaei/3x-ui/commit/c8a182b6fbe4549f969acde78907b463bb8f9a78) fix(wireguard): reject allowedIPs that overlap another client's range
+- [`092cbd55`](https://github.com/MHSanaei/3x-ui/commit/092cbd55e43bab2f819f66ac6ced5b418470ed06) fix(x-ui.sh): read the service state without scanning the journal
+- [`15d82a5e`](https://github.com/MHSanaei/3x-ui/commit/15d82a5e47c68700a1b7a3e3492f245f139e033a) fix(inbounds): accept v2.x client fields on inbound import
+- [`63ffc083`](https://github.com/MHSanaei/3x-ui/commit/63ffc083e4f7c4aacba658c20832873997a7d29b) fix(clients): stop client ops from reverting a renewal committed mid-op
+- [`feb8451b`](https://github.com/MHSanaei/3x-ui/commit/feb8451bd14acc352a03adcf876134de61475926) fix(clients): zero traffic before re-enabling a client on reset
+- [`17d7dd46`](https://github.com/MHSanaei/3x-ui/commit/17d7dd46b512d0a9c22921a6094f30c672e436c9) docs(media): refresh panel screenshots for v3.8.5
+- [`1110caaa`](https://github.com/MHSanaei/3x-ui/commit/1110caaa65ec14a83a9df7aef390287e676b1a09) fix(inbounds): keep stored client lifecycle and counters on inbound save
+- [`7c84ca96`](https://github.com/MHSanaei/3x-ui/commit/7c84ca9689d35a6995a5db8a48bdca86434f30c8) fix(runtime): drop depleted clients by email, not by stale inbound_id
+- [`4210a50c`](https://github.com/MHSanaei/3x-ui/commit/4210a50cb48c0b9580f1305a681ef9c498d598f8) fix(traffic): make a client reset reach every counter enforcing its quota
+- [`fb7418f7`](https://github.com/MHSanaei/3x-ui/commit/fb7418f7bd74526a06992f11e8248102c0a31aa6) fix(mtproto): zero sidecar quotas only for clients whose usage was reset
+- [`823db059`](https://github.com/MHSanaei/3x-ui/commit/823db059660dde3123d79fc67928da2e29696903) fix(inbounds): keep the stored client list and enable on inbound save
+- [`8c023d13`](https://github.com/MHSanaei/3x-ui/commit/8c023d13dc9d01a72bf8be6fa409c6af392b8088) docs(architecture): fix table padding flagged by oxfmt
+- [`aee45ca3`](https://github.com/MHSanaei/3x-ui/commit/aee45ca3fe2638e90a53b4466c3f29875b23dccb) fix(hosts): advertise Hosts in every WireGuard, AmneziaWG and TUIC config
+- [`99047c0a`](https://github.com/MHSanaei/3x-ui/commit/99047c0a6394af4f74a3105220f2910ef615dce8) fix(frontend): keep the given file name on mobile downloads
+- [`62423cac`](https://github.com/MHSanaei/3x-ui/commit/62423cacd14a7c4675b3718777200a93b14fcbf6) feat(xray): update xray-core to v26.9.30 and adapt panel
+- [`99bc68fa`](https://github.com/MHSanaei/3x-ui/commit/99bc68fa1477470ee9f4683adf2e439fb138642e) chore(deps): update project dependencies
+- [`eef1c1eb`](https://github.com/MHSanaei/3x-ui/commit/eef1c1eb6a27e3636cc15c0382e500d27c3c63ca) fix(maskcompat): size xdns domain list from domains alone
+- [`921ecb0f`](https://github.com/MHSanaei/3x-ui/commit/921ecb0f663c7128841d5d5afe5afbe9057ee510) fix: recover panel navigation after stale chunk failures (#6679)
+- [`ce221c33`](https://github.com/MHSanaei/3x-ui/commit/ce221c33d038a7c6c0d06c5ba013c7694d7a10a3) fix(sub): carry REALITY ML-KEM hint in VLESS links (#6712)
+- [`8ea8f4bb`](https://github.com/MHSanaei/3x-ui/commit/8ea8f4bb615fb682040e176cc0b713d14bcd6c1a) fix(ci): stop the review bot naming where the fix belongs
+- [`a716122e`](https://github.com/MHSanaei/3x-ui/commit/a716122ef2e6e63c083ef92142ffe9806a430fe7) feat(ci): let the review bot read the discussion, the issue and xray-core
+- [`721de5ad`](https://github.com/MHSanaei/3x-ui/commit/721de5adde36ed16952fcec81db970959ef9b32a) Fix fragment exports for older Xray clients (#6702)
+- [`05a083ea`](https://github.com/MHSanaei/3x-ui/commit/05a083eaef0dbbae97256f6dfddab056822b36b6) fix(api-token): keep a token's scope when -getApiToken regenerates it, add -tokenScope (#6700)
+- [`97bee832`](https://github.com/MHSanaei/3x-ui/commit/97bee832f449b88c13e182db205e7527b57b1fb2) refactor(util): move panel version comparison into a shared package
+- [`805f94a0`](https://github.com/MHSanaei/3x-ui/commit/805f94a00c45cc925e1199e324b517797da70069) chore(amneziawgnet): bind test sockets to loopback
+- [`9b957b96`](https://github.com/MHSanaei/3x-ui/commit/9b957b969be4c351a12e9b7cdc7ca115bae1b00f) fix(docker): build the frontend stage on Node 26
+- [`ed31ee43`](https://github.com/MHSanaei/3x-ui/commit/ed31ee432c91bdfb5c81ef78867c6c90f2da054a) feat(inbounds): deploy AmneziaWG, TUIC and MTProto inbounds to nodes
+- [`93847dd1`](https://github.com/MHSanaei/3x-ui/commit/93847dd1069e5ad4116db3893a7cc436fb59c6f6) fix(sub): keep the spider settings in a reality spiderX seed's query (#6694)
+- [`3168c87c`](https://github.com/MHSanaei/3x-ui/commit/3168c87c6767614de6bddd3c150901a0acc4e6ea) fix(sub): keep serverNames out of a reality host's JSON client config (#6691)
+- [`98db0710`](https://github.com/MHSanaei/3x-ui/commit/98db0710c9b7ad2d554852353762e384cd46b74a) fix(runtime): reset node inbound traffic by node-side id (#6717)
+- [`5366eb0d`](https://github.com/MHSanaei/3x-ui/commit/5366eb0d29d8f942f001791d827eb72f90915cbf) Bound the panel syslog view with a journalctl timeout (#6689)
+- [`78021674`](https://github.com/MHSanaei/3x-ui/commit/780216744310f4a7c7f061d91b9ffa75f730edd1) Fix clients group filter and search for non-ASCII capitals (#6685)
+- [`3948b834`](https://github.com/MHSanaei/3x-ui/commit/3948b834058128ebc56fd632afe0f22089911bd5) Write config.json after a hot apply (#6686)
+- [`4aa9a382`](https://github.com/MHSanaei/3x-ui/commit/4aa9a382b8933c70c6c27b72ec36c41fc219a20d) Keep a firewalld pulled in by fail2ban from blocking ports on EL7 (#6688)
+- [`bb18734c`](https://github.com/MHSanaei/3x-ui/commit/bb18734c7711e35c76d86ae7f0289463b58a0a2d) fix(tgbot): resolve the panel egress bridge per connection
+- [`40ca2cd7`](https://github.com/MHSanaei/3x-ui/commit/40ca2cd72f527a0348f41b47fdbc566f9ca9eaa6) Reformat clientSearchCols slice literal
+- [`0054e671`](https://github.com/MHSanaei/3x-ui/commit/0054e671f88362696a0cb791e0ae7e4f18f7ed75) feat(tuic): implement native in-process Go TUIC v5 server (#6577)
+- [`7d232a76`](https://github.com/MHSanaei/3x-ui/commit/7d232a76c990b91445712ee67b4cec7a2888aa5b) style(sponsor): stack the banner's sponsor tag above Visit
+- [`d31465e3`](https://github.com/MHSanaei/3x-ui/commit/d31465e37b8bbb11ee64b5f32eee6bd63dde6e2f) fix(database): keep the dump restore inside its own database file
+- [`ede275e4`](https://github.com/MHSanaei/3x-ui/commit/ede275e4dc9bb0b6161292451759c6c16fe8495d) fix(server): apply the outbound address policy to remote cert pinning
+- [`3cd4bf50`](https://github.com/MHSanaei/3x-ui/commit/3cd4bf504c3cd8ea9b1c1fdb032a9796c5c43ddb) v3.9.0
+
+## v3.9.0 to v3.10.0
+
+- [`05eb06f3`](https://github.com/MHSanaei/3x-ui/commit/05eb06f333ab5a4705d14121c4fe61ff15bf6cc8) fix(tuic): wait for both traffic counters in the relay E2E tests
+- [`815c9c57`](https://github.com/MHSanaei/3x-ui/commit/815c9c57726d0c5df77878da3f49a5d6b95c6c46) fix(tuic): accept the server's STOP_SENDING when tests close uni streams
+- [`2ffc694a`](https://github.com/MHSanaei/3x-ui/commit/2ffc694a6d37a6922b00157b344de37bca159b3e) fix(nodes): let a master's push and reconcile converge node inbounds
+- [`f843fe55`](https://github.com/MHSanaei/3x-ui/commit/f843fe5570621224585c9601a8bdbace03aef666) chore(nodes): add a master+node end-to-end harness and CI job
+- [`dae91276`](https://github.com/MHSanaei/3x-ui/commit/dae91276aa53428bfc4fd124a80a22e27c4e9012) chore(nodes): run the master+node scopes in parallel and document both layers
+- [`5819a01c`](https://github.com/MHSanaei/3x-ui/commit/5819a01cdc2fa995281a069590ede0f01a1c3a16) fix(api-token): let a node-sync master reach every node endpoint it calls
+- [`d1b60799`](https://github.com/MHSanaei/3x-ui/commit/d1b60799ecd46616c2c62afc8e166b1480e7bc84) fix(frontend): show toasts through message.useMessage, never the static API
+- [`d4a7086c`](https://github.com/MHSanaei/3x-ui/commit/d4a7086c4e92b12303f82ea0c4dc02ef8c19a311) fix(inbounds): list clients in the detach/attach modals when they mount open (#6736)
+- [`2c5fc8e7`](https://github.com/MHSanaei/3x-ui/commit/2c5fc8e72c6d56b42febeab299c7a8414b3a86ff) fix(node): don't delete clients when a node reports an empty snapshot (#6734)
+- [`d7da64f2`](https://github.com/MHSanaei/3x-ui/commit/d7da64f2f0a79151cd32daa9ad35cd49eabe952b) fix(qr): hide the QR only for links carrying post-quantum keys
+- [`a8d65a55`](https://github.com/MHSanaei/3x-ui/commit/a8d65a55b04713678da7193ab8be5b74490fc5b7) fix(update): run the database migration before starting the service (#6729)
+- [`b42a1c0b`](https://github.com/MHSanaei/3x-ui/commit/b42a1c0ba18dc726804afd926fd6d654338e11a5) fix(systemd): harden shipped x-ui unit files (#6718)
+- [`e897b095`](https://github.com/MHSanaei/3x-ui/commit/e897b0957a12c3a106f505e0551c18887b0528d6) fix(sub): append host serverDescription to hysteria links (#6740)
+- [`aacfaeba`](https://github.com/MHSanaei/3x-ui/commit/aacfaebab8bc37dc874c7d36457accff9fa7fa2b) fix(tuic): client speed display and certificate button layout (#6723)
+- [`49fbcdc0`](https://github.com/MHSanaei/3x-ui/commit/49fbcdc09c4c4b2c0dc7d2d5d7e9029972adf074) fix(frontend): wrap overview modal action buttons on long labels
+- [`dd956947`](https://github.com/MHSanaei/3x-ui/commit/dd9569478eef68ef2910798276ed375a9f8ee61a) fix(node): ignore a node's stats for clients detached from the inbound
+- [`66ef5bbc`](https://github.com/MHSanaei/3x-ui/commit/66ef5bbc05a58bf1adb4c5cb78e5c982fcc5abed) fix(sub): emit host TLS verification at xray level in JSON subscription
+- [`d57dcf82`](https://github.com/MHSanaei/3x-ui/commit/d57dcf824b6211201252da137b79029747f142f3) chore(deps): bump frontend and docs deps, clear npm audit findings
+- [`6be3c438`](https://github.com/MHSanaei/3x-ui/commit/6be3c438e1420f24dd10060f8a1dd620b2d0e73b) fix(node): keep client traffic history when a node inbound is replaced
+- [`c9207b6f`](https://github.com/MHSanaei/3x-ui/commit/c9207b6f3ea64eb91c080479efb390bb9c807c3a) feat(install): install PostgreSQL 18 from PGDG for new local databases
+- [`b3f1cced`](https://github.com/MHSanaei/3x-ui/commit/b3f1cced709bf9879477d968497e1817c8f1193c) fix(tuic): preserve IP destinations during sniffing (#6753)
+- [`54d17125`](https://github.com/MHSanaei/3x-ui/commit/54d171254400ed3d0b3b1e7b9808990446c1feb5) fix(clients): clarify renewal preview times and estimates (#6662)
+- [`f2172122`](https://github.com/MHSanaei/3x-ui/commit/f21721224757062066597a84e3137fadfde70c73) web: overlay WireGuard peer public key from the inbound (#6751)
+- [`257559c3`](https://github.com/MHSanaei/3x-ui/commit/257559c38985a0d569ada02e35a9cfd748394f7e) fix(update): leave TLS alone during panel updates
+- [`881f646d`](https://github.com/MHSanaei/3x-ui/commit/881f646d2c1f813bb02be1a384b20536a68d7c97) fix(clients): balance renewal form layout and mode guidance (#6672)
+- [`f0016f6c`](https://github.com/MHSanaei/3x-ui/commit/f0016f6cf94ea5072ff774f0dc15d2c6ec6188a2) test: stop swapping http.DefaultTransport in the Happ network test (#6742)
+- [`442b7fb1`](https://github.com/MHSanaei/3x-ui/commit/442b7fb1637d6ecf4f2c28f76092228856e766c9) chore(deps): bump github.com/valyala/fasthttp from 1.74.0 to 1.75.0 (#6767)
+- [`66234315`](https://github.com/MHSanaei/3x-ui/commit/66234315e4aaceabb580e7862d6c432e87cccdfc) fix(panel): default TLS ALPN to http/1.1 for WebSocket transport (#6787)
+- [`82c77111`](https://github.com/MHSanaei/3x-ui/commit/82c77111893c8fb386bb7955cfb55186f47ad2ba) chore(deps): update Go and dependencies
+- [`73a028f5`](https://github.com/MHSanaei/3x-ui/commit/73a028f52dd60b6666bd61712cf0dabdda395198) feat(xray): update xray-core to v26.10.10 and adapt panel
+- [`ca598359`](https://github.com/MHSanaei/3x-ui/commit/ca5983595b3c71dab9b068ccf93a0e7bc317e94c) feat(xray): add the XDRIVE transport
+- [`b04039c2`](https://github.com/MHSanaei/3x-ui/commit/b04039c2bd925d6c5b4a0ea35bd58a412e8d6a4b) feat(xray): add the MASQUE protocol and transport
+- [`04cccef3`](https://github.com/MHSanaei/3x-ui/commit/04cccef311a1d668f19620c740f5b1bda516471e) feat(warp): register WARP over MASQUE from the WARP modal
+- [`da6872a3`](https://github.com/MHSanaei/3x-ui/commit/da6872a3b8b7cc58669d756f77145abd1c689392) chore(frontend): let lint-staged pass commits that stage only generated files
+- [`00aaef38`](https://github.com/MHSanaei/3x-ui/commit/00aaef386fdc76f5566e83fdccfbe113ce318b1e) fix(inbounds): accept masque in the inbound protocol validator
+- [`ec0a57fc`](https://github.com/MHSanaei/3x-ui/commit/ec0a57fc4f9d06fe330382691e4321cc267f87a8) fix(finalmask): hop client UDP through the udphop mask
+- [`1c050f87`](https://github.com/MHSanaei/3x-ui/commit/1c050f872ae6cc02907d1e688fec7664baf7cec5) feat(finalmask): header-custom variables, sudoku UDP mask and noise reset ranges
+- [`b6c859f5`](https://github.com/MHSanaei/3x-ui/commit/b6c859f5b9a5a7620e7f16352d7ef2985c672b11) feat(xray): edit Lua DNS and routing scripts
+- [`ef4bda4e`](https://github.com/MHSanaei/3x-ui/commit/ef4bda4e061daff2334314d98b62ba015d80016c) feat(inbounds): TUN adapter type and auto-system options
+- [`c7d89cea`](https://github.com/MHSanaei/3x-ui/commit/c7d89ceac2277673944579e9a634858d1659679c) feat(outbounds): TLS for XDRIVE outbounds
+- [`27e45f30`](https://github.com/MHSanaei/3x-ui/commit/27e45f303928f273ae44e7459f2300f79872c77b) fix(sub): keep the udphop mask on every JSON-subscription endpoint
+- [`c4b9b3f9`](https://github.com/MHSanaei/3x-ui/commit/c4b9b3f9c7d71e9b50efc5578df94f1302755ea4) fix(clients): refuse a ":" email on a MASQUE inbound
+- [`a8255944`](https://github.com/MHSanaei/3x-ui/commit/a8255944bf883628806c0ae1091940d894f560bb) style: trim MASQUE and XDRIVE comment blocks to two lines
+- [`6321297f`](https://github.com/MHSanaei/3x-ui/commit/6321297f68b700a5c8bd08bd7ff98051831b47d7) fix(finalmask): keep a single udphop mask last in every client finalmask
+- [`0466e8b0`](https://github.com/MHSanaei/3x-ui/commit/0466e8b0bd53dd675746bc6eb49dddc43e8dc3bc) fix(finalmask): refuse a salamander password xray-core cannot open
+- [`b124af2a`](https://github.com/MHSanaei/3x-ui/commit/b124af2a1bce41240d222490a7b247c5848f75df) fix(settings): accept five-field crontab for report and LDAP schedules
+- [`b9e1d3af`](https://github.com/MHSanaei/3x-ui/commit/b9e1d3afee838a2c59a21f01aa2315535cc6d0da) fix(inbounds): refuse a Shadowsocks-2022 server key xray-core cannot parse
+- [`f1ed1a9b`](https://github.com/MHSanaei/3x-ui/commit/f1ed1a9b17fa9844b222f5bba996265f24d95a04) fix(inbounds): refuse 2022-blake3-chacha20-poly1305 on shadowsocks inbounds
+- [`c20082d2`](https://github.com/MHSanaei/3x-ui/commit/c20082d2545bdb9e7cc19a581e43682661a7b25f) refactor(inbounds): drop the single-user shadowsocks inbound paths
+- [`b5a04ea9`](https://github.com/MHSanaei/3x-ui/commit/b5a04ea95f14f828fca11aca721652be1ffb0a82) fix(node-sync): keep shared-email lookups on the open transaction
+- [`ab1c5093`](https://github.com/MHSanaei/3x-ui/commit/ab1c5093291fd3cd0a0df314f7c673fe21a2431d) fix(service): keep chunk capacity math from overflowing
+- [`eb498a3c`](https://github.com/MHSanaei/3x-ui/commit/eb498a3c13b1605163d661a160b615772c3f98c0) chore(security): add OSS Scanner build image and threat model
+- [`8fe7be94`](https://github.com/MHSanaei/3x-ui/commit/8fe7be943f16b0886eaa2721d572ad0b854846b3) docs(security): name an email security contact
+- [`c5e1e54c`](https://github.com/MHSanaei/3x-ui/commit/c5e1e54c7598ded9ba04420fb327f0052f1628b9) fix(xray): keep XDRIVE storage and Vision flow within what xray-core runs
+- [`fd6c5925`](https://github.com/MHSanaei/3x-ui/commit/fd6c5925ce493cc7727d27a5ee851cdc45982a28) style(sub): match the subscription page to the panel theme
+- [`2e8af647`](https://github.com/MHSanaei/3x-ui/commit/2e8af64745cc535eb567434bd0711765df175725) chore(frontend): update dependencies
+- [`dbfa3696`](https://github.com/MHSanaei/3x-ui/commit/dbfa3696329159c22d8b2addbdf205f3e78b115c) fix(frontend): close panel update confirmation before progress (#6766)
+- [`9130f6dd`](https://github.com/MHSanaei/3x-ui/commit/9130f6dd75e394de5eedc34f16d1cf87be719482) feat(ci): make the PR review judge the claim and never post code
+- [`5939fda3`](https://github.com/MHSanaei/3x-ui/commit/5939fda3979a5c6018d34fd70e9b3c8ebbb56dc6) fix(ci): let the PR review save its body, and scope the write-check bypass
+- [`a4699696`](https://github.com/MHSanaei/3x-ui/commit/a4699696efffe483b94979973a542a3653131371) docs(review): put the tally before Design and name who can store a trigger
+- [`f55938ba`](https://github.com/MHSanaei/3x-ui/commit/f55938ba0ac74771707bef5e1be76c6c65523427) fix(amneziawg): respect tunnel MTU when writing UDP replies (#6780)
+- [`d43e0c7e`](https://github.com/MHSanaei/3x-ui/commit/d43e0c7eaddb913fc2a8084628e3729509192793) fix(sub): default VLESS client encryption to none when the inbound has none stored (#6781)
+- [`c321933a`](https://github.com/MHSanaei/3x-ui/commit/c321933a548360124b2f48f6a0feee020b9119cc) perf: reduce traffic formatter allocations (#6790)
+- [`53239285`](https://github.com/MHSanaei/3x-ui/commit/532392850feefe29a906164251073304d4714c2e) fix(ci): drop id-token from the Claude workflows and tighten the review comment
+- [`1edb8b31`](https://github.com/MHSanaei/3x-ui/commit/1edb8b31bc1413ad9ef145d2563361276ebabfe4) fix(xray): keep balancer overrides across routing reloads (#6779)
+- [`44083338`](https://github.com/MHSanaei/3x-ui/commit/440833382de15569e454374fbf2c36a5d835fecd) fix(node): apply a pushed inbound's client changes in place instead of rebuilding it
+- [`6eeaaa91`](https://github.com/MHSanaei/3x-ui/commit/6eeaaa912a76c794c79ab092c8004d01435cd0ab) fix(ci): make the issue analyst map the bug class before suggesting a fix
+- [`99d971ff`](https://github.com/MHSanaei/3x-ui/commit/99d971ff838c9d6443a2bd138387f8664d8fcc60) feat(ci): let a maintainer re-run the issue analyst with @claude analyze
+- [`544907f4`](https://github.com/MHSanaei/3x-ui/commit/544907f4e24f97f482b21e18e02e512734e39e13) v3.10.0
+- [`097bb764`](https://github.com/MHSanaei/3x-ui/commit/097bb7646a0adbf777eba3f028f5ed83a5139e55) fix(ci): move the issue analyst's static instructions out of the workflow
+- [`1f2738ed`](https://github.com/MHSanaei/3x-ui/commit/1f2738eda5be553325b476fd7bdbea002a165550) fix(systemd): let the WireGuard kernel TUN write rp_filter under the sandbox
+- [`68435837`](https://github.com/MHSanaei/3x-ui/commit/68435837065a5fb6d4ff9cd86730a8471db77055) fix(xray): fall back to the userspace TUN where kernel TUN cannot be set up
+- [`74c3cc38`](https://github.com/MHSanaei/3x-ui/commit/74c3cc38821cabd66ad316ea562851422d0b0063) fix(database): blank boolean-era verifyPeerCertByName values on hosts
+
+## v3.10.0 to v3.10.2
+
+- [`61885c91`](https://github.com/MHSanaei/3x-ui/commit/61885c91260a5e62ba2e531876f663c7b9c7fbf0) fix(sub): isolate Incy subscription routing from Happ headers (#6810)
+- [`319e6932`](https://github.com/MHSanaei/3x-ui/commit/319e693276214b7726432b6b1adec5fbcb0bddb3) fix(sponsor): keep long sponsor copy inside every slot
+- [`6f1dd0d7`](https://github.com/MHSanaei/3x-ui/commit/6f1dd0d757288d3936a209aa06fbb99b0370beb2) feat(sponsors): drop the sidebar slot and simplify the Sponsors page
+- [`f8b72de9`](https://github.com/MHSanaei/3x-ui/commit/f8b72de9958c08031871c3a56e4a76cd32f82aa2) fix(node-sync): write only changed client rows in the node traffic merge
+- [`a66b360c`](https://github.com/MHSanaei/3x-ui/commit/a66b360c09e0a160bd5698e5fa60547df019d1bd) fix(xray): apply shadowsocks client changes in place instead of rebuilding
+- [`db8b01b8`](https://github.com/MHSanaei/3x-ui/commit/db8b01b8ed115342d60e01fd1237181ec51eaa79) feat(release): ship the Windows build as 3x-ui.exe with version info and icon
+- [`cb4f2ec9`](https://github.com/MHSanaei/3x-ui/commit/cb4f2ec92f2476fb6852edfbd188b317b729fd1e) fix(sub): export Hysteria2 Gecko obfs in Clash/Mihomo subscriptions
+- [`c45ffcda`](https://github.com/MHSanaei/3x-ui/commit/c45ffcdafa7d865ff05c829471a78264a87900e6) chore(windows): update OpenSSL installer
+- [`760f428c`](https://github.com/MHSanaei/3x-ui/commit/760f428c416ead94f101bae3e1154b1462e3d3e8) fix(xray): capture whole core crash reports instead of the first pipe chunk
+- [`ff3f42ee`](https://github.com/MHSanaei/3x-ui/commit/ff3f42ee2a0fd6cc9b35533e2bbe18894f1fd82d) fix(link): read fm and the mKCP fields from vmess links (#6809)
+- [`6bd1b867`](https://github.com/MHSanaei/3x-ui/commit/6bd1b8676a3ae6c5a7e030f3f403a8efed7e4d9a) fix(link): read the XHTTP fields a vmess link carries inline (#6808)
+- [`b177b98c`](https://github.com/MHSanaei/3x-ui/commit/b177b98ce8dcf9305abb5911a14b3fcc86ae8e89) feat(mtproto): expose mtg-multi's per-IP pending-handshake limit
+- [`35b5e098`](https://github.com/MHSanaei/3x-ui/commit/35b5e0989a12f31a0aec81f08039fdbec4166cf5) fix(sponsor): fetch sponsor data from raw.githubusercontent.com
+- [`608ef4e4`](https://github.com/MHSanaei/3x-ui/commit/608ef4e4010bf83e2e78328e08f77efc051ad4d7) v3.10.2
+
+## v3.10.2 to v3.11.0
+
+- [`a1f2589e`](https://github.com/MHSanaei/3x-ui/commit/a1f2589eb54498e394271948c94f34f944b5bbfd) fix(frontend): remove unused MSW browser worker (#6859)
+- [`a8d0700b`](https://github.com/MHSanaei/3x-ui/commit/a8d0700bf2ed06d77c077fc45fc0387d9abdbaab) fix(auth): add node-admin token scope for panel updates (#6666)
+- [`61b129d5`](https://github.com/MHSanaei/3x-ui/commit/61b129d5b396dfeb56f738f5b9320a6f23bf8163) feat(xray): update xray-core to v26.10.21 and adapt panel
+- [`775b2b0b`](https://github.com/MHSanaei/3x-ui/commit/775b2b0b26a699bb5ae361ce3c78b319ab790991) chore(deps): update Go and frontend dependencies
+- [`e2184777`](https://github.com/MHSanaei/3x-ui/commit/e2184777a0edaf17a7d87f1f5ab40a35da399b1b) fix(frontend): make the panel usable with screen readers (#6907)
+- [`f172bc3f`](https://github.com/MHSanaei/3x-ui/commit/f172bc3f10f5190929ace2351c9b6a85423c4dd4) fix(node-sync): do not latch node disable when master allows (#6870) (#6876)
+- [`47be0635`](https://github.com/MHSanaei/3x-ui/commit/47be06358e7ed68d8c49b519705a00d4b88b9c02) fix(clients): withdraw delete tombstones for clients any serialized write re-creates
+- [`aedd8fac`](https://github.com/MHSanaei/3x-ui/commit/aedd8fac1cf432bd4039f171aaab65cbd7521a3b) fix(traffic): re-enable a quota-disabled inbound on its periodic reset (#6834)
+- [`57fd6179`](https://github.com/MHSanaei/3x-ui/commit/57fd61790cdc15271bbb55d3e23d5406ce047871) chore(docs): bump docs dependencies and pnpm
+- [`0faad4f4`](https://github.com/MHSanaei/3x-ui/commit/0faad4f4f3601943bdfc1f8acd9742c1f4150cfc) fix(wireguard): check every line of generated client configs
+- [`1df8ab29`](https://github.com/MHSanaei/3x-ui/commit/1df8ab29f8cb1526be4e892ac0b03691fa3c6db9) fix(database): create the first panel user with random credentials
+- [`d50c419e`](https://github.com/MHSanaei/3x-ui/commit/d50c419e28b2ce9d417ea47960868ce53794fb4d) fix(web): read the client address from the proxy end of forwarded headers
+- [`3acdfd9d`](https://github.com/MHSanaei/3x-ui/commit/3acdfd9deac3da082df8f8959146d5ddd6ecfe52) fix(hosts): carry an inbound update's externalProxy change onto its imported hosts (#6831)
+- [`c3394fef`](https://github.com/MHSanaei/3x-ui/commit/c3394fefeddb0bf1bd339a19aba4348a55f93588) feat(sub): opt-in dns and sniffer from remote Clash rules (#6868)
+- [`1dbb3743`](https://github.com/MHSanaei/3x-ui/commit/1dbb37432cf8379986ca80d915b6946fbf738f9a) fix(traffic): re-enable quota-disabled clients on inbound and reset-all resets (#6833)
+- [`c3037fc7`](https://github.com/MHSanaei/3x-ui/commit/c3037fc716bf90e7b0de6a5c8e39b1bddf46ff42) fix(i18n): name the Russian download throughput label as a noun (#6890)
+- [`2f62dadd`](https://github.com/MHSanaei/3x-ui/commit/2f62dadd25f6b2a20020885e95a5b1d3f1aa5754) feat(notifications): add a failed-check threshold for node.down alerts (#6768)
+- [`864cbd23`](https://github.com/MHSanaei/3x-ui/commit/864cbd234ad36ae3eb943b0d1f04d4af971dba77) fix(sub): pass numeric XMUX counts to Clash reuse-settings (#6843)
+- [`3051aebb`](https://github.com/MHSanaei/3x-ui/commit/3051aebb2810222c14935601324b3d7a97d5ba49) fix(middleware): log rejected CSRF requests with the trusted client address (#6692)
+- [`0516a1f8`](https://github.com/MHSanaei/3x-ui/commit/0516a1f87c266daec6e5a287307d35499ee2da7f) feat(api): add client lookup by subscription ID (#6908)
+- [`5a135d2a`](https://github.com/MHSanaei/3x-ui/commit/5a135d2adb1b4929aeb8ed45e0e2c1cc17694bba) fix(inbounds): preserve formatting in the advanced JSON editor (#6857)
+- [`9f0f2b38`](https://github.com/MHSanaei/3x-ui/commit/9f0f2b3802e5200cde0180a8b642107b63ff6e4e) fix(service): run inbound deletes and depleted-client purges on the serial traffic writer (#6912)
+- [`f6a23322`](https://github.com/MHSanaei/3x-ui/commit/f6a233220ab329800f90bcc9ead2fbd4033358dc) perf(auth): look up api tokens by their hash index (#6915)
+- [`40cea0c2`](https://github.com/MHSanaei/3x-ui/commit/40cea0c2fea588dcbbc9fefa545fe37cdec5cd22) feat(sub): generate random IPs from CIDR host addresses (#6784)
+- [`ad470681`](https://github.com/MHSanaei/3x-ui/commit/ad470681efcc5a048025673a1a794357dd22bb54) fix(web): stop clean shutdowns logging false errors, and let the panel stop its children (#6884)
+- [`d2a0216e`](https://github.com/MHSanaei/3x-ui/commit/d2a0216e01fbf8993ee6d23135ea23a2f951bb1b) fix(web): install the share-link provider before the panel serves (#6914)
+- [`7d45456f`](https://github.com/MHSanaei/3x-ui/commit/7d45456feb86899bf87a0e6720ad0e6bbfacada7) fix(tgbot): look up a Telegram account's clients through the indexed client table (#6887)
+- [`a403faee`](https://github.com/MHSanaei/3x-ui/commit/a403faee239e0454f8bcc2f825e18309dc57f0e7) feat(tgbot): route admin notifications to a forum topic (#6879)
+- [`41bafb3f`](https://github.com/MHSanaei/3x-ui/commit/41bafb3fd58abeba7290faf3b8d68f5630dfa21b) feat(sub): make the host "Mihomo X25519" switch drop ML-KEM (#6803)
+- [`f4364565`](https://github.com/MHSanaei/3x-ui/commit/f43645656c18b2e2705ffa41e1b422f3c418db63) feat(tls): add a dynamic DoH helper for echConfigList, with CDN guidance (#6869)
+- [`0729fc6d`](https://github.com/MHSanaei/3x-ui/commit/0729fc6dbb7344f97803623edd61d898420dd1bc) fix(sub): send no-store on every subscription route (#6862)
+- [`49c0600f`](https://github.com/MHSanaei/3x-ui/commit/49c0600f35364a15e872f7da497b29e4b2c17e77) fix(iplimit): keep recording client IPs with fail2ban disabled (#6830)
+- [`07910bf6`](https://github.com/MHSanaei/3x-ui/commit/07910bf6c0cba082811fcd8ce8c7d479c748ce32) fix(outbound): dial IPv6 literals correctly in TCP probes (#6850)
+- [`207c7053`](https://github.com/MHSanaei/3x-ui/commit/207c70530049637ef0271fad325ccc3a65116d21) fix(tuic): preserve client identity for Xray user routing (#6875)
+- [`35e09191`](https://github.com/MHSanaei/3x-ui/commit/35e09191de51e61d7f724dbdbe3a2dfbb3b7371e) feat(amneziawg): support persistent keepalive ranges (#6881)
+- [`3af0f811`](https://github.com/MHSanaei/3x-ui/commit/3af0f8118170559f051a3ccbc5371c477d187868) style(frontend): use the Telegram icon for the Telegram bot settings (#6848)
+- [`2b759f39`](https://github.com/MHSanaei/3x-ui/commit/2b759f3916f9be28d5b3f687b701e6536d40da6b) feat(sub): export TLS cipher suites as the cs query param in share links (#6825)
+- [`0b90dc2b`](https://github.com/MHSanaei/3x-ui/commit/0b90dc2bed39b50a457b47012ac2530e3234271c) feat(sub): map shadowsocks TCP HTTP headers to Mihomo's obfs plugin (#6838)
+- [`a69ae2b0`](https://github.com/MHSanaei/3x-ui/commit/a69ae2b0ea0ae96b3ddd0565d17cebb7b053126c) test(tuic): retry until one port is free for both TCP and UDP
+- [`136c1c4d`](https://github.com/MHSanaei/3x-ui/commit/136c1c4d501b1cfc76a100c9ac8e280a41e76f53) feat(hosts): add drag-and-drop and global subscription ordering (#6895)
+- [`e0d2a0c5`](https://github.com/MHSanaei/3x-ui/commit/e0d2a0c58c18e77c0dd40fb48f927bf1732058cb) fix(fallback): derive a linked fallback's PROXY protocol header from its child (#6880)
+- [`052b11d2`](https://github.com/MHSanaei/3x-ui/commit/052b11d2bc468ca6d08039872dcd4985f1678626) feat(i18n): add the Slovak (sk-SK) panel locale (#6889)
+- [`e66d18fe`](https://github.com/MHSanaei/3x-ui/commit/e66d18fe05199d4dd5abbdd4670d25ca66dfa560) fix(sub): expand CIDR hosts in the hosts-first subscription order
+- [`d103c0c0`](https://github.com/MHSanaei/3x-ui/commit/d103c0c0121d76995bbde219edf9beae9a9a6c2c) fix(amneziawg): keep the fallback egress port below the panel's reserved ports
+- [`bc1b750e`](https://github.com/MHSanaei/3x-ui/commit/bc1b750e0061761125e0a080c14288ea647ead90) feat(clients): bind host rules to individual clients in subscriptions (#6620)
+- [`15fee2a0`](https://github.com/MHSanaei/3x-ui/commit/15fee2a035baa6251f297f0dfafc1a03a8efdaf6) feat(tgbot): rebuild the Telegram bot around editable screens and inline lists (#6760)
+- [`a46bed38`](https://github.com/MHSanaei/3x-ui/commit/a46bed383ca1a113a9ef37bc53c26047f58e73a0) fix(security): build the scanner image with the Go go.mod requires
+- [`de21c128`](https://github.com/MHSanaei/3x-ui/commit/de21c128fcdddd5fd6e258f5e584e25f90c50c64) fix(storybook): hold the Storybook build to the app's chunk-size ceiling
+- [`f1051328`](https://github.com/MHSanaei/3x-ui/commit/f105132866679cb6cbbb525a6f14ada54f263b64) perf(runtime): pool the local xray gRPC connection (#6916)
+- [`180cc375`](https://github.com/MHSanaei/3x-ui/commit/180cc375032d159f5a84ee427af8b71afcbcfccc) fix(xray): allow a private DoH server on the port Xray dials (#6918)
+- [`e8feb9d6`](https://github.com/MHSanaei/3x-ui/commit/e8feb9d64174a6f648cd40aec784b31ad7b6de17) ci: run the Postgres suites that never ran and lint the shell (#6917)
+- [`2c18cbe1`](https://github.com/MHSanaei/3x-ui/commit/2c18cbe1cd2ee3954b36053e1a1f29b074cc8145) fix(sub): close a deleted host binding only on the inbound it served
+- [`746bdbe9`](https://github.com/MHSanaei/3x-ui/commit/746bdbe9f42bb8d3116af250e09d4964085cbffd) fix(monitoring): read LXC CPU, swap and uptime from the container (#6920)
+- [`14c9bdff`](https://github.com/MHSanaei/3x-ui/commit/14c9bdff89a8d1a8339780f6a4876a4158c16700) refactor(frontend): read the panel's navigation from one route manifest (#6922)
+- [`8da3b3c3`](https://github.com/MHSanaei/3x-ui/commit/8da3b3c34480b4728a7800e25c28e83c9ee4bea3) feat(hosts): give a host a pool of SNIs, random per config or shared (#6923)
+- [`73fad424`](https://github.com/MHSanaei/3x-ui/commit/73fad424eda5c1ff84a8ca184d3dde127c073645) perf(sub): cache each inbound's settings without clients for subscription bodies (#6758)
+- [`64a7697f`](https://github.com/MHSanaei/3x-ui/commit/64a7697f56abb0bd009584ab8efc024610caeaef) perf(traffic): skip unchanged global writes between heartbeats (#6931)
+- [`96069e93`](https://github.com/MHSanaei/3x-ui/commit/96069e9393e516557161156d1f1f577c6e8e07a0) perf(amneziawgnet): autotune the embedded TCP receive buffer up to 8 MB
+- [`39935ed9`](https://github.com/MHSanaei/3x-ui/commit/39935ed9ef29b375184113983580052c6d970e97) fix(tests): stabilize local network fixtures
+- [`4d6db99b`](https://github.com/MHSanaei/3x-ui/commit/4d6db99be81b327dbe1534b9e2cc7ca2bcacfb9b) fix(docker): ship the right Xray and mtg binaries on arm and 386 images
+- [`56ac8d0f`](https://github.com/MHSanaei/3x-ui/commit/56ac8d0fc7c5df9c3bc84cc933967a1a493521bc) feat(amneziawg): add opt-in Linux kernel datapath (#6877)
+- [`be253141`](https://github.com/MHSanaei/3x-ui/commit/be25314157d880ad505b1a9320570c07f381585d) fix(monitoring): refresh cached public IP addresses (#6933)
+- [`952c1c75`](https://github.com/MHSanaei/3x-ui/commit/952c1c751a2bbc7fc837c8fb0a857afd93cebc31) perf(inbounds): batch client identities for stats enrichment (#6929)
+- [`8eb58a4a`](https://github.com/MHSanaei/3x-ui/commit/8eb58a4a14561a89f3c227b59838bc41c70b1fe0) perf(ip-sync): avoid redundant client IP reads and writes (#6930)
+- [`c3d4a153`](https://github.com/MHSanaei/3x-ui/commit/c3d4a153b341ca2c991d14dc973289a8633dd7f4) fix(sub): pin fp=unsafe on links that carry cipher suites
+- [`f9926947`](https://github.com/MHSanaei/3x-ui/commit/f9926947126df6f0420fc95dceaebed303d5618d) feat(tls): cipher suite presets and a uTLS fingerprint warning
+- [`7f82daa4`](https://github.com/MHSanaei/3x-ui/commit/7f82daa42f1c5fff844f83888eeaa16352a25fe7) feat(finalmask): tlshello fragment presets for client editors
+- [`c621ba90`](https://github.com/MHSanaei/3x-ui/commit/c621ba9014a6aa21fd7c9ecf45655e44e24ebf13) v3.11.0
+
+## v3.11.0 to v3.12.0
+
+- [`4167597a`](https://github.com/MHSanaei/3x-ui/commit/4167597a152a70d8016094a14e64ffd826511e05) fix(database): replace the stored session secret once on upgrade
+- [`1fa8cc78`](https://github.com/MHSanaei/3x-ui/commit/1fa8cc785dd3d7e348ccd4676ac115ebae09a538) fix(outbound): keep imported links to remote-server settings
+- [`2d72d9c7`](https://github.com/MHSanaei/3x-ui/commit/2d72d9c7158c9c70df4a3b430e725f488fe75a48) fix(xray): check outbounds the way the core's handlers will
+- [`f1444bec`](https://github.com/MHSanaei/3x-ui/commit/f1444bec3fd95e93626f43e8d3a8cb20efc9a9cc) fix(outbound): store subscription refreshes without trusting the row read
+- [`db20e491`](https://github.com/MHSanaei/3x-ui/commit/db20e491e6d86376f093e234bfe2aacdb39d234e) fix(net): stop per-request clients parking connections to remote hosts
+- [`61ee2027`](https://github.com/MHSanaei/3x-ui/commit/61ee20275071d6d099a2fef52da0824441ed82f5) fix(xray): bound what the in-process config loader is asked to expand
+- [`3cdb7e2b`](https://github.com/MHSanaei/3x-ui/commit/3cdb7e2b49e153d06feaccbae00793ddacb0be33) fix(traffic): keep client accounting independent of outbound counters
+- [`534afe13`](https://github.com/MHSanaei/3x-ui/commit/534afe13abd4960c396d1755defb84ed56fd2306) fix(sub): treat external subscription providers as untrusted input
+- [`8359a0f7`](https://github.com/MHSanaei/3x-ui/commit/8359a0f72e03c909251dabf2220fbcde52c07fd6) fix(sub): keep every Clash scalar on its own line
+- [`661a1690`](https://github.com/MHSanaei/3x-ui/commit/661a16904551db2d7a97809773ecdc62605c71ed) fix(sub): bound what a remote routing profile renders to
+- [`8e8541a5`](https://github.com/MHSanaei/3x-ui/commit/8e8541a5d84166f50c861db44fdb59011c6997ab) fix(web): count login attempts per address and while they are checked
+- [`2e14a2a5`](https://github.com/MHSanaei/3x-ui/commit/2e14a2a51a275246abb63b9a4faffadb6fa72714) fix(web): refuse oversized login usernames before recording them
+- [`ce532e8d`](https://github.com/MHSanaei/3x-ui/commit/ce532e8df719197e9cb183b6a5810303e5505c27) fix(web): start a fresh session at login
+- [`b1108a9e`](https://github.com/MHSanaei/3x-ui/commit/b1108a9e815f5b61419beba50981ebb8797ca63e) fix(web): match the WebSocket origin on scheme and port, not only host
+- [`cea69a41`](https://github.com/MHSanaei/3x-ui/commit/cea69a4117bb55ad0d386922829fc23654412eca) fix(api): accept config envelopes only on requests that carry a body
+- [`e3736564`](https://github.com/MHSanaei/3x-ui/commit/e3736564a3e9f035f015852bab03ba4f165f9706) perf(wirecodec): decode a config envelope into one buffer
+- [`f1e1b0fb`](https://github.com/MHSanaei/3x-ui/commit/f1e1b0fb0ca84f2463c5f019751f212d79cdbae8) fix(i18n): publish the translation bundle only once it is complete
+- [`08482154`](https://github.com/MHSanaei/3x-ui/commit/08482154c2d63955a4abbcff2a9e24de5f996f8c) fix(node): keep master requests on the node they were sent to
+- [`5a1ea427`](https://github.com/MHSanaei/3x-ui/commit/5a1ea427855640e30168446291c8dacfd0538ed3) fix(node): bound what a node's answers can cost the master
+- [`9cf8c87e`](https://github.com/MHSanaei/3x-ui/commit/9cf8c87e8da3697117e35a95415664071556cd67) fix(netsafe): give a guarded dial one time budget for every address
+- [`87f3f54e`](https://github.com/MHSanaei/3x-ui/commit/87f3f54ea6626331429b5d62f29e53499cd93aa5) fix(node): bound the panel GUIDs a peer reports
+- [`d4b80b5d`](https://github.com/MHSanaei/3x-ui/commit/d4b80b5d80f9473afd0abdfd90d1b91bfd2e76a6) fix(node): merge each node inbound once and sweep what the node dropped
+- [`fd3fa869`](https://github.com/MHSanaei/3x-ui/commit/fd3fa869820366da14f12665d5f2b5130e0eeff0) fix(node): drop a swept inbound's bookkeeping from the node runtime
+- [`8ca32113`](https://github.com/MHSanaei/3x-ui/commit/8ca321138ba9cfb5138bd5d6eb5b07989914a8ca) fix(traffic): keep lifecycle statements under SQLite's variable limit
+- [`a2030569`](https://github.com/MHSanaei/3x-ui/commit/a2030569493ac37fdb55c8ebfef49b8879a5ea8f) fix(node): rewrite a node's settings blob without decoding all of it
+- [`f67111a0`](https://github.com/MHSanaei/3x-ui/commit/f67111a08a20b64d0217d912613e4c80400ee4a8) fix(traffic): keep enforcing limits when one inbound's settings are broken
+- [`46975883`](https://github.com/MHSanaei/3x-ui/commit/469758837a768db19e1d5c325a37c1fbd377ad5b) fix(node): reconcile the local core after node disables without forcing it
+- [`d005d89a`](https://github.com/MHSanaei/3x-ui/commit/d005d89a8bd686460411e3e363eb2cc0495c94ac) fix(node): settle each queued node reset on its own
+- [`4d27313c`](https://github.com/MHSanaei/3x-ui/commit/4d27313c5e7e482ceb61b0541680841442012fb7) fix(node): give each node one push budget per traffic sync
+- [`a69f2dee`](https://github.com/MHSanaei/3x-ui/commit/a69f2dee13937c184456347cd8c112baf8497f74) fix(node): keep a node's online and IP reports to its own clients
+- [`44a502a4`](https://github.com/MHSanaei/3x-ui/commit/44a502a407d63894f62a4814f282d40cc3270ce8) fix(clients): probe inbound settings with a short literal pattern
+- [`fe5d704d`](https://github.com/MHSanaei/3x-ui/commit/fe5d704d6728cbd285f17c5f79901eec58c62ae4) fix(api): cap the client traffic list a master pushes by entry count
+- [`47e9ef1a`](https://github.com/MHSanaei/3x-ui/commit/47e9ef1a071835b69c9bde361e2a8201d642ac3e) fix(sub): convert far expiry dates to Jalali in constant time
+- [`351a01ff`](https://github.com/MHSanaei/3x-ui/commit/351a01ff0cd67166c863873e5150664879eff6a0) fix(clients): bound the auto-renew interval at a century
+- [`d69b924b`](https://github.com/MHSanaei/3x-ui/commit/d69b924bafaf415049c44ee5dc704442c982f187) fix(wireguard): step over wide address claims when allocating
+- [`dcdc56c6`](https://github.com/MHSanaei/3x-ui/commit/dcdc56c64bc4c8046343d47177721f541c3efe3d) fix(traffic): stop adding capped counters in SQL
+- [`425a2bbf`](https://github.com/MHSanaei/3x-ui/commit/425a2bbf08da0605ca49bf03f1690c72a7a67320) fix(amneziawg): bound what a handshake allocates and the tunnel MTU
+- [`5cf2ab4f`](https://github.com/MHSanaei/3x-ui/commit/5cf2ab4f693dc9645b021e13c2c643a5e407383d) fix(tuic): bound the timeout settings at a day
+- [`83892305`](https://github.com/MHSanaei/3x-ui/commit/838923058b26d806b5f65f0eae9b2a0e811f5dcd) fix(tuic): end a UDP response relay with its association
+- [`e51a32b0`](https://github.com/MHSanaei/3x-ui/commit/e51a32b04560593dc55c28e7bf937ea16d8a4e5c) fix(tuic): bound one client's connections and UDP relays
+- [`6d90dcfe`](https://github.com/MHSanaei/3x-ui/commit/6d90dcfe0c8f670452525dd444b98cda258b2fa3) fix(tuic): bound what unauthenticated connections cost
+- [`53ee53ed`](https://github.com/MHSanaei/3x-ui/commit/53ee53ed9c8b3147ec8fbfaddc25c079532c70c7) fix(amneziawg): take a forwarded TCP connection's source from the request
+- [`0ea11e16`](https://github.com/MHSanaei/3x-ui/commit/0ea11e16437a268e23eabd42aeb402594d1b3a70) fix(amneziawg): keep a port forward accepting after a failed accept
+- [`ac896a9f`](https://github.com/MHSanaei/3x-ui/commit/ac896a9f955a23d84b5aad8da4765a87f61ae547) fix(amneziawg): drop a removed client's flows before its address is reused
+- [`f988e967`](https://github.com/MHSanaei/3x-ui/commit/f988e9677f6ed3d6ca95bcd1c4bdb42620551c05) fix(amneziawg): cap port-forward relays and UDP sessions
+- [`e1950b75`](https://github.com/MHSanaei/3x-ui/commit/e1950b757583605fbe21fb193f3521763474bd87) fix(amneziawg): bound the egress relay's UDP sessions as a whole
+- [`f66e369e`](https://github.com/MHSanaei/3x-ui/commit/f66e369e41dfa58b76e79ca17e0d58c7cc4d58e6) fix(node): keep pushed inbounds off the node host's own resources
+- [`79078439`](https://github.com/MHSanaei/3x-ui/commit/79078439417c1fb431a0a4142a58e9016854547f) fix(node): let a node change only the clients it alone hosts
+- [`376ab34c`](https://github.com/MHSanaei/3x-ui/commit/376ab34c0fe0c4fa780cd9fe35c323b756230096) fix(clients): purge depleted clients by their exact usage key
+- [`d114845e`](https://github.com/MHSanaei/3x-ui/commit/d114845e445bf906b4f697ce3dd28e9b9f7eb447) fix(clients): store client group names trimmed
+- [`daf5b16e`](https://github.com/MHSanaei/3x-ui/commit/daf5b16eda21c398eaf7dbccba1f0a234e10bfc1) fix(wireguard): hold /0 allowedIPs to the overlap guard
+- [`d3df3e9e`](https://github.com/MHSanaei/3x-ui/commit/d3df3e9ea7734ee9c3cfefe96a727c199adb3860) fix(frontend): keep node-reported values one URL path segment
+- [`05abd00b`](https://github.com/MHSanaei/3x-ui/commit/05abd00bf654ed1d27ba2726f90ea266896443fd) fix(sub): encode the link host and the VLESS id in share links
+- [`5e6ffebd`](https://github.com/MHSanaei/3x-ui/commit/5e6ffebdf2f828df63d2b1f2898a953a6a138278) fix(amneziawg): give each peer a share of the forwarder and UDP relay
+- [`1810996d`](https://github.com/MHSanaei/3x-ui/commit/1810996db6f2e406d430f36cb991da0945136c94) fix(amneziawg): stop the TUN handoff from parking a peer's receiver
+- [`bc2c64d9`](https://github.com/MHSanaei/3x-ui/commit/bc2c64d901c28b994bc337a4390c18b7cc99876a) fix(amneziawg): bound the egress relay's pending tunnel DNS lookups
+- [`c0bd5720`](https://github.com/MHSanaei/3x-ui/commit/c0bd5720853827d1dbf4d2a7ee71634d5ad8333d) fix(sub): look up a socket child's fallback front on the child's own host
+- [`07bbf478`](https://github.com/MHSanaei/3x-ui/commit/07bbf4788a9e221f5cd6d8b0db745e2faa5e1598) fix(node): remove a client a pushed inbound disables from the running core
+- [`c3a32c83`](https://github.com/MHSanaei/3x-ui/commit/c3a32c8343b2a4180489b5ffa7f3e01dd21102d1) fix(shadowsocks): keep a 2022 inbound with no enabled client locked
+- [`776ca554`](https://github.com/MHSanaei/3x-ui/commit/776ca554bdfa53a5803fba805a1056869b11d827) fix(server): keep only the requested tail while reading the access log
+- [`152c84ef`](https://github.com/MHSanaei/3x-ui/commit/152c84efa2daada5907d1ae8d3af7e2f215bbf0f) fix(inbounds): delete an inbound's dependent rows on every delete path
+- [`68e06a17`](https://github.com/MHSanaei/3x-ui/commit/68e06a174bab41ffc36398c68863e1e329ba7901) fix(job): withhold fail2ban bans for addresses a datagram alone reports
+- [`c92c7718`](https://github.com/MHSanaei/3x-ui/commit/c92c7718bf34a0880b7cd89f63de001a93a1bc15) fix(xray): refuse xhttp downloadSettings the core's dialer cannot use
+- [`bebe1b91`](https://github.com/MHSanaei/3x-ui/commit/bebe1b911d460a22922457a1d2e701de61f53adc) fix(ldap): keep expired and over-quota clients off on directory sync
+- [`c2250dbe`](https://github.com/MHSanaei/3x-ui/commit/c2250dbe57c1a59e500084b2fe744edfbd8e7f88) fix(sub): keep the salamander warning state one entry per inbound
+- [`6a0c983c`](https://github.com/MHSanaei/3x-ui/commit/6a0c983c8969bcb0af5b56883c0b322dcb1e8bdc) fix(node): keep only the latest refused claims for the log-once state
+- [`2b9adaa6`](https://github.com/MHSanaei/3x-ui/commit/2b9adaa6ffb9b23151eb0a479f903dc8a472712b) fix(clients): set a client's Telegram user on every inbound it is on
+- [`9a95153f`](https://github.com/MHSanaei/3x-ui/commit/9a95153f0e80bd4afb34cd76ff6908b4d87b6a14) fix(hwid): track devices only for subscriptions a client owns
+- [`1c748ada`](https://github.com/MHSanaei/3x-ui/commit/1c748adadfd05aca2febfdbaadb3730bff249ac9) fix(sub): resolve a blank subId to no subscription
+- [`3526a65f`](https://github.com/MHSanaei/3x-ui/commit/3526a65f5dd58c2ad09f711366cc30dd9ebaf2ed) fix(web): bound the panel's open connections and share asset gzip
+- [`f9f21fd8`](https://github.com/MHSanaei/3x-ui/commit/f9f21fd8a43cb6816cd13166882501e27cce3bd2) fix(node): bound the host groups a node's inbounds may adopt
+- [`fc8efc07`](https://github.com/MHSanaei/3x-ui/commit/fc8efc07456281f50c08c55b1e40ee71d6a0ab30) fix(node): bound what one node inbound adds to a subscription
+- [`2467b9d5`](https://github.com/MHSanaei/3x-ui/commit/2467b9d542ac9a3ab370d59d71e4439a3d9904b7) fix(sub): bound what one subscription response renders
+- [`6dbd219a`](https://github.com/MHSanaei/3x-ui/commit/6dbd219a147a461a5921cac8b0ff767bf5cdeee8) fix(database): keep disabled clients disabled in the ClientsTable seeder
+- [`30f17ef5`](https://github.com/MHSanaei/3x-ui/commit/30f17ef5a334fb501c81953710654b93982a3e05) fix(amneziawg): keep port forwards per inbound and off future relay ports
+- [`67820dc2`](https://github.com/MHSanaei/3x-ui/commit/67820dc20da32402486b9a4cae3a0ba9cc151039) fix(clients): keep a hand-disabled client off through auto-renew
+- [`7f64a67b`](https://github.com/MHSanaei/3x-ui/commit/7f64a67ba53f44778cf1517de764c9acec3ebdad) fix(clients): re-enable only quota-disabled clients on a traffic reset
+- [`2024d349`](https://github.com/MHSanaei/3x-ui/commit/2024d349287e5c32ad6c5da6482168517a459dc6) fix(geodata): index a split category's attributes in one pass
+- [`bd360533`](https://github.com/MHSanaei/3x-ui/commit/bd360533568dd23b98705c694dd66f9234584fae) fix(clients): match non-ASCII capitals in the shared-email checks
+- [`f8ceede4`](https://github.com/MHSanaei/3x-ui/commit/f8ceede46f8f0177c4eae2b5989ca90e49743fdd) fix(hwid): keep a subscription's device limit while its client is disabled
+- [`0972ac31`](https://github.com/MHSanaei/3x-ui/commit/0972ac31eb12ed9d36d1ea988823612ce2600cc4) fix(clients): collapse repeated inbound ids before fanning a client out
+- [`a9191cb4`](https://github.com/MHSanaei/3x-ui/commit/a9191cb468f3248ea9b1d77521f6d8216a204319) fix(amneziawg): let an emptied forwardedPorts withdraw a client's forwards
+- [`fac90093`](https://github.com/MHSanaei/3x-ui/commit/fac90093982047443f34d8f4e181a91a9cca7f5e) fix(tgbot): escape template parameters once in I18nBot
+- [`1507fd4e`](https://github.com/MHSanaei/3x-ui/commit/1507fd4edf4cadea4b3500baa8a813ac6cc9ee2a) fix(hwid): re-check the device limit where an unlimited fetch registers
+- [`878d37c2`](https://github.com/MHSanaei/3x-ui/commit/878d37c2fc01c15c1f844d82ff0524a6cee08b2d) fix(panel): bound the sponsor logo cache and evict logos that left the list
+- [`dda44c1e`](https://github.com/MHSanaei/3x-ui/commit/dda44c1e72d43d2554d7f7a68080a3834b980f02) perf(sub): resolve legacy socket fallback fronts once per request
+- [`7163c6e5`](https://github.com/MHSanaei/3x-ui/commit/7163c6e521b17ff371aee05368a09c80ded8bc52) perf(sub): decode TUIC and AmneziaWG settings once per request
+- [`efaa73db`](https://github.com/MHSanaei/3x-ui/commit/efaa73db3a5417844fbfe1d5997d0a5c0222a15b) perf(tgbot): stop loading the whole inbound per client in usage listings
+- [`ecd81765`](https://github.com/MHSanaei/3x-ui/commit/ecd817658cba3dc35cb31c70816d92f96d93bb87) fix(amneziawg): attribute an equal-prefix source to the peer the device picks
+- [`082d7ac0`](https://github.com/MHSanaei/3x-ui/commit/082d7ac091a22cd8df99235a5232ccf7a3a76698) fix(xray): block private-range egress in per-peer AmneziaWG IPv6 outbounds
+- [`5c6cbb56`](https://github.com/MHSanaei/3x-ui/commit/5c6cbb5680b8f393e6fe9aee7e7026cf0963dd64) chore(deps): update follow-redirects to 1.16.2
+- [`9c0bf693`](https://github.com/MHSanaei/3x-ui/commit/9c0bf6938c742e05a0bf3ff39f8bc705cbd2c681) test(sub): leave the decode-once allocation bound room for the race detector
+- [`0394996a`](https://github.com/MHSanaei/3x-ui/commit/0394996a3039407f3bfc6a1b0710aff141431f46) fix(node): keep summing usage across panels for a client the node shares by email
+- [`255c6584`](https://github.com/MHSanaei/3x-ui/commit/255c658468e48660d8c421c76bf141d0cf2b9d16) fix(sub): escape a VLESS id the way the panel's own links do
+- [`4cddcff1`](https://github.com/MHSanaei/3x-ui/commit/4cddcff12b483a229fc07eb7b4735349c76d9613) fix(sub): fetch operator-chosen private and proxied external subscriptions again
+- [`828855cd`](https://github.com/MHSanaei/3x-ui/commit/828855cdb5aadad36574a13c0b1666f3dc8cff97) fix(node): apply the client gate to emails with non-ASCII capitals
+- [`1d373cf6`](https://github.com/MHSanaei/3x-ui/commit/1d373cf67eeeca253cfc30be8ea0ef7781eaf5c5) fix(node): let a node take back a client orphaned before the upgrade
+- [`93d1e635`](https://github.com/MHSanaei/3x-ui/commit/93d1e63554ca79e0801b9b8a5a19c309e9ee6716) fix(node): count only values against the node-answer value cap
+- [`f99c6c66`](https://github.com/MHSanaei/3x-ui/commit/f99c6c664d9083b614695ff3dc4510603a2dec7b) fix(sub): resolve legacy socket fallback fronts on PostgreSQL too
+- [`06cb1742`](https://github.com/MHSanaei/3x-ui/commit/06cb1742a11f7bdb6314229ea1a56f1575251805) fix(server): bound the public-IP lookup and accept only an address
+- [`8bbfda05`](https://github.com/MHSanaei/3x-ui/commit/8bbfda051002b65615c91fbbb451127c4cb8cbfe) fix(email): cap what one SMTP session reads from the server
+- [`4d8e2b48`](https://github.com/MHSanaei/3x-ui/commit/4d8e2b48ffb510c69f262dde39dc19b6e3fb8626) perf(sub): make balancer member retagging linear
+- [`cc3aff24`](https://github.com/MHSanaei/3x-ui/commit/cc3aff24340925a31bfe13de3e616307436af009) fix(discord): escape Markdown in alert text the panel did not write
+- [`2e41f908`](https://github.com/MHSanaei/3x-ui/commit/2e41f908db9462c9111d2d2cefc7a252ee3f7884) fix(limit-ip): do not re-add a client the database stopped serving
+- [`5a6d40e3`](https://github.com/MHSanaei/3x-ui/commit/5a6d40e3ff76c83a006d39ef7a02373e66f9547a) fix(inbounds): keep disabled clients out of the core when adding an inbound
+- [`3471cecb`](https://github.com/MHSanaei/3x-ui/commit/3471cecbdaa41c8e68119cbfbf99c5e15c8fcce0) fix(mtproto): leave clients mtg cannot parse out of the generated config
+- [`8b525b5b`](https://github.com/MHSanaei/3x-ui/commit/8b525b5be621dc7773e55feee3e6afc7e52d8d5f) fix(node): clear a client's orphan mark when it is attached again
+- [`6c74fccb`](https://github.com/MHSanaei/3x-ui/commit/6c74fccbf797a6df850ed146b6ca199a415c44bc) fix(amneziawg): only delete IPv6 aliases this panel added itself
+- [`72fb4d93`](https://github.com/MHSanaei/3x-ui/commit/72fb4d93582bb3cac222c4a21819822a47b04ca3) fix(frontend): keep node-reported text out of i18next's nesting parser
+- [`d63583ca`](https://github.com/MHSanaei/3x-ui/commit/d63583caafbe00cb1b64db376821df4251b15373) fix(tgbot): keep a login alert's username on one line
+- [`e02f5132`](https://github.com/MHSanaei/3x-ui/commit/e02f51320a5432de9521127d322ae31016784b4e) fix(tgbot): release the invite claim lock even when a claim panics
+- [`54339661`](https://github.com/MHSanaei/3x-ui/commit/54339661a62d9c77acaa1558e5abb3ae03992045) fix(server): keep the access log view when one line is over 64 KiB
+- [`846dfe3d`](https://github.com/MHSanaei/3x-ui/commit/846dfe3d74c1900e3972f9fa081cc88d6d1aecd2) fix(notifications): throttle failed-login alerts where they are published
+- [`8f3dd70d`](https://github.com/MHSanaei/3x-ui/commit/8f3dd70db42b81dc94dd1649bd83503b68080db0) fix(geodata): refuse a database whose category index is too large to browse
+- [`99f38682`](https://github.com/MHSanaei/3x-ui/commit/99f386820d9dbd37ef4f2402dc27443ef749e00a) fix(tgbot): treat messages sent on behalf of a chat as strangers
+- [`4dfd008e`](https://github.com/MHSanaei/3x-ui/commit/4dfd008edb1893dd72965ab8f15b6b8fcb83403f) test(sub): assert linear allocation growth instead of an absolute budget
+- [`9938d0b7`](https://github.com/MHSanaei/3x-ui/commit/9938d0b7a6adbc694e1ffc95a1255db58b754d80) chore(deps): update frontend dependencies
+- [`72c9092d`](https://github.com/MHSanaei/3x-ui/commit/72c9092d4ab95e7ba4abb41dc9d38cb1fbe05ec9) feat(xray): update xray-core to v26.10.31
+- [`e789583b`](https://github.com/MHSanaei/3x-ui/commit/e789583b6352d5f281aa2facdf355f935cde53db) fix(xray): keep legacy-private unencrypted outbounds on cores before 26.10.29
+- [`79827942`](https://github.com/MHSanaei/3x-ui/commit/7982794291661342eb58e7394be12fc84aed06fa) fix(xray): refuse geodata settings xray-core 26.10.29 refuses at startup
+- [`ba27b74b`](https://github.com/MHSanaei/3x-ui/commit/ba27b74be88db54c8b3c99826259965cb4a06941) feat(xray): keep the XHTTP server's h2Params
+- [`87749c1e`](https://github.com/MHSanaei/3x-ui/commit/87749c1ee450965aeade3a7aa1a8328e042cf493) feat(xray): accept the TUN WFP leak ports of xray-core 26.10.31
+- [`62d27d54`](https://github.com/MHSanaei/3x-ui/commit/62d27d54d59b077751b57e57f5ebe986c352feab) feat(xray): support the XDRIVE s3 storage service
+- [`757444d5`](https://github.com/MHSanaei/3x-ui/commit/757444d50549d8cb1b85c235a52de639c35f7bdd) fix(tgbot): let a screen-art reset outlast a probe still in flight
+- [`6f37433d`](https://github.com/MHSanaei/3x-ui/commit/6f37433d43101e36f6f37ed68f804e12df17fa6c) fix(amneziawgnet): stop tests binding fixed ports in the ephemeral range
+- [`d94a63d8`](https://github.com/MHSanaei/3x-ui/commit/d94a63d8bcc9fc34305ad37b2121698068d7da11) Merge pull request #7040 from MHSanaei/fix/hardening-2026-11
+- [`cbf596d8`](https://github.com/MHSanaei/3x-ui/commit/cbf596d889b8cddea77c0cc6714bf930495782f1) chore(deps): bump docs and frontend dependencies
+- [`1bdb517b`](https://github.com/MHSanaei/3x-ui/commit/1bdb517b88b582288cebdac5197b7f9d2133a5e5) fix(a11y): silence live stats and make Select tags removable for screen readers
+- [`14f2bb5e`](https://github.com/MHSanaei/3x-ui/commit/14f2bb5e2c67bc8bd8a72045376b6492b6a1bf8e) fix(link): accept padded URL-safe base64 in vmess links (#6975)
+- [`05199dda`](https://github.com/MHSanaei/3x-ui/commit/05199dda00035c3c95b60f005e68447ab08fe249) fix(routing): show the Balancer label on mobile rule cards (#6960)
+- [`34a762f7`](https://github.com/MHSanaei/3x-ui/commit/34a762f7c8d18ae2c8026f4311f1cdc9e08aa648) fix(sub): preserve external Hysteria2 Clash options (#6944)
+- [`ce44d2e7`](https://github.com/MHSanaei/3x-ui/commit/ce44d2e772b54acde203acaad487b5714bd04dbf) fix(ldap): keep trusted baseline after rejected fetch (#6936)
+- [`4cc742bf`](https://github.com/MHSanaei/3x-ui/commit/4cc742bf6fc54e25c8f940819815bb732a98145c) fix(tgbot): restore current ban log delivery and skip empty files (#6991)
+- [`4180899f`](https://github.com/MHSanaei/3x-ui/commit/4180899f152951c13243753a0a4c92d476d64ea0) fix(link): decode share link remarks once (#6977)
+- [`d2450e10`](https://github.com/MHSanaei/3x-ui/commit/d2450e103c2b543a78f909705e573bfc7ebb1867) fix(server): honor keepHostSettings for SQLite imports into PostgreSQL (#6995)
+- [`4d583ceb`](https://github.com/MHSanaei/3x-ui/commit/4d583cebf3b4826fd66f5fa6dc45462278dbace8) fix(tgbot): recover menus when cached artwork is rejected (#6968)
+- [`6d9e836d`](https://github.com/MHSanaei/3x-ui/commit/6d9e836d615631bce208b62c02317013fb840339) fix(update): keep Xray-core running until update downloads finish (#7002)
+- [`77b56a21`](https://github.com/MHSanaei/3x-ui/commit/77b56a21787505a1b22692cdc1ba15a6d916952f) fix(url): keep capitalized mailto: and tel: links as they are (#7052)
+- [`a712bf14`](https://github.com/MHSanaei/3x-ui/commit/a712bf14135fc31a14fa9b426d9a7072e74fbe29) fix(tgbot): let clients page their screens and see usage per account (#7033)
+- [`81059edc`](https://github.com/MHSanaei/3x-ui/commit/81059edc91f40f3f5ed99ae4e3f7b2a8e303ff81) fix(sync): preserve shared client lifecycle across nodes (#7038)
+- [`43af7ada`](https://github.com/MHSanaei/3x-ui/commit/43af7ada969e9f755af900100e40d12763679a24) fix(sub): restore TUIC links in subscriptions after v3.11.0 (#6963)
+- [`121123ea`](https://github.com/MHSanaei/3x-ui/commit/121123eaaab5bbca3ab4c74604b702087054958a) fix: keep panel restarts from hanging on the CPU job and Telegram (#7029)
+- [`09799ff7`](https://github.com/MHSanaei/3x-ui/commit/09799ff734dd577691f7425685749966a6a896e6) fix(scripts): preserve custom webBasePath during updates (#6964)
+- [`54a509fd`](https://github.com/MHSanaei/3x-ui/commit/54a509fd67bd1e94adb13e02676f625c68a984da) fix(hosts): say how a host remark reaches the config name (#7044)
+- [`17963526`](https://github.com/MHSanaei/3x-ui/commit/1796352600957164329d02b814a0481cbbde233f) fix(ui): avoid scrollbar flashes when lazy dialogs load (#6981)
+- [`eae4725d`](https://github.com/MHSanaei/3x-ui/commit/eae4725d99e7274f1b78b78fc1b56179e03ba2ce) fix(traffic): restore quota-disabled inbounds when their traffic is reset (#6962)
+- [`129e4f52`](https://github.com/MHSanaei/3x-ui/commit/129e4f5292124784211c88ab700a709760889e76) fix(link): keep IPv6 brackets in imported wireguard endpoints (#6976)
+- [`728c2fb9`](https://github.com/MHSanaei/3x-ui/commit/728c2fb94f5f3c67d330353fa86d47a69df3bee9) fix(install): handle yes responses and validate panel ports (#6992)
+- [`e093854f`](https://github.com/MHSanaei/3x-ui/commit/e093854f5b49937321adcd3e0f84a965291144b5) fix(tgbot): send fresh screens for typed commands (#6999)
+- [`fee7b162`](https://github.com/MHSanaei/3x-ui/commit/fee7b1621d652b98cf1f13342ab5635419c5245d) fix(amneziawg): validate peer subnets before enabling kernel mode (#6965)
+- [`19f2f21d`](https://github.com/MHSanaei/3x-ui/commit/19f2f21d817e35229b36d13850fc3f0922522b59) fix(inbounds): reject incompatible VLESS fallbacks and prevent Xray crashes (#7003)
+- [`83ea59fb`](https://github.com/MHSanaei/3x-ui/commit/83ea59fb693fee1815d867dff4d33028ddaf12a9) fix(tgbot): restore the admin's client link and QR buttons (#6986)
+- [`2541080c`](https://github.com/MHSanaei/3x-ui/commit/2541080c91dba5cb8f1b9f9b54aead30a3d3cfa5) chore(deps): bump github.com/go-playground/validator/v10 (#7074)
+- [`cd176faf`](https://github.com/MHSanaei/3x-ui/commit/cd176faf4e1a1df4c45d5ccddac73edd2cb1f602) fix(clients): reject dot names and recover legacy clients (#7062)
+- [`e4935be8`](https://github.com/MHSanaei/3x-ui/commit/e4935be8617688126ad5478143b6d58a528676b6) fix(api): preserve omitted client fields in partial updates (#7042)
+- [`dbb62129`](https://github.com/MHSanaei/3x-ui/commit/dbb6212988f86e32580d31789ec285ac86786096) fix(clients): restore depleted clients on renewal and prioritize operator writes (#6987)
+- [`f4030c88`](https://github.com/MHSanaei/3x-ui/commit/f4030c889c2ea3f6aab492774b7b9d70eb311ad0) fix(frontend): make inbound forms accessible to screen readers (#7025)
+- [`b54325dc`](https://github.com/MHSanaei/3x-ui/commit/b54325dcc9d1dd640d5d11482e0a121c698c54a3) fix(i18n): replace raw translation keys on panel screens (#7057)
+- [`510bee2f`](https://github.com/MHSanaei/3x-ui/commit/510bee2f30130e0859667316d844eeebfab08315) fix(traffic): serialize inline traffic writes with the writer
+- [`e535df03`](https://github.com/MHSanaei/3x-ui/commit/e535df03745c5ad003ae48e812024eb5fdc2124d) fix(test): pin Havana repeated-midnight cases to a past transition
+- [`192dc93c`](https://github.com/MHSanaei/3x-ui/commit/192dc93c164fb212a54c315bca49b268d827c4dd) feat(xray): update xray-core to v26.11.9
+- [`a748f799`](https://github.com/MHSanaei/3x-ui/commit/a748f799c709fd878858cb46e1ede4ba8155909a) fix(xray): adopt freedom finalRules delay and logLevel
+- [`bf2d0ada`](https://github.com/MHSanaei/3x-ui/commit/bf2d0ada8b854830e98cdc1d9fe60657092a1fdd) feat(xray): offer the new TUN autoSystemWfpBlockLeak values
+- [`bfe826c1`](https://github.com/MHSanaei/3x-ui/commit/bfe826c18fba788bac83b33ae22f01f870079a1a) fix(xray): read and write log.logLevel in the Xray basics tab
+- [`1d5a14bb`](https://github.com/MHSanaei/3x-ui/commit/1d5a14bb62cbdda0c5c489603da0f3bfad86242b) chore(deps): update go dependencies
+- [`0abbe1a4`](https://github.com/MHSanaei/3x-ui/commit/0abbe1a4af06c41e483aa9830529492c66d93a18) chore(deps): update frontend dependencies
+- [`35921b95`](https://github.com/MHSanaei/3x-ui/commit/35921b95a2175bebfeb6f8f6951f89879d8d2348) fix(xray): show the Google Drive defaults in the XDRIVE tuning fields
+- [`8cccc1c9`](https://github.com/MHSanaei/3x-ui/commit/8cccc1c9bf051a871d8b758f4061f181e476e526) feat(xray): explain what mux concurrency means on xray-core 26.11.9
+- [`efe76852`](https://github.com/MHSanaei/3x-ui/commit/efe768521d45c5a26d284b6c75a512b2e257efac) fix(memory): derive the Go soft limit from the panel's own cgroup (#7102)
+- [`7da8fd23`](https://github.com/MHSanaei/3x-ui/commit/7da8fd23beecadc789a71b512a82ff94ee60c596) fix(groups): preserve group traffic totals on global client reset (#7094)
+- [`8438981e`](https://github.com/MHSanaei/3x-ui/commit/8438981ef124a8bf2151327fc09807422f02940d) fix(hosts): let the Host form clear its SNI (#7095)
+- [`7367ff75`](https://github.com/MHSanaei/3x-ui/commit/7367ff75cd5ca8aa2ae12c363d3705e5b22584be) fix(2fa): accept display forms of the TOTP secret and never panic on a bad one (#7113)
+- [`243b5c9d`](https://github.com/MHSanaei/3x-ui/commit/243b5c9da78884066fa8d50bbace36803dd46baa) fix(sub): send the serverDescription tail only to clients that read it (#7108)
+- [`3a28d130`](https://github.com/MHSanaei/3x-ui/commit/3a28d130a7424715230e905f0db3bff86302cf35) fix(tgbot): keep backup files in the chat and the menu below them (#7092)
+- [`21aa6626`](https://github.com/MHSanaei/3x-ui/commit/21aa66262911a3a8e0492c263a81a00d406078f5) docs(nodes): note that updating an mTLS node needs a node-admin token (#6957)
+- [`166d5633`](https://github.com/MHSanaei/3x-ui/commit/166d5633cc3f95a45bb99cf59ebff8706b6ce153) feat(frontend): confirm before stopping Xray and offer Start when it is stopped (#7104)
+- [`51f7ba47`](https://github.com/MHSanaei/3x-ui/commit/51f7ba47f78d6c48d637dceb9b1bb7febe474cbe) feat(xray): drag to reorder DNS servers (#6959)
+- [`2fab6c3d`](https://github.com/MHSanaei/3x-ui/commit/2fab6c3d5032f214220dd9a2e09e356eadbf415a) perf(amneziawg): reuse relay buffers and bound the bridge connect time (#7043)
+- [`5297fd3c`](https://github.com/MHSanaei/3x-ui/commit/5297fd3c8495d80fab97ae511553fa545c69e913) perf(logging): aggregate disabled-client logs in Xray config generation (#7055)
+- [`a2bc42c3`](https://github.com/MHSanaei/3x-ui/commit/a2bc42c3a13d34e8bd49925fb4cc384a7542711f) chore(deps): update go, frontend and docs dependencies
+- [`70b152fe`](https://github.com/MHSanaei/3x-ui/commit/70b152fe77af93ea3e0b6244a586182016d568e2) fix(sub): enable remote DNS resolution in Clash WireGuard proxies (#7154)
+- [`1e4282bd`](https://github.com/MHSanaei/3x-ui/commit/1e4282bd230f4af9eb3f80b27b6dfadd733e29d6) fix(domain): compare panel and subscription domains case-insensitively (#7181)
+- [`83535c74`](https://github.com/MHSanaei/3x-ui/commit/83535c74e6d11ed6a057fc8b4dc1d31db31baf71) fix(amneziawg): check forwarded ports against the port the panel listens on (#7090)
+- [`f0d48afe`](https://github.com/MHSanaei/3x-ui/commit/f0d48afe6f2faed917dfac976a2f54048f878efb) fix(hosts): apply a changed Port field to every address in the form (#7178)
+- [`5414381b`](https://github.com/MHSanaei/3x-ui/commit/5414381bf1edb5feeeecc56e43dd1397b1ada855) fix(sub): carry finalmask in WireGuard share links and JSON outbounds (#7188)
+- [`477fbdf9`](https://github.com/MHSanaei/3x-ui/commit/477fbdf96ecb2b2c1340db70c85edc7103558c45) fix(kcp): allow MTU below 576 for xdns finalmask (#7132)
+- [`ca5d5784`](https://github.com/MHSanaei/3x-ui/commit/ca5d578416ba562c37388b05a496892e289d4d98) fix(amneziawg): persist the kernel module load across reboots (#7194)
+- [`aadaca3d`](https://github.com/MHSanaei/3x-ui/commit/aadaca3d1880bc7ded1f799b349480f09aab2400) fix(settings): preserve notification intervals in Custom mode (#7082)
+- [`e38ad52d`](https://github.com/MHSanaei/3x-ui/commit/e38ad52d3cf4dface722808f5fe787377dae3307) fix(amneziawg): stop TCP downloads freezing for seconds after a burst of loss (#7180)
+- [`5b0cbe64`](https://github.com/MHSanaei/3x-ui/commit/5b0cbe64739e8442b0ee8095c9610247cf63bd25) fix(backup): give up on a pg_dump that does not finish within an hour (#7089)
+- [`04be3da8`](https://github.com/MHSanaei/3x-ui/commit/04be3da8fc9bb6ba9f7f178400f667a499ef500c) fix(clients): sync client_traffics lifecycle when updating a client with no inbounds (#7173)
+- [`5ebc8adb`](https://github.com/MHSanaei/3x-ui/commit/5ebc8adb194c3f74392d43af3e0521c1e513b1cd) fix(sub): render nothing when every host of an inbound is excluded from a format (#7096)
+- [`d2d4a327`](https://github.com/MHSanaei/3x-ui/commit/d2d4a3270d9ce78e0f345a0c4726a83a16fdbb1f) fix(clients): re-add WireGuard peers with their keys instead of restarting Xray (#7088)
+- [`0444c1f4`](https://github.com/MHSanaei/3x-ui/commit/0444c1f4f7e075df3c7244843832d9bc466f70d8) fix(outbounds): enforce tagPrefix on refresh and deduplicate outbound tags (#7111)
+- [`d04dbbe8`](https://github.com/MHSanaei/3x-ui/commit/d04dbbe834bfc21f530f136702a5598fb372783c) fix(outbound): let the probe resolve with the panel dns config (#7144)
+- [`7db85005`](https://github.com/MHSanaei/3x-ui/commit/7db85005b4135dfd5df991f11c5ad973c71e2742) fix(sub): let balancers select inbounds that are hidden from the subscription (#7098)
+- [`3f7e77e6`](https://github.com/MHSanaei/3x-ui/commit/3f7e77e6f8a5bcd89f119d22c228e32b31402118) fix(sub): give Shadowrocket a base64url userinfo for Shadowsocks 2022 links (#7148)
+- [`f0de77f2`](https://github.com/MHSanaei/3x-ui/commit/f0de77f20d53cd2a3affaf9fa53fcde1e403b7d8) chore(deps): update gorilla/websocket for GO-2026-6278
+- [`efee93ef`](https://github.com/MHSanaei/3x-ui/commit/efee93efc4862051af2583ab76cf972769ddae5b) fix(ci): let the PR review run on pull requests from forks
+- [`bfb3e2f5`](https://github.com/MHSanaei/3x-ui/commit/bfb3e2f52f7f4f3e08f1a1f189c6f3a8d0d40140) fix(clients): keep the mobile search/filter bar in view while scrolling (#7085)
+- [`da8008fc`](https://github.com/MHSanaei/3x-ui/commit/da8008fce8d8062ca343537e2bd105296feadc20) docs(readme): add 3x-ui-exporter to Community Tools (#7066)
+- [`811701cd`](https://github.com/MHSanaei/3x-ui/commit/811701cdf4f68f3c984497e66ec996968f98cd11) fix(ci): stop actionlint failing on the review workflow's allow_fork_prs
+- [`9d6b79c8`](https://github.com/MHSanaei/3x-ui/commit/9d6b79c821dfb5baddf0a93d04a19b776d205280) feat(clients): tint rows and cards of depleting and ended clients (#7084)
+- [`84d04c2d`](https://github.com/MHSanaei/3x-ui/commit/84d04c2d9201b259ddf612b0c03463d0793d6685) feat(xray): warn when a Dialer Proxy tag matches no outbound (#7099)
+- [`5b71e534`](https://github.com/MHSanaei/3x-ui/commit/5b71e534d29d4f5228a7dbab9e5c86f74a505c00) feat(clients): let the admin choose which table columns to show (#7080)
+- [`b39ac90f`](https://github.com/MHSanaei/3x-ui/commit/b39ac90f1e96bf93ca75c89fc885cde5541952b6) feat(settings): configurable public IP refresh, IPv6 detection and override (#7189)
+- [`3a27c1c1`](https://github.com/MHSanaei/3x-ui/commit/3a27c1c169505906e89a08f7a3e998e784edd2af) feat(sub): serve Clash/Mihomo YAML to the Rabbit-Hole client (#7063)
+- [`4b36cc16`](https://github.com/MHSanaei/3x-ui/commit/4b36cc1635fb62154756a99b3f0bbd1a7ec22484) perf(traffic): find globally depleted clients with one set query (#7021)
+- [`809b7c55`](https://github.com/MHSanaei/3x-ui/commit/809b7c55018d4f3e0febebd139a19f5fd8745d70) feat(sub): allow switching the inline QR code format on the subscription page (#7157)
+- [`2bfcda96`](https://github.com/MHSanaei/3x-ui/commit/2bfcda96f4bf8633e9a8b61216641c775b759f71) feat(frontend): add a follow-system theme mode (#7026)
+- [`e7bef481`](https://github.com/MHSanaei/3x-ui/commit/e7bef4813d1f79bf768f49df40a2179cfb05cc5d) feat(outbound): import AmneziaWG vpn:// links and subscriptions as outbounds (#7097)
+- [`ccdda6f7`](https://github.com/MHSanaei/3x-ui/commit/ccdda6f72840f1bdde2064fa9a037dd34eaf9196) docs(config): add a routing guide for Happ, Clash/Mihomo and Incy (#7183)
+- [`5d76c0a1`](https://github.com/MHSanaei/3x-ui/commit/5d76c0a1c6dc6a3e3db2e088d1e9022f19089784) fix(traffic): preserve client usage on scheduled inbound resets (#7136)
+- [`a07ed97a`](https://github.com/MHSanaei/3x-ui/commit/a07ed97aa107ba245dba0d9932c7758006291315) feat(scripts): allow a random or custom Web Base Path from the menu (#6994)
+- [`e409ed72`](https://github.com/MHSanaei/3x-ui/commit/e409ed724420f835a4ae2b09a842e48ca7c3097e) feat(nodes): add remote Xray and panel restart actions (#6970)
+- [`447b2d03`](https://github.com/MHSanaei/3x-ui/commit/447b2d036aaf12d58a3e781a88a9d8e4737a3fc2) feat(clients): append external links in bulk adjustments (#6948)
+- [`e0c01942`](https://github.com/MHSanaei/3x-ui/commit/e0c01942ec247134ce9802cda6b2b54ee364211f) feat(monitoring): allow selecting the network interface for traffic statistics (#6972)
+- [`e65b5cbd`](https://github.com/MHSanaei/3x-ui/commit/e65b5cbd65ad9578a70c4014bf90058b70aa9026) feat(nodes): show per-client live speed for clients served by nodes (#7100)
+- [`5b34ae63`](https://github.com/MHSanaei/3x-ui/commit/5b34ae6309f37e4ccc39a7f4847b87d43ec8ec3a) fix(test): end the silent node's reset delivery with its test
+- [`dd46ab8e`](https://github.com/MHSanaei/3x-ui/commit/dd46ab8e8b205c23676f65e8e8c21f9fc5c62ee9) fix(test): keep the network traffic test from starting a real IP lookup
+- [`f9e15a6b`](https://github.com/MHSanaei/3x-ui/commit/f9e15a6b9b3389e8840206d02b80b2fac1c10dc4) feat(sub): opt-in per-client rate limit for the subscription server (#6966)
+- [`6f162d03`](https://github.com/MHSanaei/3x-ui/commit/6f162d03a16b66b24540ec8acdb916175994de26) feat(xhttp): configure a separate download endpoint and preserve it in subscriptions (#7187)
+- [`77719154`](https://github.com/MHSanaei/3x-ui/commit/77719154f66e0d9023b0f9ede4dc6fb9c00a3e21) feat(sub): optionally replace configs rejected by HWID limits (#7106)
+- [`6bc7e81c`](https://github.com/MHSanaei/3x-ui/commit/6bc7e81c90952423c6b45d9de9758892b889e56a) feat(clients): add per-subscription HWID device bans (#7133)
+- [`d15b72a1`](https://github.com/MHSanaei/3x-ui/commit/d15b72a11a091a3172cd39d8e4879b30bbb9a678) feat(tgbot): add Get one, a links header and setup guides to the screen bot (#6952)
+- [`3cb5bb71`](https://github.com/MHSanaei/3x-ui/commit/3cb5bb7187850a3959435dcee9c156b89f113522) feat(wechat): add WeCom and webhook notifications (#7086)
+- [`f25cecfb`](https://github.com/MHSanaei/3x-ui/commit/f25cecfb4020fd4dc284b62dc928c7652dcdee37) feat(wireguard): support multiple devices per client (#7143)
+- [`eccf2e71`](https://github.com/MHSanaei/3x-ui/commit/eccf2e71bdc6f1a98f95eca47397c76b0220d962) fix(wireguard): change one peer without disturbing the others
+- [`c1cf2800`](https://github.com/MHSanaei/3x-ui/commit/c1cf280055246581a33bb5be7e40b8e4eff63bd7) fix(wireguard): apply a device change at once
+- [`3f2a2195`](https://github.com/MHSanaei/3x-ui/commit/3f2a2195a8f0d94a9a86229824bfed5f53b3bb13) fix(wireguard): apply a peer change pushed to a node at once
+- [`ac31455d`](https://github.com/MHSanaei/3x-ui/commit/ac31455d9976c8dba2010ad3a2fcc0c28b88fb43) feat(mcp): add a built-in MCP server at /panel/api/mcp (#6956)
+- [`142a1ab2`](https://github.com/MHSanaei/3x-ui/commit/142a1ab28eb6c47fe287e860ebe0150b007f6256) feat(inbounds): replace a dead REALITY target with a tested spare (#6967)
+- [`05e8f172`](https://github.com/MHSanaei/3x-ui/commit/05e8f172685e82d50c46c67ffd04183fa10c813e) feat(dashboard): choose the time range of the overview charts (#7139)
+- [`6aefb145`](https://github.com/MHSanaei/3x-ui/commit/6aefb145691823e173658aad3f1359539c75233a) fix(xray): keep the config snapshot true after a runtime inbound change
+- [`de7ef547`](https://github.com/MHSanaei/3x-ui/commit/de7ef54739aa6818d7a5966d489e6bf0bbe18f23) fix(tuic): keep a UDP association when the peer stops one response stream
+- [`a36858f3`](https://github.com/MHSanaei/3x-ui/commit/a36858f36c45ca538633944e3bbb33772a30bdcd) chore(ci): run the real-core tests in CI
+- [`ee760de2`](https://github.com/MHSanaei/3x-ui/commit/ee760de2c8b85942a9e38cbab9df8c20e70b08c9) feat(clients): show a client's usage and change history in the editor (#7031)
+- [`8fb6418c`](https://github.com/MHSanaei/3x-ui/commit/8fb6418c778f0d29440d6b08b1b1f37fd23c019d) perf(iplimit): stop scanning after the first limited client (#7200)
+- [`c12a4f72`](https://github.com/MHSanaei/3x-ui/commit/c12a4f72c7c0dfe109d6c6a4774832a0295b2c4c) perf(subscription): batch render settings per request (#7203)
+- [`64ca6770`](https://github.com/MHSanaei/3x-ui/commit/64ca67706fa31be7662430eb1c4610ebbbde5409) fix(sub): show the MTProto inbound's remark in the sub page Configs tab (#7206)
+- [`efb6c6d5`](https://github.com/MHSanaei/3x-ui/commit/efb6c6d5796c427cb547fecc4f2a607c36ae7009) perf(traffic): skip unchanged client lifecycle writes (#7204)
+- [`40132196`](https://github.com/MHSanaei/3x-ui/commit/40132196980664bd7adbd78dc1cac5e00df23c29) fix(settings): wait for the panel to answer before reloading after a restart (#7205)
+- [`e95d17a7`](https://github.com/MHSanaei/3x-ui/commit/e95d17a7dbece52c3dbfb9515d23c3e4b935135e) feat(groups): assign host rules from client groups (#7064)
+- [`2450e642`](https://github.com/MHSanaei/3x-ui/commit/2450e64258681d3f810f5d944309c4721bbb0925) docs(api): mark keepTraffic optional on the client delete endpoints
+- [`ff7d3198`](https://github.com/MHSanaei/3x-ui/commit/ff7d31984f1b8d46145c30a896810230d365cc14) fix(sub): drop the deprecated Freedom noises key from the JSON subscription
+- [`99e7c5a8`](https://github.com/MHSanaei/3x-ui/commit/99e7c5a827a94292e16a1d55d4a8a5a9da8fc5a2) perf(sub): read the configured public host once per subscription request
+- [`606d9888`](https://github.com/MHSanaei/3x-ui/commit/606d988839a1a77bb869960a853cfe34db78bda6) fix(settings): build the post-restart URL from the panel's own listener
+- [`d0dc4550`](https://github.com/MHSanaei/3x-ui/commit/d0dc4550c2330f53a4b6804756578bdb366d465f) fix(settings): do not wait 90 s for a restart target on another origin
+- [`e1d30ce5`](https://github.com/MHSanaei/3x-ui/commit/e1d30ce5dc76eebbb48fcf051f3ac2a2e3aefb15) fix(traffic): keep counting past the SQL bind-variable limit
+- [`c7c7584a`](https://github.com/MHSanaei/3x-ui/commit/c7c7584ab182bb132f3eb39e246412e315ff463b) fix(inbounds): stop sending one UPDATE per client on an inbound save
+- [`018fbe20`](https://github.com/MHSanaei/3x-ui/commit/018fbe204d721991daabb7a188e1d86e6886df23) fix(inbounds): refuse a null settings payload instead of panicking
+- [`e7717fb1`](https://github.com/MHSanaei/3x-ui/commit/e7717fb18510e0c889267b9a91f9b8a8271a4d47) perf(inbounds): decode an inbound's settings once per save
+- [`22ffae30`](https://github.com/MHSanaei/3x-ui/commit/22ffae302fcbb1ea0b93ec6e44d24c7b8d04441e) fix(inbounds): keep the running handler when its replacement cannot be added
+- [`ed44254b`](https://github.com/MHSanaei/3x-ui/commit/ed44254b0a7b69600a501c9510eead659ebf3089) perf(clients): bound orphan cleanup during inbound adds (#7228)
+- [`dad258e4`](https://github.com/MHSanaei/3x-ui/commit/dad258e487c1bd288ce0c96e95cd809da4f77d96) test(controller): drain pending panel restart callbacks
+- [`88bda304`](https://github.com/MHSanaei/3x-ui/commit/88bda304d8b8e6275308945151466d0a139d7d3c) fix(traffic): retry unacknowledged Xray samples (#7230)
+- [`0d9fe154`](https://github.com/MHSanaei/3x-ui/commit/0d9fe154ee5eb7298b4dc0f501235687250d0758) perf(nodes): list nodes without the dashboard statistics in background jobs (#7235)
+- [`f6826496`](https://github.com/MHSanaei/3x-ui/commit/f68264965f4c3c4914def294208a1c9c5ef435ca) fix(amneziawg): bump the kernel module pin to v3.1.20261113 (#7210)
+- [`eb99820d`](https://github.com/MHSanaei/3x-ui/commit/eb99820dd85feba2fc9ab8f84e5420fd39ecf835) fix(nodes): roll back failed client reconciliation (#7229)
+- [`e071f220`](https://github.com/MHSanaei/3x-ui/commit/e071f220e99380ac42e664cdfcd83a8800a80660) feat(sub): report why a subscription balancer emits nothing (#7209)
+- [`44a9dc7f`](https://github.com/MHSanaei/3x-ui/commit/44a9dc7ff5d2666c228f2cd65304344f425e3100) chore(deps): bump antd, react-query and swagger-ui-react in /frontend (#7254)
+- [`33cfa527`](https://github.com/MHSanaei/3x-ui/commit/33cfa52770a6cfb92e6ba91325b5fbcf64b523e8) fix(nodes): propagate inbound lookup failures (#7250)
+- [`9088b8a7`](https://github.com/MHSanaei/3x-ui/commit/9088b8a768c64d171b12637e1b6fdb550e63bac6) fix(traffic): count the first managed Xray sample (#7246)
+- [`75dc6dc6`](https://github.com/MHSanaei/3x-ui/commit/75dc6dc61c4d1a8eabd89287a4d5e43ff625cd7c) fix(inbounds): scale bulk client attachment selection (#7243)
+- [`428dfe77`](https://github.com/MHSanaei/3x-ui/commit/428dfe7709e731692d4de02ce3a52ea28f87d0c6) fix(iplimit): persist Fail2ban enforcement consent (#7239)
+- [`2db45393`](https://github.com/MHSanaei/3x-ui/commit/2db45393cf6d41b9b336eb2f6b862b97b161db01) fix(iplimit): install the iptables tools the ban action needs
+- [`408fd682`](https://github.com/MHSanaei/3x-ui/commit/408fd682f520d294293d77a36034022c146760cb) fix(node): count a restarted node counter once while its client is frozen
+- [`6d9a23fe`](https://github.com/MHSanaei/3x-ui/commit/6d9a23feb51c77b23b0ff7f5a0bc33c8f87b5986) style(tests): clear the editor diagnostics in the service tests
+- [`3e1fc3c2`](https://github.com/MHSanaei/3x-ui/commit/3e1fc3c24fc035634ae024b6fb4b92427cbbdc7d) fix(mtproto): stop relaying strangers to the fronting CDN, count fronted traffic
+- [`22fe0c4c`](https://github.com/MHSanaei/3x-ui/commit/22fe0c4cd99e0a408506f4656d12d0a153270fc5) feat(mtproto): record client IPs and enforce the IP limit for MTProto clients
+- [`32615e1d`](https://github.com/MHSanaei/3x-ui/commit/32615e1d7643d7a5b3981354dcd2ad96bedf69f5) fix(mtproto): stop claiming mtg auto-detects the public IP for ad-tags
+- [`c23e1cb2`](https://github.com/MHSanaei/3x-ui/commit/c23e1cb23152db34e4596e5ac16e96614221dea5) feat(nodes): show how many clients are online on the node itself
+- [`af917bc0`](https://github.com/MHSanaei/3x-ui/commit/af917bc0af4e12430a494b59a8938288af935d3b) fix(clients): keep the client form footer inside a phone screen
+- [`8849518f`](https://github.com/MHSanaei/3x-ui/commit/8849518f501f168f6c026c3d533fb35c96a30ed8) fix(inbounds): refuse an inbound on a socket the panel itself listens on
+- [`2cfeec3b`](https://github.com/MHSanaei/3x-ui/commit/2cfeec3b99fd99ee8e04d61b24cb5f336bf795f0) feat(cli): name the inbounds a settings reset leaves on the panel's ports
+- [`c9a2e0c2`](https://github.com/MHSanaei/3x-ui/commit/c9a2e0c23714bc33f6f146b1225e01d886422263) fix(i18n): relabel Russian 2FA code field for password managers (#7259)
+- [`075fcb40`](https://github.com/MHSanaei/3x-ui/commit/075fcb40014a3a7c2e2953ad4f3091ed8a151181) docs(amneziawg): explain boot loading and kernel upgrades (#7247)
+- [`47565b71`](https://github.com/MHSanaei/3x-ui/commit/47565b71d3dfa2728f525ac993b20f09d21b1c63) fix(traffic): require a URI for external traffic notifications (#7263)
+- [`ea80681e`](https://github.com/MHSanaei/3x-ui/commit/ea80681eb2ed2dc8a82909181212bfe4989f9a7f) perf(traffic): size live client deltas by active rows (#7265)
+- [`783e0c54`](https://github.com/MHSanaei/3x-ui/commit/783e0c54383c84250b05526f9cbc57bdb5595172) feat(xray): report managed core lifecycle outcomes (#7264)
+- [`8205a5be`](https://github.com/MHSanaei/3x-ui/commit/8205a5be6a70d965e702765d4dd88dc609045d80) chore(repo): untrack the node_modules link that #7263 carried in
+- [`b13c6d9b`](https://github.com/MHSanaei/3x-ui/commit/b13c6d9be9ccf97ac706929bdb1c639de7379f8b) perf(clients): persist reconciled timestamps in one write (#7242)
+- [`5d2d0684`](https://github.com/MHSanaei/3x-ui/commit/5d2d068484c30453e22aeaaf124cf728e95fb0c6) feat(traffic): make the external traffic inform interval configurable (#7266)
+- [`4954b032`](https://github.com/MHSanaei/3x-ui/commit/4954b032f10e252a2189a17e6eb28d3c696fda99) feat(nodes): show live network throughput (#7249)
+- [`b1cec64b`](https://github.com/MHSanaei/3x-ui/commit/b1cec64b18fe2da6408bdd4665d517790522bbce) perf(nodes): target orphan recovery during client reconciliation (#7240)
+- [`be2a2e9e`](https://github.com/MHSanaei/3x-ui/commit/be2a2e9e716d9b19b9a9d388e663e6ac41fe12ff) perf(nodes): scope expiry repair to activated clients (#7241)
+- [`a9d22498`](https://github.com/MHSanaei/3x-ui/commit/a9d22498c2784fae2450429ea2d61aec0bc4bb26) feat(traffic): separate depletion restarts from client disables (#7267)
+- [`1ec55aed`](https://github.com/MHSanaei/3x-ui/commit/1ec55aed30cda887063d27ad85c2e4ec4b57bc7b) perf(node-sync): avoid redundant full inbound snapshots (#7014)
+- [`c7f5850e`](https://github.com/MHSanaei/3x-ui/commit/c7f5850e5fac13f0dcac34aec80dd2b50b268342) test(node): cover counter resets on PostgreSQL (#7272)
+- [`1526e118`](https://github.com/MHSanaei/3x-ui/commit/1526e118df6a390f15a9704e34127de5effb083a) test(xray): judge only the log lines the rejected hot apply adds
+- [`d4ce1195`](https://github.com/MHSanaei/3x-ui/commit/d4ce11954d7460372d54275e619542e532d17f05) fix(clients): end a removed client's sessions without waiting on a config diff
+- [`07e41c82`](https://github.com/MHSanaei/3x-ui/commit/07e41c8287f0b736221e7489b8a6b92e09c2c874) fix(xray): keep the running core when another process holds a new inbound's port
+- [`772270c7`](https://github.com/MHSanaei/3x-ui/commit/772270c7e6307170fc8ac7f5476a45f4ce5bab87) fix(xray): refuse a config whose new socket the core cannot bind at all
+- [`99b3363c`](https://github.com/MHSanaei/3x-ui/commit/99b3363c2815669450e5376afe04b62649ed0911) chore(deps): mark go.uber.org/atomic as indirect
+- [`645a114d`](https://github.com/MHSanaei/3x-ui/commit/645a114d035d879ecb40b4f6ccc0fcca02ee1741) chore(deps): update go, frontend, docs and toolchain dependencies
+- [`0ed4e035`](https://github.com/MHSanaei/3x-ui/commit/0ed4e0355cf1fe94a396d60cb637745a2ded28ec) v3.12.0

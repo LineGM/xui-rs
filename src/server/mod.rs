@@ -17,3 +17,7 @@ pub use models::{
     VlessEncryptionOptions, WebCertificateFiles, X25519KeyPair, XrayConfig, XrayLogEntry,
     XrayLogEvent, XrayLogRequest, XrayMetric, XrayMetricsState, XrayObservatoryEntry, XrayStatus,
 };
+pub use models::{
+    NetworkInterfaceOption, NetworkInterfaces, NetworkTrafficMode, NetworkTrafficSelection,
+    OverviewHistory, ResourceScope,
+};

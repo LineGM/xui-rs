@@ -2,8 +2,8 @@
 
 set -Eeuo pipefail
 
-readonly PANEL_VERSION="3.8.5"
-readonly PANEL_IMAGE="ghcr.io/mhsanaei/3x-ui@sha256:e0f90c10902e0e74f947d5a9efe017b273804477430233bbfc4918542ffe366c"
+readonly PANEL_VERSION="3.12.0"
+readonly PANEL_IMAGE="ghcr.io/mhsanaei/3x-ui@sha256:5c7afa4188dcc2220b3f8a19993b0a8c8f9ff1804803259d3dad2595bc7c9ed5"
 readonly PANEL_PORT="2053"
 readonly PANEL_BASE_PATH="/xui-live/"
 readonly PANEL_USERNAME="xui-live"

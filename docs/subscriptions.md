@@ -39,11 +39,11 @@ can be derived from its settings snapshot:
 ```rust
 use xui_rs::{Client, SubscriptionClient};
 async fn example(panel: &Client) -> xui_rs::Result<()> {
-let settings = panel.settings().all().await?;
-let subscriptions = SubscriptionClient::from_settings(&settings.settings.subscriptions)?;
-let metadata = subscriptions.raw_metadata("secret-subscription-id").await?;
-println!("traffic: {:?}", metadata.traffic);
-Ok(())
+    let settings = panel.settings().all().await?;
+    let subscriptions = SubscriptionClient::from_settings(&settings.settings.subscriptions)?;
+    let metadata = subscriptions.raw_metadata("secret-subscription-id").await?;
+    println!("traffic: {:?}", metadata.traffic);
+    Ok(())
 }
 ```
 
@@ -61,10 +61,10 @@ panel setting `subEncrypt` is enabled:
 ```rust
 use xui_rs::SubscriptionClient;
 async fn example(subscriptions: &SubscriptionClient) -> xui_rs::Result<()> {
-let response = subscriptions.raw("secret-subscription-id").await?;
-let document = response.content.decode_base64()?;
-println!("{} subscription entries", document.lines().count());
-Ok(())
+    let response = subscriptions.raw("secret-subscription-id").await?;
+    let document = response.content.decode_base64()?;
+    println!("{} subscription entries", document.lines().count());
+    Ok(())
 }
 ```
 
@@ -81,7 +81,7 @@ emails, and generated public links.
 
 ## HWID device identity
 
-v3.8.5 can limit a subscription to registered devices. Configure
+v3.12.0 can limit a subscription to registered devices. Configure
 `SubscriptionDevice` on the builder to send the source-defined `X-HWID`,
 device OS/version/model, and user-agent headers. HWIDs shorter than six bytes
 are rejected before any request is sent. `info_with_metadata` returns the
@@ -107,8 +107,7 @@ apply the same care when logging returned documents themselves.
 
 ## Panel-wide routes
 
-The two HTTP routes outside the domain controllers live under
-`Client::panel()`:
+`Client::panel()` exposes four HTTP operations:
 
 - `openapi` returns the runtime OpenAPI JSON directly, including the connected
   panel's configured base path. `OpenApiDocument` preserves the full document
@@ -117,11 +116,13 @@ The two HTTP routes outside the domain controllers live under
 - `backup_to_telegram` asks 3x-ui to generate a fresh database backup and send
   it to configured Telegram administrators. The upstream handler returns only
   an empty successful response and exposes no per-recipient result.
+- `sponsors` returns the public sponsor list and `sponsor_logo` downloads
+  the logo for a named sponsor, including its response content type.
 
 Backup delivery is an explicit mutating operation and is never triggered by
 client construction or any read method.
 
-## 3.8.5 behavior
+## Happ and generated content
 
 Fresh panels randomize format paths. Prefer `from_settings` or explicit paths.
 The two fixed Clash aliases require Clash to be enabled. The builder preserves
@@ -136,3 +137,9 @@ path of `/clash-legacy/` shadows the separate legacy renderer.
 `SubscriptionMetadata::happ` exposes Happ application headers with redacted
 `Debug` output. `profile_web_page_url()` may be absent: the profile page is
 opt-in (`subProfileMode` is `none`, `builtin`, or `custom`).
+
+Incy management headers are exposed through `SubscriptionMetadata::incy`.
+Happ metadata includes the local SOCKS and HTTP authentication directives.
+For an HWID-specific HTTP 404, inspect `Error::SubscriptionDeviceRejected`.
+When replacement configurations are enabled, the server instead returns a
+successful body and an announcement describing the rejected request.

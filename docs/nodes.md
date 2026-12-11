@@ -1,6 +1,6 @@
 # Remote nodes
 
-`Client::nodes()` covers all 16 routes registered by the 3x-ui v3.8.5
+`Client::nodes()` covers all 18 routes registered by the 3x-ui v3.12.0
 `NodeController`: registration, connectivity tests, remote inbound discovery,
 health/history, panel updates, certificate pinning, and node mTLS.
 
@@ -26,18 +26,15 @@ all-inbound synchronization, and an enabled node.
 ```rust
 use xui_rs::{Client, NodeRequest, NodeTlsVerifyMode};
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let mut request = NodeRequest::new("edge-de", "node.example.com", 2053)
-    .with_api_token(std::env::var("NODE_API_TOKEN").unwrap());
-request.remark = "Frankfurt edge".into();
-request.tls_verify_mode = NodeTlsVerifyMode::Pin;
-request.pinned_cert_sha256 = client
-    .nodes()
-    .certificate_fingerprint(&request)
-    .await?;
+    let mut request = NodeRequest::new("edge-de", "node.example.com", 2053)
+        .with_api_token(std::env::var("NODE_API_TOKEN").unwrap());
+    request.remark = "Frankfurt edge".into();
+    request.tls_verify_mode = NodeTlsVerifyMode::Pin;
+    request.pinned_cert_sha256 = client.nodes().certificate_fingerprint(&request).await?;
 
-let node = client.nodes().create(&request).await?;
-println!("registered node {} as {}", node.name, node.guid);
-Ok(())
+    let node = client.nodes().create(&request).await?;
+    println!("registered node {} as {}", node.name, node.guid);
+    Ok(())
 }
 ```
 
@@ -62,11 +59,11 @@ active. A token is required when creating every non-mTLS node.
 ```rust
 use xui_rs::Client;
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let node = client.nodes().get(7).await?;
-let mut request = node.to_request();
-request.remark = "renamed edge".into();
-client.nodes().update(node.id, &request).await?;
-Ok(())
+    let node = client.nodes().get(7).await?;
+    let mut request = node.to_request();
+    request.remark = "renamed edge".into();
+    client.nodes().update(node.id, &request).await?;
+    Ok(())
 }
 ```
 
@@ -111,10 +108,10 @@ managing panel's node with `NodeTlsVerifyMode::Mtls`.
 ```rust
 use xui_rs::Client;
 async fn example(manager: &Client, remote: &Client) -> xui_rs::Result<()> {
-let ca = manager.nodes().mtls_ca().await?;
-remote.nodes().set_mtls_trust_ca(&ca.ca_cert).await?;
-// Restart `remote`, then select NodeTlsVerifyMode::Mtls on `manager`.
-Ok(())
+    let ca = manager.nodes().mtls_ca().await?;
+    remote.nodes().set_mtls_trust_ca(&ca.ca_cert).await?;
+    // Restart `remote`, then select NodeTlsVerifyMode::Mtls on `manager`.
+    Ok(())
 }
 ```
 
@@ -127,3 +124,18 @@ panel restart after the certificate material has changed.
 API tokens, remote secret base paths, and internal egress tags are redacted
 from `Debug`; explicit fields/accessors and serialization remain available for
 intentional use.
+
+## Node transport and traffic snapshots
+
+`nodes().capabilities()` reads `X-3x-Node-Caps` from the connected panel.
+A managing client can set `ClientBuilder::node_push` to match the upstream
+master-push header and checksum. Use `NodeConfigEncoding::Zstd` after the node
+advertises Zstandard support, or `Identity` for an uncompressed JSON envelope.
+
+Fetch `inbounds().traffic_snapshot(None)` for the current topology and counters.
+Pass the returned revision on the next poll. When topology is unchanged, only
+the counters and online maps are sent.
+
+`nodes().restart_xray(id)` and `nodes().restart_panel(id)` ask the managing
+panel to restart the specified registered node. Remote panel restart requires
+node-admin permission on a node enrolled through mTLS.

@@ -24,6 +24,23 @@ impl<'client> NodesApi<'client> {
         Self { client }
     }
 
+    /// Reads the capabilities advertised by the connected panel's node API.
+    ///
+    /// # Errors
+    /// Returns an error when the connected panel cannot be reached or rejects the request.
+    pub async fn capabilities(self) -> Result<Vec<super::NodeCapability>> {
+        let value = self
+            .client
+            .panel_response_header("panel/api/server/status", super::wire::CAPABILITIES_HEADER)
+            .await?;
+        Ok(super::NodeCapability::parse_list(
+            value
+                .as_ref()
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default(),
+        ))
+    }
+
     /// Lists direct nodes and read-only transitive projections.
     ///
     /// # Errors
@@ -82,6 +99,24 @@ impl<'client> NodesApi<'client> {
     /// Returns an error when deletion fails.
     pub async fn delete(self, id: i64) -> Result<()> {
         self.post_empty::<()>(&format!("del/{id}"), None).await
+    }
+
+    /// Restarts Xray on the specified registered node.
+    ///
+    /// # Errors
+    /// Returns an error when the node or its credentials do not allow the restart.
+    pub async fn restart_xray(self, id: i64) -> Result<()> {
+        self.post_empty::<()>(&format!("restartXray/{id}"), None)
+            .await
+    }
+
+    /// Schedules a panel restart on the specified registered node.
+    ///
+    /// # Errors
+    /// Returns an error when the node or its credentials do not allow the restart.
+    pub async fn restart_panel(self, id: i64) -> Result<()> {
+        self.post_empty::<()>(&format!("restartPanel/{id}"), None)
+            .await
     }
 
     /// Enables or disables node synchronization.
