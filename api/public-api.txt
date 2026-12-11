@@ -264,11 +264,16 @@ pub xui_rs::clients::ClientDetails::used_traffic: i64
 pub struct xui_rs::clients::ClientExternalLink
 pub xui_rs::clients::ClientExternalLink::client_id: i64
 pub xui_rs::clients::ClientExternalLink::created_at: i64
+pub xui_rs::clients::ClientExternalLink::enable: core::option::Option<bool>
+pub xui_rs::clients::ClientExternalLink::expiry_time: i64
 pub xui_rs::clients::ClientExternalLink::id: i64
 pub xui_rs::clients::ClientExternalLink::kind: xui_rs::ClientExternalLinkKind
+pub xui_rs::clients::ClientExternalLink::name_prefix: alloc::string::String
 pub xui_rs::clients::ClientExternalLink::remark: alloc::string::String
 pub xui_rs::clients::ClientExternalLink::sort_index: i32
 pub xui_rs::clients::ClientExternalLink::value: alloc::string::String
+impl xui_rs::ClientExternalLink
+pub fn xui_rs::ClientExternalLink::to_input(&self) -> xui_rs::ClientExternalLinkInput
 impl core::fmt::Debug for xui_rs::ClientExternalLink
 pub fn xui_rs::ClientExternalLink::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::clients::ClientExternalLinkInput
@@ -3615,11 +3620,16 @@ pub xui_rs::ClientDetails::used_traffic: i64
 pub struct xui_rs::ClientExternalLink
 pub xui_rs::ClientExternalLink::client_id: i64
 pub xui_rs::ClientExternalLink::created_at: i64
+pub xui_rs::ClientExternalLink::enable: core::option::Option<bool>
+pub xui_rs::ClientExternalLink::expiry_time: i64
 pub xui_rs::ClientExternalLink::id: i64
 pub xui_rs::ClientExternalLink::kind: xui_rs::ClientExternalLinkKind
+pub xui_rs::ClientExternalLink::name_prefix: alloc::string::String
 pub xui_rs::ClientExternalLink::remark: alloc::string::String
 pub xui_rs::ClientExternalLink::sort_index: i32
 pub xui_rs::ClientExternalLink::value: alloc::string::String
+impl xui_rs::ClientExternalLink
+pub fn xui_rs::ClientExternalLink::to_input(&self) -> xui_rs::ClientExternalLinkInput
 impl core::fmt::Debug for xui_rs::ClientExternalLink
 pub fn xui_rs::ClientExternalLink::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientExternalLinkInput

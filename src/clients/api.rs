@@ -14,8 +14,8 @@ use super::models::{
 };
 use super::operations::{
     AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus, AttachSelection,
-    ClientRenewalPreview, ClientRenewalPreviewRequest, ClientUsageHistory, WireGuardDevicePatch,
-    WireGuardDevices,
+    ClientRenewalPreview, ClientRenewalPreviewRequest, ClientUsageHistory, KeepAlive,
+    WireGuardDevicePatch, WireGuardDevices,
 };
 use crate::{
     Client, ClientTraffic, Error, Result, client::AuthenticationScope, response::ApiResponse,
@@ -374,6 +374,7 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when validation, transport, or decoding fails.
     pub async fn create(self, request: &ClientCreateRequest) -> Result<ClientMutationStatus> {
+        validate_keep_alive_for_write(request.client.keep_alive)?;
         self.post_status("add", request).await
     }
 
@@ -414,6 +415,7 @@ impl<'client> ClientsApi<'client> {
         client: &ClientConfig,
         inbound_ids: &[i64],
     ) -> Result<ClientMutationStatus> {
+        validate_keep_alive_for_write(client.keep_alive)?;
         self.write_client_update(email, client, inbound_ids).await
     }
 
@@ -429,6 +431,7 @@ impl<'client> ClientsApi<'client> {
         patch: &super::ClientPatch,
         inbound_ids: &[i64],
     ) -> Result<ClientMutationStatus> {
+        validate_keep_alive_for_write(patch.keep_alive)?;
         self.write_client_update(email, patch, inbound_ids).await
     }
 
@@ -509,6 +512,7 @@ impl<'client> ClientsApi<'client> {
     }
 
     /// Replaces all external links and remote subscriptions for a client.
+    /// Use [`super::ClientExternalLink::to_input`] to retain controls on existing rows.
     ///
     /// # Errors
     ///
@@ -541,6 +545,7 @@ impl<'client> ClientsApi<'client> {
     }
 
     /// Imports portable client payloads without overwriting existing emails.
+    /// Omit legacy keepalive values or replace them with supported intervals before importing.
     ///
     /// # Errors
     ///
@@ -551,6 +556,9 @@ impl<'client> ClientsApi<'client> {
             data: String,
         }
 
+        clients
+            .iter()
+            .try_for_each(|request| validate_keep_alive_for_write(request.client.keep_alive))?;
         let data = serde_json::to_string(clients).map_err(|source| Error::Encode {
             operation: "import clients",
             source,
@@ -719,6 +727,9 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when the bulk operation or decoding fails.
     pub async fn bulk_create(self, clients: &[ClientCreateRequest]) -> Result<BulkCreateResult> {
+        clients
+            .iter()
+            .try_for_each(|request| validate_keep_alive_for_write(request.client.keep_alive))?;
         self.post_object("bulkCreate", Some(clients)).await
     }
 
@@ -1281,6 +1292,15 @@ fn require_path_identifier(value: &str, operation: &str) -> Result<()> {
     if matches!(value, "." | "..") {
         return Err(Error::Configuration(format!(
             "{operation} does not support a dot-only identifier ({value:?})"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_keep_alive_for_write(keep_alive: Option<KeepAlive>) -> Result<()> {
+    if let Some(KeepAlive::LegacySeconds(seconds)) = keep_alive {
+        return Err(Error::Configuration(format!(
+            "legacy keepalive interval {seconds} cannot be written; omit it or choose a supported interval"
         )));
     }
     Ok(())

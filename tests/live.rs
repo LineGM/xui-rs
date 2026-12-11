@@ -343,19 +343,7 @@ async fn check_live_client_update(client: &Client, inbound_id: i64) -> TestResul
             details.client.comment == comment && details.client.total_gb == 10_000_000,
             "partial client update changed an omitted quota or lost the new comment",
         )?;
-        let link = xui_rs::ClientExternalLinkInput {
-            kind: xui_rs::ClientExternalLinkKind::Link,
-            value: "vless://8a27a178-d6fc-43ec-8788-67ebaa82d7af@example.test:443".into(),
-            remark: "SDK live link".into(),
-            ..Default::default()
-        };
-        let appended = api.bulk_append_external_links(&[&email], &[link]).await?;
-        require(
-            appended
-                .external_links
-                .is_some_and(|result| result.added == 1),
-            "bulk external link append did not report the new row",
-        )?;
+        check_live_external_link_round_trip(api, &email).await?;
         let usage = api.usage_history(&email).await?;
         require(
             usage.email == email,
@@ -379,6 +367,49 @@ async fn check_live_client_update(client: &Client, inbound_id: i64) -> TestResul
     .await;
     let cleanup = api.delete(&email, false).await.map_err(Into::into);
     verified.and(cleanup)
+}
+
+async fn check_live_external_link_round_trip(
+    api: xui_rs::ClientsApi<'_>,
+    email: &str,
+) -> TestResult {
+    let link = xui_rs::ClientExternalLinkInput {
+        kind: xui_rs::ClientExternalLinkKind::Subscription,
+        value: "https://example.test/disabled-subscription".into(),
+        remark: "SDK live link".into(),
+        enable: Some(false),
+        expiry_time: Some(2_000_000_000_000),
+        name_prefix: Some("sdk-".into()),
+    };
+    let appended = api
+        .bulk_append_external_links(&[email], std::slice::from_ref(&link))
+        .await?;
+    require(
+        appended
+            .external_links
+            .is_some_and(|result| result.added == 1),
+        "bulk external link append did not report the new row",
+    )?;
+    let details = api.get(email).await?;
+    let inputs = details
+        .external_links
+        .iter()
+        .map(xui_rs::ClientExternalLink::to_input)
+        .collect::<Vec<_>>();
+    require(
+        inputs == [link],
+        "the stored external link controls differ from the appended input",
+    )?;
+    api.set_external_links(email, &inputs).await?;
+    let replaced = api.get(email).await?;
+    require(
+        replaced
+            .external_links
+            .iter()
+            .map(xui_rs::ClientExternalLink::to_input)
+            .eq(inputs),
+        "replacing the external links changed their saved controls",
+    )
 }
 
 /// Exercises actual `WireGuard` peer writes on a disabled disposable inbound.

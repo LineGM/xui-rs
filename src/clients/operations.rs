@@ -350,7 +350,8 @@ pub enum KeepAlive {
     Seconds(u16),
     /// Randomized interval between two bounds, supported by `AmneziaWG`.
     Range(KeepAliveRange),
-    /// Stored scalar outside the range accepted for new writes. This variant cannot be serialized.
+    /// Stored scalar outside the supported range. Serializes as its original number.
+    /// Client mutation methods require a supported interval or omission instead.
     LegacySeconds(i64),
 }
 
@@ -395,9 +396,7 @@ impl Serialize for KeepAlive {
             Self::Range(range) => {
                 serializer.collect_str(&format_args!("{}-{}", range.min, range.max))
             }
-            Self::LegacySeconds(_) => Err(serde::ser::Error::custom(
-                "legacy keepalive is read-only; omit it or choose a supported interval",
-            )),
+            Self::LegacySeconds(seconds) => serializer.serialize_i64(*seconds),
         }
     }
 }

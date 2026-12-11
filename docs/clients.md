@@ -74,6 +74,10 @@ results normalize Go's possible `null` slices into empty Rust vectors. Group
 traffic reset moves the group's accounting baseline without changing the
 underlying client counters.
 
+Before replacing a client's external links, convert the rows from `get()`
+with `ClientExternalLink::to_input()`. This keeps each saved enabled flag,
+expiry time, and name prefix when calling `set_external_links()`.
+
 ### Bulk adjustment retries and partial results
 
 In 3x-ui v3.12.0, `bulk_adjust` trims surrounding whitespace from emails,
@@ -135,7 +139,9 @@ short `fingerprint`. `ClientConfig::keep_alive` uses `Option<KeepAlive>`.
 On update, `None` preserves the stored value and `Some(KeepAlive::Seconds(0))`
 disables keepalive. `KeepAlive::Range` sets a randomized interval for AmneziaWG.
 An out-of-range stored number is exposed as `KeepAlive::LegacySeconds` and
-omitted by `ClientRecord::to_config()`. Use a valid interval to replace it.
+preserved when serializing records or `export()` results. `ClientRecord::to_config()`
+omits it from replacement payloads. Before importing a saved export or
+explicitly writing a keepalive, omit the legacy interval or choose a supported one.
 
 For `wg_device_limit`, omission and zero both preserve the stored limit on
 WireGuard and AmneziaWG updates. Send a supported positive limit to change it.

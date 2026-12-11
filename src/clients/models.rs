@@ -995,10 +995,30 @@ pub struct ClientExternalLink {
     pub value: String,
     /// Optional display label.
     pub remark: String,
+    /// Saved enabled flag. A missing flag uses the panel's enabled default.
+    pub enable: Option<bool>,
+    /// Expiry as a Unix timestamp in milliseconds. Zero means no expiry.
+    pub expiry_time: i64,
+    /// Prefix for displayed names from a remote subscription.
+    pub name_prefix: String,
     /// Stable display order.
     pub sort_index: i32,
     /// Creation timestamp in milliseconds.
     pub created_at: i64,
+}
+
+impl ClientExternalLink {
+    /// Copies the writable fields for replacing the client's external links.
+    pub fn to_input(&self) -> ClientExternalLinkInput {
+        ClientExternalLinkInput {
+            kind: self.kind,
+            value: self.value.clone(),
+            remark: self.remark.clone(),
+            enable: self.enable,
+            expiry_time: Some(self.expiry_time),
+            name_prefix: Some(self.name_prefix.clone()),
+        }
+    }
 }
 
 impl fmt::Debug for ClientExternalLink {
@@ -1010,6 +1030,9 @@ impl fmt::Debug for ClientExternalLink {
             .field("kind", &self.kind)
             .field("value", &"[REDACTED]")
             .field("remark", &self.remark)
+            .field("enable", &self.enable)
+            .field("expiry_time", &self.expiry_time)
+            .field("name_prefix", &self.name_prefix)
             .field("sort_index", &self.sort_index)
             .field("created_at", &self.created_at)
             .finish()
@@ -1401,6 +1424,7 @@ mod tests {
             remark: "backup".into(),
             sort_index: 2,
             created_at: 5,
+            ..Default::default()
         };
         assert!(!format!("{input:?}").contains("input-link-secret"));
         assert!(!format!("{link:?}").contains("persisted-link-secret"));

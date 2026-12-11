@@ -872,13 +872,99 @@ fn keep_alive_supports_canonical_range_zero_and_api_null() {
     );
     let record: xui_rs::ClientRecord = serde_json::from_value(json!({"keepAlive":70000})).unwrap();
     assert_eq!(record.keep_alive, xui_rs::KeepAlive::LegacySeconds(70_000));
-    assert!(serde_json::to_value(record.keep_alive).is_err());
+    assert_eq!(serde_json::to_value(&record).unwrap()["keepAlive"], 70_000);
     assert!(
         serde_json::to_value(record.to_config())
             .unwrap()
             .get("keepAlive")
             .is_none()
     );
+}
+
+#[tokio::test]
+async fn client_export_keeps_legacy_intervals_but_mutation_methods_reject_them() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/private/panel/api/clients/export"))
+        .respond_with(response(json!([
+            {"client":{"email":"legacy","keepAlive":70000},"inboundIds":[7]}
+        ])))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = client(&server);
+    let api = client.clients();
+    let export = api.export().await.unwrap();
+    assert_eq!(
+        serde_json::to_value(&export).unwrap()[0]["client"]["keepAlive"],
+        70_000
+    );
+
+    let request = &export[0];
+    let patch = ClientPatch {
+        keep_alive: request.client.keep_alive,
+        ..Default::default()
+    };
+    for error in [
+        api.create(request).await.unwrap_err(),
+        api.update("legacy", &request.client).await.unwrap_err(),
+        api.patch("legacy", &patch).await.unwrap_err(),
+        api.bulk_create(&export).await.unwrap_err(),
+        api.import(&export).await.unwrap_err(),
+    ] {
+        assert_eq!(error.kind(), xui_rs::ErrorKind::Configuration);
+        assert!(
+            error
+                .to_string()
+                .contains("legacy keepalive interval 70000")
+        );
+    }
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1);
+}
+
+#[tokio::test]
+async fn client_link_replacement_keeps_controls_from_the_read_response() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/private/panel/api/clients/get/alice"))
+        .respond_with(response(json!({
+            "client":{"email":"alice"}, "usedTraffic":0,
+            "externalLinks":[
+                {"id":7,"kind":"subscription","value":"https://example.test/disabled",
+                 "remark":"edge","enable":false,"expiryTime":2_000_000_000_000_i64,"namePrefix":"edge-"},
+                {"id":8,"kind":"subscription","value":"https://example.test/default",
+                 "enable":null}
+            ]
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/private/panel/api/clients/alice/externalLinks"))
+        .and(body_json(json!({"externalLinks":[
+            {"kind":"subscription","value":"https://example.test/disabled",
+             "remark":"edge","enable":false,"expiryTime":2_000_000_000_000_i64,"namePrefix":"edge-"},
+            {"kind":"subscription","value":"https://example.test/default",
+             "remark":"","expiryTime":0,"namePrefix":""}
+        ]})))
+        .respond_with(response(Value::Null))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = client(&server);
+    let api = client.clients();
+    let details = api.get("alice").await.unwrap();
+    let row = &details.external_links[0];
+    assert_eq!(row.enable, Some(false));
+    assert_eq!(row.expiry_time, 2_000_000_000_000);
+    assert_eq!(row.name_prefix, "edge-");
+    let input = details
+        .external_links
+        .iter()
+        .map(xui_rs::ClientExternalLink::to_input)
+        .collect::<Vec<_>>();
+    api.set_external_links("alice", &input).await.unwrap();
 }
 
 #[test]
