@@ -156,6 +156,10 @@ pub struct SubscriptionTraffic {
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Default, Eq, PartialEq)]
 pub struct HappMetadata {
+    /// Local SOCKS proxy authentication mode.
+    pub socks_auth_mode: Option<String>,
+    /// Local HTTP proxy authentication mode.
+    pub http_auth_mode: Option<String>,
     /// Exact `ProviderID` header value.
     pub provider_id: Option<String>,
     /// Exact `New-Url` header value.
@@ -207,6 +211,8 @@ impl HappMetadata {
     /// Absent or non-text headers leave optional fields unset and boolean flags disabled.
     fn from_headers(headers: &HeaderMap) -> Self {
         Self {
+            socks_auth_mode: header_text(headers, "socks-auth-mode").map(str::to_owned),
+            http_auth_mode: header_text(headers, "http-auth-mode").map(str::to_owned),
             provider_id: header_text(headers, "providerid").map(str::to_owned),
             new_url: header_text(headers, "new-url").map(str::to_owned),
             fallback_url: header_text(headers, "fallback-url").map(str::to_owned),
@@ -245,10 +251,163 @@ impl fmt::Debug for HappMetadata {
     }
 }
 
+/// Application-management headers returned to Incy clients.
+#[derive(Clone, Default, Eq, PartialEq)]
+pub struct IncyMetadata {
+    /// Profile description.
+    pub profile_description: Option<String>,
+    /// Profile sorting mode.
+    pub sort_order: Option<String>,
+    /// Support email address.
+    pub support_email: Option<String>,
+    /// Announcement URL.
+    pub announce_url: Option<String>,
+    /// Premium URL.
+    pub premium_url: Option<String>,
+    /// Banner message.
+    pub banner_text: Option<String>,
+    /// Banner action label.
+    pub banner_button_text: Option<String>,
+    /// Banner action URL.
+    pub banner_button_url: Option<String>,
+    /// Banner background color.
+    pub banner_bg_color: Option<String>,
+    /// Banner button color.
+    pub banner_button_color: Option<String>,
+    /// Whether to hide the subscription URL.
+    pub hide_url: Option<bool>,
+    /// Whether to hide configuration checks.
+    pub hide_check: Option<bool>,
+    /// Whether unlimited-usage display is enabled.
+    pub no_limit_enabled: Option<bool>,
+    /// Whether per-app proxy selection is enabled.
+    pub per_app_proxy_enable: Option<bool>,
+    /// Per-app proxy mode.
+    pub per_app_proxy_mode: Option<String>,
+    /// Comma-separated app identifiers.
+    pub per_app_proxy_list: Option<String>,
+    /// Whether fragmentation is enabled.
+    pub fragmentation_enable: Option<bool>,
+    /// Configured fragmentation length or range.
+    pub fragmentation_length: Option<String>,
+    /// Configured fragmentation interval or range.
+    pub fragmentation_interval: Option<String>,
+    /// Selection of packets for fragmentation.
+    pub fragmentation_packets: Option<String>,
+    /// Whether noise packets are enabled.
+    pub noises_enable: Option<bool>,
+    /// Noise payload mode.
+    pub noises_type: Option<String>,
+    /// Noise payload or size.
+    pub noises_packet: Option<String>,
+    /// Noise delay or range.
+    pub noises_delay: Option<String>,
+    /// Whether server address resolution is enabled.
+    pub server_address_resolve_enable: Option<bool>,
+    /// Resolver domain for server addresses.
+    pub server_address_resolve_dns_domain: Option<String>,
+    /// Resolver IP for server addresses.
+    pub server_address_resolve_dns_ip: Option<String>,
+}
+
+impl IncyMetadata {
+    fn from_headers(headers: &HeaderMap) -> Self {
+        let text = |name| {
+            let value = header_text(headers, name)?;
+            if value.starts_with("base64:") {
+                decode_text_header(value)
+            } else {
+                Some(value.to_owned())
+            }
+        };
+        let switch = |name| match header_text(headers, name) {
+            Some("1") => Some(true),
+            Some("0") => Some(false),
+            _ => None,
+        };
+        Self {
+            profile_description: text("profile-description"),
+            sort_order: header_text(headers, "sort-order").map(str::to_owned),
+            support_email: header_text(headers, "support-email").map(str::to_owned),
+            announce_url: header_text(headers, "announce-url").map(str::to_owned),
+            premium_url: header_text(headers, "premium-url").map(str::to_owned),
+            banner_text: text("banner-text"),
+            banner_button_text: text("banner-button-text"),
+            banner_button_url: header_text(headers, "banner-button-url").map(str::to_owned),
+            banner_bg_color: header_text(headers, "banner-bg-color").map(str::to_owned),
+            banner_button_color: header_text(headers, "banner-button-color").map(str::to_owned),
+            hide_url: switch("hide-url"),
+            hide_check: switch("hide-check"),
+            no_limit_enabled: switch("no-limit-enabled"),
+            per_app_proxy_enable: switch("per-app-proxy-enable"),
+            per_app_proxy_mode: header_text(headers, "per-app-proxy-mode").map(str::to_owned),
+            per_app_proxy_list: header_text(headers, "per-app-proxy-list").map(str::to_owned),
+            fragmentation_enable: switch("fragmentation-enable"),
+            fragmentation_length: header_text(headers, "fragmentation-length").map(str::to_owned),
+            fragmentation_interval: header_text(headers, "fragmentation-interval")
+                .map(str::to_owned),
+            fragmentation_packets: header_text(headers, "fragmentation-packets").map(str::to_owned),
+            noises_enable: switch("noises-enable"),
+            noises_type: header_text(headers, "noises-type").map(str::to_owned),
+            noises_packet: header_text(headers, "noises-packet").map(str::to_owned),
+            noises_delay: header_text(headers, "noises-delay").map(str::to_owned),
+            server_address_resolve_enable: switch("server-address-resolve-enable"),
+            server_address_resolve_dns_domain: header_text(
+                headers,
+                "server-address-resolve-dns-domain",
+            )
+            .map(str::to_owned),
+            server_address_resolve_dns_ip: header_text(headers, "server-address-resolve-dns-ip")
+                .map(str::to_owned),
+        }
+    }
+}
+
+impl fmt::Debug for IncyMetadata {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("IncyMetadata")
+            .finish_non_exhaustive()
+    }
+}
+
+/// Reason the subscription server rejected a device.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
+pub enum HwidRejection {
+    /// This registered device has been blocked.
+    #[error("the subscription device is blocked")]
+    Blocked,
+    /// The client did not send a supported HWID.
+    #[error("the subscription requires a supported HWID")]
+    NotSupported,
+    /// The configured device limit has been reached.
+    #[error("the subscription device limit has been reached")]
+    LimitReached,
+}
+
+impl HwidRejection {
+    pub(crate) fn from_headers(headers: &HeaderMap) -> Option<Self> {
+        if header_text(headers, "x-hwid-blocked") == Some("true") {
+            Some(Self::Blocked)
+        } else if header_text(headers, "x-hwid-not-supported") == Some("true") {
+            Some(Self::NotSupported)
+        } else if header_text(headers, "x-hwid-max-devices-reached") == Some("true") {
+            Some(Self::LimitReached)
+        } else {
+            None
+        }
+    }
+}
+
 /// Common response headers emitted by all three subscription formats.
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Default, Eq, PartialEq)]
 pub struct SubscriptionMetadata {
+    /// Incy application-management headers.
+    pub incy: IncyMetadata,
+    /// Whether the panel marked the device as blocked.
+    pub hwid_blocked: bool,
     /// Happ application management headers.
     pub happ: HappMetadata,
     /// Parsed traffic/expiry header, when present and valid.
@@ -287,6 +446,8 @@ impl SubscriptionMetadata {
     pub(crate) fn from_headers(headers: &HeaderMap) -> Self {
         Self {
             happ: HappMetadata::from_headers(headers),
+            incy: IncyMetadata::from_headers(headers),
+            hwid_blocked: header_text(headers, "x-hwid-blocked") == Some("true"),
             traffic: header_text(headers, "subscription-userinfo")
                 .and_then(parse_subscription_userinfo),
             profile_title: header_text(headers, "profile-title").and_then(decode_text_header),
@@ -332,6 +493,8 @@ impl fmt::Debug for SubscriptionMetadata {
         formatter
             .debug_struct("SubscriptionMetadata")
             .field("happ", &self.happ)
+            .field("incy", &self.incy)
+            .field("hwid_blocked", &self.hwid_blocked)
             .field("traffic", &self.traffic)
             .field("profile_title", &self.profile_title)
             .field("update_interval_minutes", &self.update_interval_minutes)
@@ -481,7 +644,7 @@ fn decode_text_header(value: &str) -> Option<String> {
 pub struct HwidSlotStatus {
     /// Whether any represented client enforces an HWID limit.
     pub active: bool,
-    /// Effective device limit shared by the enabled clients in this subscription.
+    /// Effective device limit across clients that own this subscription, including disabled clients.
     pub limit: i32,
     /// Number of registered devices.
     pub registered: i32,
@@ -530,6 +693,26 @@ mod tests {
         assert_eq!(document.as_value(), &value);
         assert!(!format!("{document:?}").contains("subscription-secret"));
         assert_eq!(document.into_value(), value);
+    }
+
+    #[test]
+    fn incy_text_headers_accept_printable_text_and_prefixed_base64() {
+        let mut headers = HeaderMap::new();
+        headers.insert("profile-description", "Plain profile".parse().unwrap());
+        headers.insert("banner-text", "base64:0KLQtdGB0YI=".parse().unwrap());
+        headers.insert("banner-button-text", "Open settings".parse().unwrap());
+        let incy = SubscriptionMetadata::from_headers(&headers).incy;
+        assert_eq!(incy.profile_description.as_deref(), Some("Plain profile"));
+        assert_eq!(incy.banner_text.as_deref(), Some("Тест"));
+        assert_eq!(incy.banner_button_text.as_deref(), Some("Open settings"));
+
+        headers.insert("banner-text", "base64:%%%".parse().unwrap());
+        assert!(
+            SubscriptionMetadata::from_headers(&headers)
+                .incy
+                .banner_text
+                .is_none()
+        );
     }
 
     #[test]

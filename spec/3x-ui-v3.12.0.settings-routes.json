@@ -167,6 +167,14 @@
     {
       "method": "post",
       "path": "/panel/api/setting/testDiscord"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/setting/testWechat"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/setting/tgBotCapabilities"
     }
   ]
 }

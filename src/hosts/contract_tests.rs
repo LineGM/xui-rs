@@ -63,6 +63,11 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
         "/panel/api/hosts/bulk/del",
         Some("post_panel_api_hosts_bulk_del"),
     ),
+    (
+        "get",
+        "/panel/api/hosts/raw",
+        Some("get_panel_api_hosts_raw"),
+    ),
 ];
 
 /// Compares the SDK route inventory with both tagged `OpenAPI` operations and Go-router snapshots.
@@ -70,7 +75,7 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
 #[test]
 fn sdk_covers_openapi_and_source_routes() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
     let documented = openapi["paths"]
         .as_object()
         .unwrap()
@@ -100,11 +105,11 @@ fn sdk_covers_openapi_and_source_routes() {
             operation.map(|operation| (*method, *path, operation))
         })
         .collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 12);
+    assert_eq!(documented.len(), 13);
     assert_eq!(documented, implemented_openapi);
 
     let snapshot: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.8.5.hosts-routes.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.hosts-routes.json")).unwrap();
     let source = snapshot["routes"]
         .as_array()
         .unwrap()
@@ -120,7 +125,7 @@ fn sdk_covers_openapi_and_source_routes() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source.len(), 12);
+    assert_eq!(source.len(), 13);
     assert_eq!(source, implemented);
 }
 

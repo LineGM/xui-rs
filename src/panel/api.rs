@@ -1,6 +1,7 @@
-use reqwest::Method;
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use reqwest::{Method, header::CONTENT_TYPE};
 
-use super::OpenApiDocument;
+use super::{OpenApiDocument, SponsorList, SponsorLogo};
 use crate::{Client, Result, client::AuthenticationScope};
 
 /// Panel-wide operations that do not belong to a domain controller.
@@ -12,6 +13,41 @@ pub struct PanelApi<'client> {
 impl<'client> PanelApi<'client> {
     pub(crate) const fn new(client: &'client Client) -> Self {
         Self { client }
+    }
+
+    /// Fetches the public sponsor directory.
+    ///
+    /// # Errors
+    /// Returns an error when the directory is unavailable or malformed.
+    pub async fn sponsors(self) -> Result<SponsorList> {
+        let path = "sponsors";
+        self.client
+            .execute::<SponsorList, ()>(Method::GET, path, None, AuthenticationScope::Public)
+            .await?
+            .required(Method::GET, self.client.endpoint(path)?)
+    }
+
+    /// Downloads a sponsor logo by filename, for example `sponsor.png`.
+    ///
+    /// # Errors
+    /// Returns an error when the logo is unavailable or exceeds the download limit.
+    pub async fn sponsor_logo(self, name: &str) -> Result<SponsorLogo> {
+        let name = utf8_percent_encode(name, NON_ALPHANUMERIC);
+        let (headers, bytes) = self
+            .client
+            .execute_bytes(
+                Method::GET,
+                &format!("sponsors/logo/{name}"),
+                AuthenticationScope::Public,
+            )
+            .await?;
+        Ok(SponsorLogo {
+            content_type: headers
+                .get(CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_owned),
+            bytes,
+        })
     }
 
     /// Downloads the runtime `OpenAPI` document used by the panel's API page.
@@ -36,7 +72,7 @@ impl<'client> PanelApi<'client> {
 
     /// Sends a fresh database backup to configured Telegram administrators.
     ///
-    /// The v3.8.5 handler returns an empty HTTP 200 response and does not report
+    /// The v3.12.0 handler returns an empty HTTP 200 response and does not report
     /// per-recipient delivery results.
     ///
     /// # Errors

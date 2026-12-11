@@ -10,15 +10,15 @@
 [![crates.io](https://img.shields.io/crates/v/xui-rs.svg)](https://crates.io/crates/xui-rs)
 [![docs.rs](https://docs.rs/xui-rs/badge.svg)](https://docs.rs/xui-rs)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88.0-dea584.svg)](https://www.rust-lang.org)
-[![3x-ui](https://img.shields.io/badge/3x--ui-v3.8.5-0ea5e9.svg)](https://github.com/MHSanaei/3x-ui/releases/tag/v3.8.5)
+[![3x-ui](https://img.shields.io/badge/3x--ui-v3.12.0-0ea5e9.svg)](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0)
 [![License](https://img.shields.io/badge/license-Unlicense-blue.svg)](LICENSE)
 
 </div>
 
 > [!IMPORTANT]
-> The `2.0` line targets the complete 3x-ui v3.8.5 HTTP and WebSocket API.
-> Upgrading from 1.x requires small model changes; see the
-> [migration guide and upstream review](docs/upgrading-3.8.5.md).
+> xui-rs 3.0 targets the tagged 3x-ui v3.12.0 API. The upgrade from 2.x
+> includes Rust model and behavior changes in the
+> [migration and upstream review](docs/upgrading-3.12.0.md).
 
 ## Why xui-rs?
 
@@ -37,7 +37,7 @@
 ## Installation
 
 ```console
-cargo add xui-rs@2
+cargo add xui-rs@3
 ```
 
 xui-rs requires Rust 1.88 or newer. Browse the complete API on
@@ -53,29 +53,29 @@ avoid browser-session state and 3x-ui's CSRF flow.
 use xui_rs::Client;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-let client = Client::builder("https://panel.example.com/secret/")?
-    .bearer_token(std::env::var("XUI_API_TOKEN")?)
-    .build()?;
-let _ = client;
-Ok(())
+    let client = Client::builder("https://panel.example.com/secret/")?
+        .bearer_token(std::env::var("XUI_API_TOKEN")?)
+        .build()?;
+    let _ = client;
+    Ok(())
 }
 ```
 
 Cookie login remains available for panels where an API token cannot be used.
 The SDK obtains a pre-auth CSRF token, stores only cookie name/value pairs in a
-standards-compliant jar, and reuses the CSRF token for unsafe requests.
+standards-compliant jar, and obtains a fresh CSRF token for the authenticated
+session when an unsafe request needs one.
 
 ```rust
 use xui_rs::{Client, LoginRequest};
 
 async fn example() -> xui_rs::Result<()> {
-let client = Client::new("https://panel.example.com/secret/")?;
-let login = LoginRequest::new("admin", "password")
-    .with_two_factor_code("123456");
+    let client = Client::new("https://panel.example.com/secret/")?;
+    let login = LoginRequest::new("admin", "password").with_two_factor_code("123456");
 
-client.auth().login(login).await?;
-client.auth().logout().await?;
-Ok(())
+    client.auth().login(login).await?;
+    client.auth().logout().await?;
+    Ok(())
 }
 ```
 
@@ -86,32 +86,32 @@ See [the authentication design](docs/authentication.md) for the rationale.
 
 ## Inbounds
 
-The complete 18-route v3.8.5 inbound surface is available through
+The complete 20-route v3.12.0 inbound surface is available through
 `Client::inbounds`, including AmneziaWG settings and subscription sort order.
 
 ```rust
 use xui_rs::{Client, InboundConfig, InboundProtocol};
 
 async fn example() -> xui_rs::Result<()> {
-let client = Client::builder("https://panel.example.com/secret/")?
-    .bearer_token("api-token")
-    .build()?;
+    let client = Client::builder("https://panel.example.com/secret/")?
+        .bearer_token("api-token")
+        .build()?;
 
-let mut config = InboundConfig::new(InboundProtocol::Vless, 443);
-config.remark = "production-vless".into();
-config.settings = serde_json::json!({ "clients": [] });
-config.stream_settings = serde_json::json!({
-    "network": "tcp",
-    "security": "reality"
-});
+    let mut config = InboundConfig::new(InboundProtocol::Vless, 443);
+    config.remark = "production-vless".into();
+    config.settings = serde_json::json!({ "clients": [] });
+    config.stream_settings = serde_json::json!({
+        "network": "tcp",
+        "security": "reality"
+    });
 
-let created = client.inbounds().create(&config).await?;
+    let created = client.inbounds().create(&config).await?;
 
-// Update is a full replacement in 3x-ui, so preserve the fetched state.
-let mut edited = created.to_config();
-edited.remark = "renamed-vless".into();
-client.inbounds().update(created.id, &edited).await?;
-Ok(())
+    // Update is a full replacement in 3x-ui, so preserve the fetched state.
+    let mut edited = created.to_config();
+    edited.remark = "renamed-vless".into();
+    client.inbounds().update(created.id, &edited).await?;
+    Ok(())
 }
 ```
 
@@ -120,32 +120,29 @@ replacement/import semantics, and intentionally open-ended Xray JSON fields.
 
 ## Clients
 
-`Client::clients()` covers all 47 client and group routes registered by v3.8.5,
+`Client::clients()` covers all 62 client and group routes registered by v3.12.0,
 including server-side paging, portable import/export, bulk operations, online
 and IP attribution, HWID device management, and group traffic baselines.
 
 ```rust
-use xui_rs::{
-    Client, ClientConfig, ClientCreateRequest, ClientPageRequest,
-    ClientStatusFilter,
-};
+use xui_rs::{Client, ClientConfig, ClientCreateRequest, ClientPageRequest, ClientStatusFilter};
 
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let page = client
-    .clients()
-    .list_paged(&ClientPageRequest {
-        statuses: vec![ClientStatusFilter::Online],
-        ..ClientPageRequest::default()
-    })
-    .await?;
+    let page = client
+        .clients()
+        .list_paged(&ClientPageRequest {
+            statuses: vec![ClientStatusFilter::Online],
+            ..ClientPageRequest::default()
+        })
+        .await?;
 
-let config = ClientConfig::new("alice@example.com");
-let request = ClientCreateRequest::new(config, vec![7, 9]);
+    let config = ClientConfig::new("alice@example.com");
+    let request = ClientCreateRequest::new(config, vec![7, 9]);
 
-// Uncomment only when creation is intended.
-// client.clients().create(&request).await?;
-println!("{} online clients", page.summary.online_count);
-Ok(())
+    // Uncomment only when creation is intended.
+    // client.clients().create(&request).await?;
+    println!("{} online clients", page.summary.online_count);
+    Ok(())
 }
 ```
 
@@ -155,7 +152,7 @@ keys are redacted from `Debug`. See [the client API guide](docs/clients.md).
 
 ## Server and Xray
 
-`Client::server()` covers all 39 routes registered by the v3.8.5 server
+`Client::server()` covers all 41 routes registered by the v3.12.0 server
 controller: typed host/Xray status and history, observatory data, lifecycle and
 updates, logs, cryptographic helpers, REALITY target scanning, database
 backup/restore, cluster IP synchronization, and AmneziaWG peer diagnostics.
@@ -164,14 +161,14 @@ backup/restore, cluster IP synchronization, and AmneziaWG peer diagnostics.
 use xui_rs::{Client, HistoryBucket, SystemMetric};
 
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let status = client.server().status().await?;
-let cpu = client
-    .server()
-    .system_history(SystemMetric::Cpu, HistoryBucket::Hour1)
-    .await?;
+    let status = client.server().status().await?;
+    let cpu = client
+        .server()
+        .system_history(SystemMetric::Cpu, HistoryBucket::Hour1)
+        .await?;
 
-println!("Xray {:?}; {} CPU samples", status.xray.state, cpu.len());
-Ok(())
+    println!("Xray {:?}; {} CPU samples", status.xray.state, cpu.len());
+    Ok(())
 }
 ```
 
@@ -182,7 +179,7 @@ server API guide](docs/server.md).
 
 ## Panel and Xray settings
 
-`Client::settings()` covers all 15 v3.8.5 panel-settings routes, including
+`Client::settings()` covers all 17 v3.12.0 panel-settings routes, including
 scoped and expiring API tokens, notification tests, and credential replacement.
 `Client::xray_settings()` covers all 26 Xray settings and integration routes,
 including WARP, NordVPN, PIA, geodata inspection, outbound and routing tests,
@@ -192,13 +189,13 @@ and remote outbound subscriptions.
 use xui_rs::{Client, PanelSettingsUpdate};
 
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let view = client.settings().all().await?;
-let mut update = PanelSettingsUpdate::new(view.settings);
-update.settings.display.page_size = 100;
+    let view = client.settings().all().await?;
+    let mut update = PanelSettingsUpdate::new(view.settings);
+    update.settings.display.page_size = 100;
 
-// This endpoint is a full replacement; update the fetched settings object.
-client.settings().update(&update).await?;
-Ok(())
+    // This endpoint is a full replacement; update the fetched settings object.
+    client.settings().update(&update).await?;
+    Ok(())
 }
 ```
 
@@ -209,7 +206,7 @@ plaintext are redacted from `Debug`. See [the settings API guide](docs/settings.
 
 ## Subscription hosts
 
-`Client::hosts()` covers all 12 host-override routes registered by v3.8.5.
+`Client::hosts()` covers all 13 host-override routes registered by v3.12.0.
 Logical groups span multiple inbounds and addresses, while create/update
 results expose every physical row produced by that Cartesian expansion.
 
@@ -217,14 +214,14 @@ results expose every physical row produced by that Cartesian expansion.
 use xui_rs::{Client, HostGroup, HostSecurity};
 
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let mut group = HostGroup::new(vec![7, 9], "production CDN");
-group.hosts = vec!["cdn.example.com".into()];
-group.options.port = 443;
-group.options.security = HostSecurity::Tls;
+    let mut group = HostGroup::new(vec![7, 9], "production CDN");
+    group.hosts = vec!["cdn.example.com".into()];
+    group.options.port = 443;
+    group.options.security = HostSecurity::Tls;
 
-// Creation is explicit and persistent.
-// client.hosts().create(&group).await?;
-Ok(())
+    // Creation is explicit and persistent.
+    // client.hosts().create(&group).await?;
+    Ok(())
 }
 ```
 
@@ -234,7 +231,7 @@ Hosts API guide](docs/hosts.md).
 
 ## Remote nodes
 
-`Client::nodes()` covers all 16 v3.8.5 node routes: registration and lifecycle,
+`Client::nodes()` covers all 18 v3.12.0 node routes: registration and lifecycle,
 saved/unsaved probes, remote inbound discovery, health history, bulk panel
 updates, certificate pinning, node mTLS, and live mTLS-client reload.
 
@@ -242,15 +239,15 @@ updates, certificate pinning, node mTLS, and live mTLS-client reload.
 use xui_rs::{Client, NodeRequest};
 
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let request = NodeRequest::new("edge-de", "node.example.com", 2053)
-    .with_api_token(std::env::var("NODE_API_TOKEN").unwrap());
+    let request = NodeRequest::new("edge-de", "node.example.com", 2053)
+        .with_api_token(std::env::var("NODE_API_TOKEN").unwrap());
 
-let probe = client.nodes().test_connection(&request).await?;
-println!("candidate node is {:?}", probe.status);
+    let probe = client.nodes().test_connection(&request).await?;
+    println!("candidate node is {:?}", probe.status);
 
-// Registration is explicit because it persists and starts synchronization.
-// client.nodes().create(&request).await?;
-Ok(())
+    // Registration is explicit because it persists and starts synchronization.
+    // client.nodes().create(&request).await?;
+    Ok(())
 }
 ```
 
@@ -263,24 +260,26 @@ guide](docs/nodes.md).
 
 `SubscriptionClient` covers all twelve routes exposed by 3x-ui's separate public
 subscription server: `GET` and `HEAD` for raw, Xray JSON, and Clash/Mihomo
-formats, the Mihomo and legacy Clash aliases, and read-only HWID slot status. It intentionally carries no panel authentication because this server
+formats, the Mihomo and legacy Clash aliases, and read-only HWID slot status.
+The subscription client carries no panel authentication because this server
 can run on another origin and port.
 
 ```rust
 use xui_rs::SubscriptionClient;
 
 async fn example() -> xui_rs::Result<()> {
-let subscriptions = SubscriptionClient::new("https://sub.example.com:2096")?;
-let metadata = subscriptions
-    .raw_metadata("secret-subscription-id")
-    .await?;
+    let subscriptions = SubscriptionClient::new("https://sub.example.com:2096")?;
+    let metadata = subscriptions.raw_metadata("secret-subscription-id").await?;
 
-println!("profile: {:?}; traffic: {:?}", metadata.profile_title, metadata.traffic);
-Ok(())
+    println!(
+        "profile: {:?}; traffic: {:?}",
+        metadata.profile_title, metadata.traffic
+    );
+    Ok(())
 }
 ```
 
-Custom raw/JSON/Clash paths, construction from panel settings, and the v3.8.5
+Custom raw/JSON/Clash paths, construction from panel settings, and the v3.12.0
 HWID/device headers are supported. Successful responses expose the panel's
 HWID registration, limit, and device-existence metadata.
 Subscription identifiers, documents, generated links, routing rules, and
@@ -288,14 +287,14 @@ represented emails are redacted from `Debug` and request errors. The raw body
 can be decoded through `SubscriptionDocument::decode_base64` when `subEncrypt`
 is enabled.
 
-`Client::panel()` adds the two remaining panel-wide HTTP operations: retrieve
-the runtime OpenAPI document and explicitly send a fresh database backup to
-configured Telegram administrators. See [the public subscription and
-panel-wide operations guide](docs/subscriptions.md).
+`Client::panel()` retrieves the runtime OpenAPI document, reads public sponsor
+metadata and logos, and explicitly sends a fresh database backup to configured
+Telegram administrators. See [the public subscription and panel-wide operations
+guide](docs/subscriptions.md).
 
 ## Subscription balancers
 
-`Client::subscription_balancers()` covers the complete v3.8.5 controller for
+`Client::subscription_balancers()` covers the complete v3.12.0 controller for
 JSON-subscription balancers: list, create, replace, and both delete transports.
 Strategies are typed, inbound IDs preserve the upstream repeated-form wire
 contract, and unknown future strategy values fail closed for mutations.
@@ -304,12 +303,12 @@ contract, and unknown future strategy values fail closed for mutations.
 use xui_rs::{Client, SubscriptionBalancerInput, SubscriptionBalancerStrategy};
 
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let mut input = SubscriptionBalancerInput::new("EU pool", vec![7, 9]);
-input.strategy = SubscriptionBalancerStrategy::LeastPing;
+    let mut input = SubscriptionBalancerInput::new("EU pool", vec![7, 9]);
+    input.strategy = SubscriptionBalancerStrategy::LeastPing;
 
-// Creation is explicit and persistent.
-// client.subscription_balancers().create(&input).await?;
-Ok(())
+    // Creation is explicit and persistent.
+    // client.subscription_balancers().create(&input).await?;
+    Ok(())
 }
 ```
 
@@ -323,13 +322,13 @@ proxy-side DNS are supported, including Basic/username-password authentication.
 use xui_rs::{Client, ProxyConfig};
 
 fn example() -> xui_rs::Result<()> {
-let proxy = ProxyConfig::new("socks5h://proxy.example.com:1080")?
-    .with_basic_auth("service", "proxy-password")?;
-let client = Client::builder("https://panel.example.com/secret/")?
-    .proxy(proxy)
-    .build()?;
-let _ = client;
-Ok(())
+    let proxy = ProxyConfig::new("socks5h://proxy.example.com:1080")?
+        .with_basic_auth("service", "proxy-password")?;
+    let client = Client::builder("https://panel.example.com/secret/")?
+        .proxy(proxy)
+        .build()?;
+    let _ = client;
+    Ok(())
 }
 ```
 
@@ -351,15 +350,15 @@ independent 512 MiB default. All three limits are configurable.
 use xui_rs::{Client, SubscriptionClient};
 
 fn example() -> xui_rs::Result<()> {
-let panel = Client::builder("https://panel.example.com/secret/")?
-    .response_body_limit(16 * 1024 * 1024)
-    .download_body_limit(1024 * 1024 * 1024)
-    .build()?;
-let subscriptions = SubscriptionClient::builder("https://panel.example.com")?
-    .response_body_limit(32 * 1024 * 1024)
-    .build()?;
-let _ = (panel, subscriptions);
-Ok(())
+    let panel = Client::builder("https://panel.example.com/secret/")?
+        .response_body_limit(16 * 1024 * 1024)
+        .download_body_limit(1024 * 1024 * 1024)
+        .build()?;
+    let subscriptions = SubscriptionClient::builder("https://panel.example.com")?
+        .response_body_limit(32 * 1024 * 1024)
+        .build()?;
+    let _ = (panel, subscriptions);
+    Ok(())
 }
 ```
 
@@ -373,7 +372,7 @@ semantics and introspection.
 ## Real-time events
 
 `Client::events()` covers the authenticated `/ws` handshake and all ten
-message names declared by the v3.8.5 source. Status, traffic, inbounds,
+message names declared by the v3.12.0 source. Status, traffic, inbounds,
 outbounds, nodes, notifications, Xray transitions, client counters, reserved
 clients payloads, and invalidations have distinct typed variants.
 
@@ -381,19 +380,19 @@ clients payloads, and invalidations have distinct typed variants.
 use xui_rs::{Client, LoginRequest, PanelEventKind};
 
 async fn example() -> xui_rs::Result<()> {
-let client = Client::new("https://panel.example.com/secret/")?;
-client
-    .auth()
-    .login(LoginRequest::new("admin", "password"))
-    .await?;
+    let client = Client::new("https://panel.example.com/secret/")?;
+    client
+        .auth()
+        .login(LoginRequest::new("admin", "password"))
+        .await?;
 
-let mut events = client.events().connect().await?;
-while let Some(event) = events.next_event().await? {
-    if let PanelEventKind::Invalidate(value) = event.kind {
-        println!("refresh {} through HTTP", value.target.as_str());
+    let mut events = client.events().connect().await?;
+    while let Some(event) = events.next_event().await? {
+        if let PanelEventKind::Invalidate(value) = event.kind {
+            println!("refresh {} through HTTP", value.target.as_str());
+        }
     }
-}
-Ok(())
+    Ok(())
 }
 ```
 
@@ -432,7 +431,7 @@ for idempotency-aware recommendations and WebSocket recovery semantics.
 
 ## API stability
 
-The complete 2.0 Rust surface is recorded in a reproducible rustdoc
+The complete 3.0 Rust surface is recorded in a reproducible rustdoc
 snapshot. Downstream contract tests compile every concise crate-root re-export,
 important trait guarantee, and representative multithreaded-runtime future.
 Extensible enums are non-exhaustive, so matches should retain a wildcard arm.
@@ -441,11 +440,18 @@ See the [API stability policy](docs/api-stability.md) for the exact SemVer
 guarantees and the boundary between Rust source compatibility and upstream
 3x-ui server behavior.
 
+## Additional panel operations
+
+- `Client::reality_watch()` configures spare targets and reports failover history.
+- `Client::mcp()` initializes, discovers and calls tools on the optional MCP
+  endpoint using the client's panel credentials.
+
 ## Compatibility
 
 | xui-rs | 3x-ui | Status |
 |---|---|---|
-| `2.0.x` | `3.8.5` | Complete tagged HTTP and WebSocket API |
+| `3.0.x` | `3.12.0` | Current tagged HTTP, subscription, WebSocket, and MCP contracts |
+| `2.0.x` | `3.8.5` | Previous compatibility line |
 | `1.0.x` | `3.7.0` | Previous compatibility line |
 
 Rust 1.88.0 is the minimum supported compiler. Development and CI use the
@@ -466,7 +472,7 @@ scripts/package-check.sh --allow-dirty
 ```
 
 The opt-in real-panel gate runs the ignored integration target against an
-isolated, digest-pinned 3x-ui v3.8.5 container:
+isolated, digest-pinned 3x-ui v3.12.0 container:
 
 ```console
 scripts/live-test.sh

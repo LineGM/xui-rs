@@ -11,10 +11,10 @@ use super::models::{
     ApiTokenCreateRequest, ApiTokenMetadata, ApiTokenScope, BalancerStatus, CreatedApiToken,
     EffectiveDefaults, FactoryDefaults, GeoCategoryPage, GeoEntryPage, GeoFile, GeodataTokenIssue,
     MoveDirection, OutboundDocuments, OutboundSubscription, OutboundSubscriptionInput,
-    OutboundTestMode, OutboundTestResult, OutboundTraffic, PanelSettingsUpdate, PanelSettingsView,
-    PiaAccount, PiaCountry, PiaKey, PiaServers, RouteTestRequest, RouteTestResult,
-    SensitivePayload, SmtpTestResult, UserCredentialsUpdate, WarpRegistration,
-    XraySettingsSnapshot,
+    OutboundTestMode, OutboundTestResult, OutboundTraffic, PanelRestart, PanelSettingsUpdate,
+    PanelSettingsView, PiaAccount, PiaCountry, PiaKey, PiaServers, RouteTestRequest,
+    RouteTestResult, SensitivePayload, SmtpTestResult, TgBotCapabilities, UserCredentialsUpdate,
+    WarpRegistration, XraySettingsSnapshot,
 };
 use crate::{
     Client, Error, Result, XrayConfig, client::AuthenticationScope, response::ApiResponse,
@@ -42,6 +42,16 @@ impl<'client> SettingsApi<'client> {
     /// Sends a test notification through the configured Discord bot.
     pub async fn test_discord(self) -> Result<()> {
         self.post_empty("testDiscord", None::<&()>).await
+    }
+
+    /// Sends a test notification through the configured `WeChat` integration.
+    pub async fn test_wechat(self) -> Result<()> {
+        self.post_empty("testWechat", None::<&()>).await
+    }
+
+    /// Reads the running Telegram bot's inline-mode and group-privacy capabilities.
+    pub async fn telegram_bot_capabilities(self) -> Result<TgBotCapabilities> {
+        self.post_object("tgBotCapabilities", None::<&()>).await
     }
 
     /// Returns host-derived effective defaults.
@@ -77,8 +87,8 @@ impl<'client> SettingsApi<'client> {
     }
 
     /// Schedules a panel process restart after the upstream three-second delay.
-    pub async fn restart_panel(self) -> Result<()> {
-        self.post_empty("restartPanel", None::<&()>).await
+    pub async fn restart_panel(self) -> Result<PanelRestart> {
+        self.post_object("restartPanel", None::<&()>).await
     }
 
     /// Returns the panel's default Xray template.
@@ -302,6 +312,19 @@ impl<'client> XraySettingsApi<'client> {
     pub async fn register_warp(self, registration: &WarpRegistration) -> Result<SensitivePayload> {
         self.integration("warp", "reg", Some(registration)).await
     }
+    /// Enrolls a separate WARP MASQUE device and returns the generated credentials.
+    pub async fn register_warp_masque(self) -> Result<super::WarpMasqueRegistration> {
+        let payload: SensitivePayload = self.integration("warp", "regMasque", None::<&()>).await?;
+        let url = self
+            .client
+            .endpoint(&format!("{XRAY_ROOT}/warp/regMasque"))?;
+        serde_json::from_str(payload.as_str()).map_err(|source| Error::Decode {
+            method: Method::POST,
+            url: Box::new(url),
+            source,
+        })
+    }
+
     /// Rotates the WARP address immediately.
     pub async fn change_warp_ip(self) -> Result<SensitivePayload> {
         self.integration("warp", "changeIp", None::<&()>).await

@@ -48,7 +48,7 @@ fn reality_json() -> Value {
 /// Exercises server actions and downloads against mocks to verify their HTTP contracts.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
-async fn every_v385_server_route_is_wired() {
+async fn server_operations_use_expected_wire_formats() {
     let server = MockServer::start().await;
     let status = json!({
         "cpu": 12.5,

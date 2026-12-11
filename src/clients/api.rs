@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use reqwest::Method;
 use serde::{Serialize, de::DeserializeOwned};
@@ -9,6 +11,11 @@ use super::models::{
     ClientCreateRequest, ClientDetails, ClientExternalLinkInput, ClientHwidDevice, ClientIpInfo,
     ClientIpsByGuid, ClientMutationStatus, ClientPage, ClientPageRequest, ClientWithAttachments,
     ClientsByGuid, DeletedCount, GroupName, GroupSummary, LastOnlineByEmail,
+};
+use super::operations::{
+    AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus, AttachSelection,
+    ClientRenewalPreview, ClientRenewalPreviewRequest, ClientUsageHistory, KeepAlive,
+    WireGuardDevicePatch, WireGuardDevices,
 };
 use crate::{
     Client, ClientTraffic, Error, Result, client::AuthenticationScope, response::ApiResponse,
@@ -62,7 +69,207 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when the client cannot be fetched or decoded.
     pub async fn get(self, email: &str) -> Result<ClientDetails> {
+        if matches!(email, "." | "..") {
+            return self.get_by_email_query(email).await;
+        }
         self.get_object(&format!("get/{}", segment(email))).await
+    }
+
+    /// Fetches a client using the query alias, including names with dot segments.
+    ///
+    /// # Errors
+    /// Returns an error when the client cannot be fetched or decoded.
+    pub async fn get_by_email_query(self, email: &str) -> Result<ClientDetails> {
+        self.query_object(Method::GET, "get", &[("email", email)])
+            .await
+    }
+
+    /// Fetches all clients with the specified subscription identifier.
+    ///
+    /// # Errors
+    /// Returns an error for the unsupported IDs `.` and `..`, or when lookup or decoding fails.
+    pub async fn get_by_subscription_id(self, sub_id: &str) -> Result<Vec<ClientDetails>> {
+        require_path_identifier(sub_id, "subscription lookup")?;
+        self.get_object(&format!("get/subId/{}", segment(sub_id)))
+            .await
+    }
+
+    /// Fetches traffic windows and recent settings changes for one client.
+    ///
+    /// # Errors
+    /// Returns an error for the unsupported names `.` and `..`, or when fetching history fails.
+    pub async fn usage_history(self, email: &str) -> Result<ClientUsageHistory> {
+        require_path_identifier(email, "usage history")?;
+        self.get_object(&format!("usageHistory/{}", segment(email)))
+            .await
+    }
+
+    /// Previews the panel's renewal schedule for supplied client settings.
+    ///
+    /// # Errors
+    /// Returns an error when the schedule is invalid or cannot be decoded.
+    pub async fn renewal_preview(
+        self,
+        request: &ClientRenewalPreviewRequest,
+    ) -> Result<ClientRenewalPreview> {
+        self.post_object("renewalPreview", Some(request)).await
+    }
+
+    /// Lists clients eligible for bulk attachment, optionally freezing the matching scope.
+    ///
+    /// # Errors
+    /// Returns an error when the requested inbound scope or response is invalid.
+    pub async fn attach_candidates(
+        self,
+        request: &AttachCandidateRequest,
+    ) -> Result<AttachCandidatePage> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Query<'a> {
+            source_id: Option<i64>,
+            inbound_ids: String,
+            page: Option<u32>,
+            search: &'a str,
+            group: &'a str,
+            freeze: bool,
+            scope_search: &'a str,
+            scope_group: &'a str,
+        }
+
+        self.query_object(
+            Method::GET,
+            "attachCandidates",
+            &Query {
+                source_id: request.source_id,
+                inbound_ids: join_numbers(&request.inbound_ids),
+                page: request.page,
+                search: &request.search,
+                group: &request.group,
+                freeze: request.freeze,
+                scope_search: &request.scope_search,
+                scope_group: &request.scope_group,
+            },
+        )
+        .await
+    }
+
+    /// Schedules bulk attachment using IDs or a frozen selection.
+    ///
+    /// A stale frozen selection may return a job ID before validation. Poll
+    /// [`Self::bulk_attach_status`] and inspect [`AttachJobStatus::error`] when the job finishes.
+    ///
+    /// # Errors
+    /// Returns an error for synchronous failures, such as another job already running.
+    pub async fn start_bulk_attach(
+        self,
+        inbound_ids: &[i64],
+        selection: &AttachSelection,
+    ) -> Result<AttachJob> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Body<'a> {
+            inbound_ids: &'a [i64],
+            selection: &'a AttachSelection,
+        }
+
+        self.post_object(
+            "bulkAttach",
+            Some(&Body {
+                inbound_ids,
+                selection,
+            }),
+        )
+        .await
+    }
+
+    /// Polls a scheduled attachment job.
+    ///
+    /// # Errors
+    /// Returns an error when the job has expired or cannot be fetched.
+    pub async fn bulk_attach_status(self, job_id: &str) -> Result<AttachJobStatus> {
+        self.get_object(&format!("bulkAttach/{}", segment(job_id)))
+            .await
+    }
+
+    /// Returns this client's `WireGuard` devices grouped by inbound.
+    ///
+    /// # Errors
+    /// Returns an error when the client or response cannot be fetched.
+    pub async fn wireguard_devices(self, email: &str) -> Result<WireGuardDevices> {
+        self.query_object(Method::GET, "wireguardDevices", &[("email", email)])
+            .await
+    }
+
+    /// Creates an additional `WireGuard` peer and returns the current device state.
+    ///
+    /// # Errors
+    /// Returns an error when the device cannot be created or the limit has been reached.
+    pub async fn add_wireguard_device(self, email: &str, name: &str) -> Result<WireGuardDevices> {
+        #[derive(Serialize)]
+        struct Body<'a> {
+            name: &'a str,
+        }
+        self.query_json_object(
+            Method::POST,
+            "wireguardDevices",
+            &[("email", email)],
+            &Body { name },
+        )
+        .await
+    }
+
+    /// Updates a `WireGuard` device and returns the current device state.
+    ///
+    /// # Errors
+    /// Returns an error when validation or the update fails.
+    pub async fn update_wireguard_device(
+        self,
+        email: &str,
+        id: &str,
+        patch: &WireGuardDevicePatch,
+    ) -> Result<WireGuardDevices> {
+        self.query_json_object(
+            Method::PATCH,
+            &format!("wireguardDevices/{}", segment(id)),
+            &[("email", email)],
+            patch,
+        )
+        .await
+    }
+
+    /// Deletes an additional `WireGuard` device and returns the remaining devices.
+    ///
+    /// # Errors
+    /// Returns an error when the device is missing or cannot be removed.
+    pub async fn delete_wireguard_device(self, email: &str, id: &str) -> Result<WireGuardDevices> {
+        self.query_object(
+            Method::DELETE,
+            &format!("wireguardDevices/{}", segment(id)),
+            &[("email", email)],
+        )
+        .await
+    }
+
+    /// Changes the allowed number of `WireGuard` peers for a client.
+    ///
+    /// # Errors
+    /// Returns an error when the limit is invalid or cannot be applied.
+    pub async fn set_wireguard_device_limit(
+        self,
+        email: &str,
+        limit: u32,
+    ) -> Result<WireGuardDevices> {
+        #[derive(Serialize)]
+        struct Body {
+            limit: u32,
+        }
+        self.query_json_object(
+            Method::PUT,
+            "wireguardDevices/limit",
+            &[("email", email)],
+            &Body { limit },
+        )
+        .await
     }
 
     /// Fetches all clients associated with a positive Telegram user ID.
@@ -116,6 +323,23 @@ impl<'client> ClientsApi<'client> {
             .await
     }
 
+    /// Blocks or unblocks a registered subscription device without removing it.
+    ///
+    /// # Errors
+    /// Returns an error for the unsupported names `.` and `..`, or when the update fails.
+    pub async fn set_hwid_blocked(self, email: &str, id: i64, blocked: bool) -> Result<()> {
+        #[derive(Serialize)]
+        struct Body {
+            blocked: bool,
+        }
+        require_path_identifier(email, "HWID blocking")?;
+        self.post_empty(
+            &format!("hwids/{}/{id}/block", segment(email)),
+            Some(&Body { blocked }),
+        )
+        .await
+    }
+
     /// Clears every registered HWID device for a client.
     ///
     /// # Errors
@@ -150,29 +374,40 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when validation, transport, or decoding fails.
     pub async fn create(self, request: &ClientCreateRequest) -> Result<ClientMutationStatus> {
+        validate_keep_alive_for_write(request.client.keep_alive)?;
         self.post_status("add", request).await
     }
 
-    /// Replaces a client's full writable configuration on every attachment.
+    /// Updates a client with the fields serialized from its full configuration.
     ///
-    /// Start with [`crate::ClientRecord::to_config`] to preserve fields. The endpoint
-    /// is replacement-based, not PATCH.
+    /// For individual field changes, use [`Self::patch`].
+    /// Updates to a legacy client named `.` or `..` require a valid replacement email.
     ///
     /// # Errors
-    ///
     /// Returns an error when validation, transport, or decoding fails.
     pub async fn update(self, email: &str, client: &ClientConfig) -> Result<ClientMutationStatus> {
-        self.post_status(&format!("update/{}", segment(email)), client)
-            .await
+        self.update_on_inbounds(email, client, &[]).await
     }
 
-    /// Restricts per-inbound settings replacement to selected attachments.
-    ///
-    /// Canonical client fields such as group and enabled state remain global.
-    /// An empty `inbound_ids` slice has the server's unfiltered update meaning.
+    /// Applies changes to only the supplied fields.
+    /// A patch for a legacy client named `.` or `..` must include a valid replacement email.
     ///
     /// # Errors
+    /// Returns an error when validation, transport, or decoding fails.
+    pub async fn patch(
+        self,
+        email: &str,
+        patch: &super::ClientPatch,
+    ) -> Result<ClientMutationStatus> {
+        self.patch_on_inbounds(email, patch, &[]).await
+    }
+
+    /// Restricts per-inbound configuration changes to selected attachments.
     ///
+    /// Canonical client fields such as group and enabled state remain global.
+    /// An empty slice applies the update to all attachments.
+    ///
+    /// # Errors
     /// Returns an error when validation, transport, or decoding fails.
     pub async fn update_on_inbounds(
         self,
@@ -180,24 +415,50 @@ impl<'client> ClientsApi<'client> {
         client: &ClientConfig,
         inbound_ids: &[i64],
     ) -> Result<ClientMutationStatus> {
-        #[derive(Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct Query {
-            inbound_ids: String,
-        }
+        validate_keep_alive_for_write(client.keep_alive)?;
+        self.write_client_update(email, client, inbound_ids).await
+    }
 
-        let suffix = format!("update/{}", segment(email));
-        let path = format!("{ROOT}/{suffix}");
-        let query = Query {
-            inbound_ids: join_numbers(inbound_ids),
+    /// Applies a partial update to the specified attachments.
+    ///
+    /// Canonical fields remain global. An empty slice applies to all attachments.
+    ///
+    /// # Errors
+    /// Returns an error when validation, transport, or decoding fails.
+    pub async fn patch_on_inbounds(
+        self,
+        email: &str,
+        patch: &super::ClientPatch,
+        inbound_ids: &[i64],
+    ) -> Result<ClientMutationStatus> {
+        validate_keep_alive_for_write(patch.keep_alive)?;
+        self.write_client_update(email, patch, inbound_ids).await
+    }
+
+    async fn write_client_update(
+        self,
+        email: &str,
+        body: &impl Serialize,
+        inbound_ids: &[i64],
+    ) -> Result<ClientMutationStatus> {
+        let mut query = Vec::new();
+        let suffix = if matches!(email, "." | "..") {
+            query.push(("email", email.to_owned()));
+            "update".to_owned()
+        } else {
+            format!("update/{}", segment(email))
         };
+        if !inbound_ids.is_empty() {
+            query.push(("inboundIds", join_numbers(inbound_ids)));
+        }
+        let path = format!("{ROOT}/{suffix}");
         let envelope = self
             .client
-            .execute_query_json::<ClientMutationStatus, _, _>(
+            .execute_query_json(
                 Method::POST,
                 &path,
                 &query,
-                client,
+                body,
                 AuthenticationScope::PanelApi,
             )
             .await?;
@@ -209,25 +470,17 @@ impl<'client> ClientsApi<'client> {
     /// Set `keep_traffic` to retain its traffic row for a future recreation.
     ///
     /// # Errors
-    ///
     /// Returns an error when the panel cannot complete the deletion.
     pub async fn delete(self, email: &str, keep_traffic: bool) -> Result<()> {
-        #[derive(Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct Query {
-            keep_traffic: u8,
-        }
-
-        let path = format!("{ROOT}/del/{}", segment(email));
+        let mut query = vec![("keepTraffic", if keep_traffic { "1" } else { "0" })];
+        let path = if matches!(email, "." | "..") {
+            query.push(("email", email));
+            format!("{ROOT}/del")
+        } else {
+            format!("{ROOT}/del/{}", segment(email))
+        };
         self.client
-            .execute_query::<Value, _>(
-                Method::POST,
-                &path,
-                &Query {
-                    keep_traffic: u8::from(keep_traffic),
-                },
-                AuthenticationScope::PanelApi,
-            )
+            .execute_query::<Value, _>(Method::POST, &path, &query, AuthenticationScope::PanelApi)
             .await?;
         Ok(())
     }
@@ -259,6 +512,7 @@ impl<'client> ClientsApi<'client> {
     }
 
     /// Replaces all external links and remote subscriptions for a client.
+    /// Use [`super::ClientExternalLink::to_input`] to retain controls on existing rows.
     ///
     /// # Errors
     ///
@@ -291,6 +545,7 @@ impl<'client> ClientsApi<'client> {
     }
 
     /// Imports portable client payloads without overwriting existing emails.
+    /// Omit legacy keepalive values or replace them with supported intervals before importing.
     ///
     /// # Errors
     ///
@@ -301,6 +556,9 @@ impl<'client> ClientsApi<'client> {
             data: String,
         }
 
+        clients
+            .iter()
+            .try_for_each(|request| validate_keep_alive_for_write(request.client.keep_alive))?;
         let data = serde_json::to_string(clients).map_err(|source| Error::Encode {
             operation: "import clients",
             source,
@@ -377,6 +635,32 @@ impl<'client> ClientsApi<'client> {
         .await
     }
 
+    /// Appends external links to multiple clients through the bulk-adjust endpoint.
+    ///
+    /// # Errors
+    /// Returns an error when the link set is invalid or the append fails.
+    pub async fn bulk_append_external_links(
+        self,
+        emails: &[impl AsRef<str>],
+        external_links: &[ClientExternalLinkInput],
+    ) -> Result<BulkAdjustResult> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Body<'a> {
+            emails: Vec<String>,
+            external_links: &'a [ClientExternalLinkInput],
+        }
+
+        self.post_object(
+            "bulkAdjust",
+            Some(&Body {
+                emails: owned_strings(emails),
+                external_links,
+            }),
+        )
+        .await
+    }
+
     /// Generates a local Happ Crypt5 link for a client database identifier.
     ///
     /// # Errors
@@ -443,6 +727,9 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when the bulk operation or decoding fails.
     pub async fn bulk_create(self, clients: &[ClientCreateRequest]) -> Result<BulkCreateResult> {
+        clients
+            .iter()
+            .try_for_each(|request| validate_keep_alive_for_write(request.client.keep_alive))?;
         self.post_object("bulkCreate", Some(clients)).await
     }
 
@@ -619,33 +906,119 @@ impl<'client> ClientsApi<'client> {
     /// Creates an empty group placeholder.
     ///
     /// # Errors
-    ///
     /// Returns an error when validation, creation, or decoding fails.
     pub async fn create_group(self, name: &str) -> Result<GroupName> {
-        #[derive(Serialize)]
-        struct Body<'a> {
-            name: &'a str,
-        }
-
-        self.post_object("groups/create", Some(&Body { name }))
-            .await
+        self.create_group_with_hosts(name, &[] as &[String]).await
     }
 
-    /// Renames a group and all client memberships.
+    /// Creates a group with subscription host group bindings.
     ///
     /// # Errors
+    /// Returns an error when validation, creation, or decoding fails.
+    pub async fn create_group_with_hosts(
+        self,
+        name: &str,
+        host_group_ids: &[impl AsRef<str>],
+    ) -> Result<GroupName> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Body<'a> {
+            name: &'a str,
+            #[serde(skip_serializing_if = "Vec::is_empty")]
+            host_group_ids: Vec<String>,
+        }
+        self.post_object(
+            "groups/create",
+            Some(&Body {
+                name,
+                host_group_ids: owned_strings(host_group_ids),
+            }),
+        )
+        .await
+    }
+
+    /// Renames a group and its memberships while preserving host group bindings.
     ///
+    /// # Errors
     /// Returns an error when validation, rename, or decoding fails.
     pub async fn rename_group(self, old_name: &str, new_name: &str) -> Result<AffectedCount> {
+        self.rename_group_with_hosts(old_name, new_name, None).await
+    }
+
+    /// Renames a group and optionally replaces its host group bindings.
+    ///
+    /// Pass an empty list to clear the bindings.
+    ///
+    /// # Errors
+    /// Returns an error when validation, rename, or decoding fails.
+    pub async fn rename_group_with_hosts(
+        self,
+        old_name: &str,
+        new_name: &str,
+        host_group_ids: Option<&[String]>,
+    ) -> Result<AffectedCount> {
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Body<'a> {
             old_name: &'a str,
             new_name: &'a str,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            host_group_ids: Option<&'a [String]>,
         }
+        self.post_object(
+            "groups/rename",
+            Some(&Body {
+                old_name,
+                new_name,
+                host_group_ids,
+            }),
+        )
+        .await
+    }
 
-        self.post_object("groups/rename", Some(&Body { old_name, new_name }))
-            .await
+    /// Replaces a group's host bindings and returns the normalized list.
+    ///
+    /// # Errors
+    /// Returns an error when the group or a host group is invalid.
+    pub async fn set_group_hosts(
+        self,
+        name: &str,
+        host_group_ids: &[impl AsRef<str>],
+    ) -> Result<Vec<String>> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Body {
+            host_group_ids: Vec<String>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct UpdatedHosts {
+            #[serde(deserialize_with = "crate::response::null_default")]
+            host_group_ids: Vec<String>,
+        }
+        if matches!(name, "." | "..") {
+            // The body-based controller delegates to the same group-host service,
+            // but returns only the affected count. Match that service's normalization.
+            let mut seen = HashSet::new();
+            let normalized = host_group_ids
+                .iter()
+                .map(|id| id.as_ref().trim())
+                .filter(|id| !id.is_empty() && seen.insert(*id))
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            self.rename_group_with_hosts(name, name, Some(&normalized))
+                .await?;
+            return Ok(normalized);
+        }
+        let result: UpdatedHosts = self
+            .post_object(
+                &format!("groups/{}/hosts", segment(name)),
+                Some(&Body {
+                    host_group_ids: owned_strings(host_group_ids),
+                }),
+            )
+            .await?;
+        Ok(result.host_group_ids)
     }
 
     /// Deletes a group while retaining its clients.
@@ -726,6 +1099,41 @@ impl<'client> ClientsApi<'client> {
             .execute::<T, ()>(Method::GET, &path, None, AuthenticationScope::PanelApi)
             .await?;
         self.required_object(Method::GET, &path, envelope)
+    }
+
+    async fn query_object<T: DeserializeOwned, Q: Serialize>(
+        self,
+        method: Method,
+        suffix: &str,
+        query: &Q,
+    ) -> Result<T> {
+        let path = format!("{ROOT}/{suffix}");
+        let envelope = self
+            .client
+            .execute_query(method.clone(), &path, query, AuthenticationScope::PanelApi)
+            .await?;
+        self.required_object(method, &path, envelope)
+    }
+
+    async fn query_json_object<T: DeserializeOwned, Q: Serialize, B: Serialize>(
+        self,
+        method: Method,
+        suffix: &str,
+        query: &Q,
+        body: &B,
+    ) -> Result<T> {
+        let path = format!("{ROOT}/{suffix}");
+        let envelope = self
+            .client
+            .execute_query_json(
+                method.clone(),
+                &path,
+                query,
+                body,
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        self.required_object(method, &path, envelope)
     }
 
     async fn post_object<T, B>(self, suffix: &str, body: Option<&B>) -> Result<T>
@@ -878,6 +1286,24 @@ impl From<&ClientPageRequest> for PageQuery {
 
 fn segment(value: &str) -> String {
     utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
+}
+
+fn require_path_identifier(value: &str, operation: &str) -> Result<()> {
+    if matches!(value, "." | "..") {
+        return Err(Error::Configuration(format!(
+            "{operation} does not support a dot-only identifier ({value:?})"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_keep_alive_for_write(keep_alive: Option<KeepAlive>) -> Result<()> {
+    if let Some(KeepAlive::LegacySeconds(seconds)) = keep_alive {
+        return Err(Error::Configuration(format!(
+            "legacy keepalive interval {seconds} cannot be written; omit it or choose a supported interval"
+        )));
+    }
+    Ok(())
 }
 
 fn join_numbers(values: &[i64]) -> String {

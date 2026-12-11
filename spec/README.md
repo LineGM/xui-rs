@@ -1,31 +1,52 @@
-# Upstream API contract
+# Upstream API contracts
 
-- Upstream: `MHSanaei/3x-ui`
-- Release: `v3.8.5`
-- Commit: `7ef22f94c950ff09f0870e2295fa65ad5968742c`
-- OpenAPI source: `docs/public/openapi.json`
-- OpenAPI SHA-256: `9a24b28541f35a447a2c6c5d17bfe78bd656cbb202d0648ab5726bf8415b7388`
-- OpenAPI HTTP operations: 193 (includes the WebSocket upgrade)
-- Container index: `sha256:e0f90c10902e0e74f947d5a9efe017b273804477430233bbfc4918542ffe366c`
+| Item | Pinned value |
+| --- | --- |
+| Repository | `MHSanaei/3x-ui` |
+| Release | `v3.12.0` |
+| Commit | `0ed4e0355cf1fe94a396d60cb637745a2ded28ec` |
+| OpenAPI source | `docs/public/openapi.json` |
+| OpenAPI SHA-256 | `5fb87c79381d1be03a3d8b0e85dceb32af03bec1a3c61ffadf0f728e8cc03fbd` |
+| Documented HTTP operations | 224, including the WebSocket upgrade |
+| GHCR image index | `sha256:5c7afa4188dcc2220b3f8a19993b0a8c8f9ff1804803259d3dad2595bc7c9ed5` |
 
-`3x-ui-v3.8.5.openapi.json` is copied verbatim from the tagged source.
-Per-domain route snapshots were checked against the tagged Go routers. The
-subscription snapshot also records four conditional source-only operations:
-GET/HEAD for `/mihomo/{subid}` and `/clash-legacy/{subid}`. The aliases are
-registered only when Clash is enabled and their paths are not occupied by a
-configured subscription format.
+`3x-ui-v3.12.0.openapi.json` is copied verbatim from the tagged source.
+The per-domain inventories were checked against the tagged Go router groups.
+The actual subscription controller adds four conditional GET and HEAD alias
+operations for `/mihomo/{subid}` and `/clash-legacy/{subid}`. These aliases
+require Clash and unoccupied alias paths. The index controller also serves
+`/sponsors/logo/{name}`. Those five source routes are marked `openapi: false`.
 
-The separate subscription server exposes twelve GET/HEAD operations, including
-the read-only HWID status route. Its HEAD routes now appear in OpenAPI.
-The panel runtime document is checked against this snapshot by the disposable
-live-test harness; tests normalize placeholder names before comparing routes.
+The WebSocket snapshot covers the cookie-authenticated upgrade, optional Origin
+validation, hub limits, ten declared names, and the sources of traffic deltas.
+Nine names are used as direct messages. `clients` also appears as the target
+of `invalidate`.
 
-`3x-ui-v3.8.5.websocket-contract.json` records the unchanged cookie-authenticated
-`/ws` route, `{type,payload,time}` envelope, limits, and ten hub constants.
-OpenAPI now documents nine emitted message types in `x-websocket-events` on
-`GET /ws`, instead of four invalid pseudo-operations. The tenth constant,
-`clients`, remains reserved without a direct broadcaster. Contract tests check
-both the source inventory and the documented nine-event subset.
+See the [migration guide](../docs/upgrading-3.12.0.md) for wire and behavior
+changes and the [commit inventory](../docs/upstream-3.12.0-commits.md) for the
+audited release partitions.
 
-See [the complete release review](../docs/upgrading-3.8.5.md), including the
-199-commit inventory and the provenance of the upstream documentation fixes.
+The authentication contract records the Go allowlists for all four token
+scopes, session rotation, node mTLS precedence, and capability and envelope
+headers. Scope restrictions are exercised against the tagged panel.
+
+## OpenAPI discrepancies in 3x-ui v3.12.0
+
+The OpenAPI snapshot preserves the tagged bytes and SHA-256. The SDK follows
+the tagged implementation for the discrepancies reported upstream in
+[3x-ui issue #7520](https://github.com/MHSanaei/3x-ui/issues/7520).
+
+- `AllSetting.subIncyAppAutoDetect` and `AllSettingView.subIncyAppAutoDetect`
+  are booleans. When enabled, the panel uses the request's user agent to detect
+  Incy and apply its headers. The empty-string omission rule applies to the
+  individual string directives.
+- `BulkAdjustResult.externalLinks` and `NodeTrafficSnapshotV1.structure` are
+  optional object fields. The Go responses omit them when inapplicable. The
+  SDK also accepts explicit `null`. In OpenAPI 3.0, `nullable` beside `allOf`
+  without a local `type` does not permit null. An `anyOf` with the existing
+  reference and a separate null-only branch expresses both alternatives.
+- The node history route accepts `cpu`, `mem`, `netUp`, and `netDown`.
+  The tagged metric description lists only the first two.
+- `GET /sponsors` is anonymous. Its operation has no `security: []` override
+  in the tagged OpenAPI, so a client generator may incorrectly inherit the
+  global bearer and cookie authentication requirements.

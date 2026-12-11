@@ -11,7 +11,7 @@ use crate::{
 macro_rules! string_enum {
     ($name:ident { $($wire:literal => $variant:ident),+ $(,)? }) => {
         impl $name {
-            /// Returns the exact v3.8.5 wire value.
+            /// Returns the exact v3.12.0 wire value.
             pub fn as_str(&self) -> &str {
                 match self {
                     $(Self::$variant => $wire,)+
@@ -47,7 +47,7 @@ macro_rules! string_enum {
     };
 }
 
-/// Message names declared by the v3.8.5 WebSocket hub.
+/// Message names declared by the v3.12.0 WebSocket hub.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum EventMessageType {
@@ -112,7 +112,7 @@ string_enum!(NotificationLevel {
 });
 
 /// One Xray traffic delta. Its capitalized field names are the exact Go wire
-/// representation used by v3.8.5.
+/// representation used by v3.12.0.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "PascalCase")]
 pub struct TrafficDelta {
@@ -128,6 +128,26 @@ pub struct TrafficDelta {
     pub down: i64,
 }
 
+/// Component that measured the per-client traffic deltas.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum ClientTrafficSource {
+    /// Local Xray sampling.
+    Xray,
+    /// Local TUIC sidecar sampling.
+    Tuic,
+    /// Clients served by managed nodes.
+    Node,
+    /// A source identifier introduced by a newer panel.
+    Other(String),
+}
+
+string_enum!(ClientTrafficSource {
+    "xray" => Xray,
+    "tuic" => Tuic,
+    "node" => Node,
+});
+
 /// Partial live-traffic payload emitted independently by the local Xray and
 /// remote-node synchronization jobs.
 #[derive(Clone, Default, Deserialize, PartialEq, Serialize)]
@@ -137,7 +157,12 @@ pub struct TrafficUpdate {
     pub traffics: Option<Vec<TrafficDelta>>,
     /// Remote-node inbound deltas, when this is a node synchronization poll.
     pub node_traffics: Option<Vec<TrafficDelta>>,
-    /// Per-client deltas that moved bytes in the latest local poll.
+    /// Source of per-client deltas. An absent value denotes a regular Xray poll
+    /// when `client_traffics` is present.
+    pub client_traffic_source: Option<ClientTrafficSource>,
+    /// Sample duration reported for calculating bytes per second.
+    pub client_traffic_interval_ms: Option<u64>,
+    /// Per-client deltas that moved bytes in the represented sample.
     pub client_traffics: Option<Vec<ClientTraffic>>,
     /// Globally online client emails.
     #[serde(deserialize_with = "deserialize_null_default")]
@@ -162,6 +187,11 @@ impl fmt::Debug for TrafficUpdate {
             .field(
                 "client_traffics",
                 &self.client_traffics.as_ref().map(Vec::len),
+            )
+            .field("client_traffic_source", &self.client_traffic_source)
+            .field(
+                "client_traffic_interval_ms",
+                &self.client_traffic_interval_ms,
             )
             .field("online_clients", &self.online_clients.len())
             .field("online_by_guid", &self.online_by_guid.len())
@@ -264,7 +294,7 @@ pub struct Invalidation {
     pub target: EventMessageType,
 }
 
-/// Decoded payload of one v3.8.5 real-time message.
+/// Decoded payload of one v3.12.0 real-time message.
 #[derive(Clone, PartialEq)]
 #[non_exhaustive]
 pub enum PanelEventKind {
@@ -284,7 +314,7 @@ pub enum PanelEventKind {
     XrayState(XrayStateChange),
     /// Absolute client/inbound counters.
     ClientStats(ClientStatsUpdate),
-    /// Reserved source-declared clients message. v3.8.5 has no direct
+    /// Reserved source-declared clients message. v3.12.0 has no direct
     /// broadcaster or stable payload schema for this type.
     Clients(Value),
     /// Request to refresh a resource through HTTP.

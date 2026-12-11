@@ -10,7 +10,7 @@ use crate::{Client, Error, Result, client::AuthenticationScope, response::ApiRes
 
 const ROOT: &str = "panel/api/inbounds";
 
-/// Xray protocols accepted by 3x-ui v3.8.5 inbound endpoints.
+/// Xray protocols accepted by 3x-ui v3.12.0 inbound endpoints.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
@@ -41,6 +41,8 @@ pub enum InboundProtocol {
     Amneziawg,
     /// TUIC v5 through the bundled sidecar.
     Tuic,
+    /// MASQUE over HTTP/2 or HTTP/3.
+    Masque,
 }
 
 impl InboundProtocol {
@@ -60,6 +62,7 @@ impl InboundProtocol {
             Self::Mtproto => "mtproto",
             Self::Amneziawg => "amneziawg",
             Self::Tuic => "tuic",
+            Self::Masque => "masque",
         }
     }
 }
@@ -132,6 +135,9 @@ pub struct ClientTraffic {
     /// Calendar renewal day; zero selects interval-based renewal.
     #[serde(default)]
     pub reset_day: i32,
+    /// Weekly renewal day, Monday through Sunday as 1–7.
+    #[serde(default)]
+    pub reset_weekday: i32,
     /// Maximum number of automatic renewals; zero is unlimited.
     #[serde(default)]
     pub reset_max: i32,
@@ -158,6 +164,7 @@ impl fmt::Debug for ClientTraffic {
             .field("last_online", &self.last_online)
             .field("last_sub_fetch", &self.last_sub_fetch)
             .field("reset_day", &self.reset_day)
+            .field("reset_weekday", &self.reset_weekday)
             .field("reset_max", &self.reset_max)
             .field("reset_count", &self.reset_count)
             .finish()
@@ -188,6 +195,12 @@ pub struct InboundConfig {
     /// Disables client flow values when generating subscription links.
     #[serde(default)]
     pub disable_flow: bool,
+    /// Keeps the inbound active while excluding it from subscription output.
+    #[serde(default)]
+    pub exclude_from_sub: bool,
+    /// Keeps per-client usage when scheduled inbound traffic resets run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preserve_client_traffic: Option<bool>,
     /// Expiration timestamp in milliseconds, or zero when unlimited.
     pub expiry_time: i64,
     /// Automatic traffic reset schedule.
@@ -197,7 +210,7 @@ pub struct InboundConfig {
     /// Most recent automatic reset timestamp in milliseconds.
     pub last_traffic_reset_time: i64,
     /// Per-client traffic rows preserved by imports.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::response::null_default")]
     pub client_stats: Vec<ClientTraffic>,
     /// Local listen address, or an empty string for all interfaces.
     pub listen: String,
@@ -233,6 +246,8 @@ impl InboundConfig {
             sub_sort_index: 1,
             enable: true,
             disable_flow: false,
+            exclude_from_sub: false,
+            preserve_client_traffic: None,
             expiry_time: 0,
             traffic_reset: TrafficReset::Never,
             traffic_reset_day: 1,
@@ -263,6 +278,8 @@ impl fmt::Debug for InboundConfig {
             .field("sub_sort_index", &self.sub_sort_index)
             .field("enable", &self.enable)
             .field("disable_flow", &self.disable_flow)
+            .field("exclude_from_sub", &self.exclude_from_sub)
+            .field("preserve_client_traffic", &self.preserve_client_traffic)
             .field("expiry_time", &self.expiry_time)
             .field("traffic_reset", &self.traffic_reset)
             .field("traffic_reset_day", &self.traffic_reset_day)
@@ -401,6 +418,8 @@ pub struct InboundOption {
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AmneziaWgServerSettings {
+    /// Uses the Linux kernel module instead of the embedded userspace tunnel.
+    pub kernel_mode: bool,
     /// Server tunnel private key.
     pub private_key: String,
     /// Server tunnel public key.
@@ -417,11 +436,11 @@ pub struct AmneziaWgServerSettings {
     pub mtu: i32,
     /// Preferred external interface.
     pub external_interface: String,
-    /// Enables IPv6 tunnel addressing.
+    /// Enables `IPv6` tunnel addressing.
     pub ipv6_enabled: bool,
-    /// IPv6 subnet.
+    /// `IPv6` subnet.
     pub ipv6_subnet: String,
-    /// Preferred external IPv6 interface.
+    /// Preferred external `IPv6` interface.
     pub ipv6_external_interface: String,
     /// Legacy routing flag retained by 3x-ui for stored configurations.
     pub route_through_xray: bool,
@@ -591,6 +610,150 @@ impl TrafficPushRequest {
     }
 }
 
+/// Revisioned traffic and topology response from a node panel.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeTrafficSnapshot {
+    /// Snapshot wire format version.
+    pub version: u32,
+    /// Opaque identifier of the topology supplied by the panel.
+    pub revision: String,
+    /// Topology, omitted when the requested revision still matches.
+    pub structure: Option<NodeSnapshotStructure>,
+    /// Current counters for each inbound.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub inbound_traffic: Vec<NodeInboundTraffic>,
+    /// Current counters and renewal state for each client.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub clients: Vec<NodeClientTraffic>,
+    /// Flat online email list, used when the online tree is empty.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub online_emails: Vec<String>,
+    /// Online clients keyed by their reporting panel GUID.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub online_tree: crate::ClientsByGuid,
+    /// Inbound tags with active clients, keyed by their reporting panel GUID.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub active_inbound_tree: crate::ActiveInboundsByGuid,
+    /// Last seen timestamp by client email.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub last_online_map: crate::LastOnlineByEmail,
+}
+
+/// Inbounds and their membership at the reported topology revision.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct NodeSnapshotStructure {
+    /// Inbounds at this revision.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub inbounds: Vec<Inbound>,
+    /// Clients attached to each inbound.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub attachments: Vec<NodeSnapshotAttachment>,
+}
+
+/// A client-to-inbound membership in the revisioned topology.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeSnapshotAttachment {
+    /// Node-local inbound identifier.
+    pub inbound_id: i64,
+    /// Client email.
+    pub email: String,
+}
+
+/// Current counters for one node inbound.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+pub struct NodeInboundTraffic {
+    /// Node-local inbound identifier.
+    pub id: i64,
+    /// Uploaded bytes.
+    pub up: i64,
+    /// Downloaded bytes.
+    pub down: i64,
+}
+
+/// Compact traffic row returned for one client on a node.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeClientTraffic {
+    /// Node-local traffic row identifier.
+    pub id: i64,
+    /// Node-local inbound identifier.
+    pub inbound_id: i64,
+    /// Client email.
+    pub email: String,
+    /// Whether the client is enabled.
+    pub enable: bool,
+    /// Uploaded bytes.
+    pub up: i64,
+    /// Downloaded bytes.
+    pub down: i64,
+    /// Quota in bytes.
+    pub total: i64,
+    /// Expiration time in milliseconds.
+    pub expiry_time: i64,
+    /// Renewal interval.
+    pub reset: i32,
+    /// Calendar day for monthly renewal.
+    pub reset_day: i32,
+    /// Calendar day for weekly renewal.
+    pub reset_weekday: i32,
+    /// Maximum renewal count.
+    pub reset_max: i32,
+    /// Renewals already performed.
+    pub reset_count: i32,
+    /// Last seen time in milliseconds.
+    pub last_online: i64,
+}
+
+/// Linux kernel `AmneziaWG` prerequisites reported by the host.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AmneziaWgKernelReadiness {
+    /// Whether all host prerequisites are satisfied.
+    pub ready: bool,
+    /// Unmet host prerequisites.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub blockers: Vec<AmneziaWgKernelBlocker>,
+    /// Operator-facing installation command reported by the panel.
+    pub install_command: String,
+}
+
+/// An unmet kernel-mode prerequisite.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+pub struct AmneziaWgKernelBlocker {
+    /// Kind of unmet prerequisite.
+    pub code: AmneziaWgKernelBlockerCode,
+    /// Optional detail such as the missing tool name.
+    pub detail: Option<String>,
+}
+
+/// Reasons `AmneziaWG` cannot use the Linux kernel datapath.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub enum AmneziaWgKernelBlockerCode {
+    /// Requires root privileges.
+    Root,
+    /// Required userspace tools are unavailable.
+    Tools,
+    /// The kernel module is unavailable.
+    Module,
+    /// The nftables backend is unavailable.
+    Nft,
+    /// The inbound's `IPv6` configuration conflicts with kernel mode.
+    Ipv6,
+    /// Port forwarding conflicts with kernel mode.
+    PortForwarding,
+    /// Routing through Xray conflicts with kernel mode.
+    RouteThroughXray,
+    /// The inbound listen address conflicts with kernel mode.
+    ListenAddress,
+    /// An additional requirement introduced by the panel.
+    #[serde(other)]
+    Unknown,
+}
+
 /// Inbound management endpoints for a [`Client`].
 #[derive(Clone, Copy, Debug)]
 pub struct InboundsApi<'client> {
@@ -607,9 +770,42 @@ impl<'client> InboundsApi<'client> {
     /// # Errors
     ///
     /// Returns an error when the request fails or the response violates the
-    /// v3.8.5 contract.
+    /// v3.12.0 contract.
     pub async fn list(self) -> Result<Vec<Inbound>> {
         self.get_object("list").await
+    }
+
+    /// Fetches the revisioned node snapshot with current traffic counters.
+    ///
+    /// Supply the revision from a previous snapshot to omit unchanged structure.
+    ///
+    /// # Errors
+    /// Returns an error when the request or decoding fails.
+    pub async fn traffic_snapshot(self, revision: Option<&str>) -> Result<NodeTrafficSnapshot> {
+        let path = format!("{ROOT}/trafficSnapshot");
+        let envelope = if let Some(revision) = revision {
+            self.client
+                .execute_query(
+                    Method::GET,
+                    &path,
+                    &[("revision", revision)],
+                    AuthenticationScope::PanelApi,
+                )
+                .await?
+        } else {
+            self.client
+                .execute::<_, ()>(Method::GET, &path, None, AuthenticationScope::PanelApi)
+                .await?
+        };
+        envelope.required(Method::GET, self.client.endpoint(&path)?)
+    }
+
+    /// Reports whether the host can run kernel-mode `AmneziaWG` inbounds.
+    ///
+    /// # Errors
+    /// Returns an error when the status cannot be fetched or decoded.
+    pub async fn amneziawg_kernel_readiness(self) -> Result<AmneziaWgKernelReadiness> {
+        self.get_object("amneziawgKernelReadiness").await
     }
 
     /// Returns all inbounds with slimmed `settings.clients` entries.
@@ -885,6 +1081,168 @@ impl<'client> InboundsApi<'client> {
     }
 }
 
+/// MASQUE inbound settings as stored by the panel.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct MasqueInboundSettings {
+    /// Clients that authenticate using their email and password.
+    pub clients: Vec<crate::ClientConfig>,
+    /// Tunnel address pools, with at most one IPv4 and one IPv6 prefix.
+    pub address: Vec<String>,
+    /// Maximum transmission unit. Omit to use Xray's default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mtu: Option<u16>,
+}
+
+impl Default for MasqueInboundSettings {
+    fn default() -> Self {
+        Self {
+            clients: Vec::new(),
+            address: vec!["10.14.0.1/24".into(), "fd14::1/64".into()],
+            mtu: None,
+        }
+    }
+}
+
+/// Xray TUN inbound configuration, including platform-specific routing controls.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TunInboundSettings {
+    /// Interface name.
+    pub name: String,
+    /// Optional Windows Wintun adapter type.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desc: Option<String>,
+    /// Maximum transmission unit.
+    pub mtu: u16,
+    /// Gateway CIDRs.
+    pub gateway: Vec<String>,
+    /// DNS servers routed through the inbound.
+    pub dns: Vec<String>,
+    /// Xray user policy level.
+    pub user_level: u32,
+    /// Routes installed by Xray.
+    pub auto_system_routing_table: Vec<String>,
+    /// Outbound interface name or the automatic selection directive.
+    pub auto_outbounds_interface: String,
+    /// Routes DNS through the configured gateway on Linux.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_system_dns_to_gateway: Option<bool>,
+    /// Optional Windows leak-block rules such as a named mode or a transport/port rule.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_system_wfp_block_leak: Option<Vec<String>>,
+}
+
+impl Default for TunInboundSettings {
+    fn default() -> Self {
+        Self {
+            name: "xray0".into(),
+            desc: None,
+            mtu: 1500,
+            gateway: Vec::new(),
+            dns: Vec::new(),
+            user_level: 0,
+            auto_system_routing_table: Vec::new(),
+            auto_outbounds_interface: "auto".into(),
+            auto_system_dns_to_gateway: None,
+            auto_system_wfp_block_leak: None,
+        }
+    }
+}
+
+/// Address-family preference for the `MTProto` sidecar.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum MtprotoIpPreference {
+    /// Prefer IPv4 with IPv6 fallback.
+    PreferIpv4,
+    /// Prefer IPv6 with IPv4 fallback.
+    PreferIpv6,
+    /// Use IPv4 exclusively.
+    OnlyIpv4,
+    /// Use IPv6 exclusively.
+    OnlyIpv6,
+}
+
+/// Optional upstream for forwarded non-Telegram traffic.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MtprotoDomainFronting {
+    /// Destination IP or hostname. An empty string leaves the destination unset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ip: Option<String>,
+    /// Destination port.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
+    /// Whether to send the PROXY protocol to the destination.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proxy_protocol: Option<bool>,
+}
+
+/// Settings for the panel's `MTProto` sidecar inbound.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MtprotoInboundSettings {
+    /// Default `FakeTLS` host used to generate client secrets.
+    pub fake_tls_domain: String,
+    /// Sidecar clients and their credentials.
+    pub clients: Vec<crate::ClientConfig>,
+    /// Whether the listener expects the PROXY protocol.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proxy_protocol_listener: Option<bool>,
+    /// IP-family preference for egress.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefer_ip: Option<MtprotoIpPreference>,
+    /// Enables sidecar debug logging.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub debug: Option<bool>,
+    /// Optional domain-fronting configuration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub domain_fronting: Option<MtprotoDomainFronting>,
+    /// Total concurrent connection cap, or zero to disable it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub throttle_max_connections: Option<u32>,
+    /// Per-IP limit on pending handshakes, or zero to disable it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pending_handshakes_max_per_ip: Option<u32>,
+    /// Uses an Xray bridge for sidecar egress.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub route_through_xray: Option<bool>,
+    /// Outbound tag used by the Xray bridge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outbound_tag: Option<String>,
+    /// Server-assigned SOCKS bridge port.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub route_xray_port: Option<u16>,
+    /// Optional public IPv4 override for ad-tagged clients.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_ipv4: Option<String>,
+    /// Optional public IPv6 override for ad-tagged clients.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_ipv6: Option<String>,
+}
+
+impl Default for MtprotoInboundSettings {
+    fn default() -> Self {
+        Self {
+            fake_tls_domain: "www.cloudflare.com".into(),
+            clients: Vec::new(),
+            proxy_protocol_listener: None,
+            prefer_ip: None,
+            debug: None,
+            domain_fronting: None,
+            throttle_max_connections: None,
+            pending_handshakes_max_per_ip: None,
+            route_through_xray: None,
+            outbound_tag: None,
+            route_xray_port: None,
+            public_ipv4: None,
+            public_ipv6: None,
+        }
+    }
+}
+
 /// TUIC v5 server settings, using the sidecar's `snake_case` wire names.
 #[derive(Clone, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
@@ -1022,6 +1380,16 @@ mod tests {
             "/panel/api/inbounds/pushClientTraffics",
             Some("post_panel_api_inbounds_pushClientTraffics"),
         ),
+        (
+            "get",
+            "/panel/api/inbounds/amneziawgKernelReadiness",
+            Some("get_panel_api_inbounds_amneziawgKernelReadiness"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/trafficSnapshot",
+            Some("get_panel_api_inbounds_trafficSnapshot"),
+        ),
     ];
 
     /// Compares the SDK route inventory with both tagged `OpenAPI` operations and Go-router snapshots.
@@ -1029,7 +1397,7 @@ mod tests {
     #[test]
     fn sdk_covers_openapi_and_source_routes() {
         let openapi: Value =
-            serde_json::from_str(include_str!("../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+            serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
         let paths = openapi["paths"].as_object().unwrap();
         let http_methods = [
             "get", "post", "put", "patch", "delete", "head", "options", "trace",
@@ -1040,7 +1408,7 @@ mod tests {
             .flat_map(serde_json::Map::keys)
             .filter(|method| http_methods.contains(&method.as_str()))
             .count();
-        assert_eq!(operation_count, 193, "vendored OpenAPI changed");
+        assert_eq!(operation_count, 224, "vendored OpenAPI changed");
 
         let documented = paths
             .iter()
@@ -1072,7 +1440,7 @@ mod tests {
         assert_eq!(documented, implemented_openapi);
 
         let source: Value =
-            serde_json::from_str(include_str!("../spec/3x-ui-v3.8.5.inbounds-routes.json"))
+            serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.inbounds-routes.json"))
                 .unwrap();
         let source_routes = source["routes"]
             .as_array()
@@ -1166,6 +1534,7 @@ mod tests {
                 InboundProtocol::Mtproto,
                 InboundProtocol::Amneziawg,
                 InboundProtocol::Tuic,
+                InboundProtocol::Masque,
             ]
             .map(InboundProtocol::as_str),
             [
@@ -1182,6 +1551,7 @@ mod tests {
                 "mtproto",
                 "amneziawg",
                 "tuic",
+                "masque",
             ]
         );
     }

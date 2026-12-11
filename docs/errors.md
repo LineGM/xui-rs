@@ -11,8 +11,8 @@ do not need to destructure them.
 stable snake-case labels for logs and metrics. The remaining helpers expose
 context consistently across HTTP and WebSocket operations:
 
-- `status()` returns 401 and 403 for the dedicated authentication variants and
-  the status carried by `HttpStatus`;
+- `status()` returns 401 and 403 for dedicated authentication variants, 404
+  for subscription device rejection, and the status carried by `HttpStatus`;
 - `method()` and `url()` return request context when the error has it;
 - `is_unauthorized()` and `is_forbidden()` identify authentication and CSRF or
   authorization failures;
@@ -39,6 +39,8 @@ fn classify(error: &Error) -> &'static str {
         match error.kind() {
             ErrorKind::Configuration | ErrorKind::Encode => "fix request",
             ErrorKind::Decode | ErrorKind::EventDecode => "contract mismatch",
+            ErrorKind::PrivateTarget => "inspect panel network policy",
+            ErrorKind::SubscriptionDeviceRejected => "review device registration",
             _ if error.status() == Some(StatusCode::NOT_FOUND) => "unsupported route",
             _ => "inspect",
         }

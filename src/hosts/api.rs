@@ -28,6 +28,14 @@ impl<'client> HostsApi<'client> {
         self.get_object("list").await
     }
 
+    /// Lists physical host rows with the numeric IDs used by client overrides.
+    ///
+    /// # Errors
+    /// Returns an error when retrieval or decoding fails.
+    pub async fn raw(self) -> Result<Vec<HostRow>> {
+        self.get_object("raw").await
+    }
+
     /// Gets one logical host group.
     ///
     /// The group ID is encoded as exactly one URL path segment.

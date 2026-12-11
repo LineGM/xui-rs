@@ -4,4 +4,4 @@ mod api;
 mod models;
 
 pub use api::PanelApi;
-pub use models::OpenApiDocument;
+pub use models::{OpenApiDocument, Sponsor, SponsorList, SponsorLogo};

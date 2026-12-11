@@ -1,6 +1,6 @@
 [package]
 name = "xui-rs"
-version = "2.0.1"
+version = "3.0.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Gleb Gudkov <GudkovGO@tutamail.com>"]
@@ -33,21 +33,23 @@ futures-util = "0.3.34"
 httparse = "1.10.1"
 percent-encoding = "2.3.2"
 reqwest = { version = "0.13.5", features = ["cookies", "form", "json", "multipart", "query", "socks"] }
-rustls = { version = "0.23.45", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
-rustls-native-certs = "0.8.4"
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-native-certs = "0.8.5"
 secrecy = "0.10.3"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.151"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
 thiserror = "2.0.21"
-tokio = { version = "1.53.1", features = ["io-util", "net", "sync", "time"] }
-tokio-rustls = "0.26.5"
+tokio = { version = "1.54.1", features = ["io-util", "net", "sync", "time"] }
+tokio-rustls = "0.26.6"
 tokio-socks = "0.5.3"
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect", "rustls-tls-native-roots"] }
 tracing = "0.1.44"
-url = "2.5.8"
+url = "2.5.9"
+zstd = { version = "0.14.5", default-features = false }
 
 [dev-dependencies]
-tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 tracing-subscriber = { version = "0.3.23", features = ["fmt"] }
 wiremock = "0.6.5"
 

@@ -180,7 +180,7 @@ impl fmt::Debug for XrayConfig {
 pub struct PublicAddresses {
     /// Detected IPv4 address.
     pub ipv4: String,
-    /// Detected IPv6 address.
+    /// Detected `IPv6` address.
     pub ipv6: String,
 }
 
@@ -200,6 +200,12 @@ pub struct AppStats {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ServerStatus {
+    /// Interface used for network counters, when available.
+    pub network_interface: Option<NetworkTrafficSelection>,
+    /// Whether resource counters describe the host or its container.
+    pub resource_scope: Option<ResourceScope>,
+    /// Names of metrics whose counters were unavailable.
+    pub unavailable_metrics: Vec<String>,
     /// CPU use percentage.
     pub cpu: f64,
     /// Physical CPU core count.
@@ -248,7 +254,103 @@ pub struct ServerStatus {
     pub app_stats: AppStats,
 }
 
-/// History windows accepted by v3.8.5 history endpoints.
+/// Scope of the machine resources reported by the panel.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum ResourceScope {
+    /// Whole-host resource counters.
+    Host,
+    /// Resources limited to the panel's container.
+    Container,
+    /// Scope introduced by a newer panel.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Configured policy for selecting the interface used for network counters.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum NetworkTrafficMode {
+    /// Legacy counters aggregated across interfaces.
+    #[default]
+    Legacy,
+    /// Select the interface with the default route.
+    Auto,
+    /// Use the interface explicitly named in panel settings.
+    Manual,
+    /// A mode introduced by a newer panel.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Effective interface and availability of its network counters.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct NetworkTrafficSelection {
+    /// Configured selection policy.
+    pub mode: NetworkTrafficMode,
+    /// Selected name or an empty string when unavailable.
+    pub name: String,
+    /// Whether counters could be read from this interface.
+    pub available: bool,
+    /// Diagnostic supplied when counters are unavailable.
+    pub error: String,
+}
+
+/// One interface available for selection.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct NetworkInterfaceOption {
+    /// Operating system interface name.
+    pub name: String,
+    /// Whether the interface is up.
+    pub up: bool,
+}
+
+/// Interface inventory and the default route's effective interface.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkInterfaces {
+    /// Enumerated interfaces.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub interfaces: Vec<NetworkInterfaceOption>,
+    /// Name selected in automatic mode, or an empty string.
+    pub automatic: String,
+    /// Diagnostic when automatic detection failed.
+    pub automatic_error: String,
+}
+
+/// Server overview history, returned together at the selected resolution.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewHistory {
+    /// CPU usage.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub cpu: Vec<MetricPoint>,
+    /// Memory usage.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub mem: Vec<MetricPoint>,
+    /// Swap usage.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub swap: Vec<MetricPoint>,
+    /// Disk usage.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub disk_usage: Vec<MetricPoint>,
+    /// Network upload rate.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub net_up: Vec<MetricPoint>,
+    /// Network download rate.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub net_down: Vec<MetricPoint>,
+    /// Open TCP connections.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub tcp_count: Vec<MetricPoint>,
+    /// Open UDP connections.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub udp_count: Vec<MetricPoint>,
+}
+
+/// History windows accepted by v3.12.0 history endpoints.
 ///
 /// Every response contains at most 60 points. The wire value is the bucket size
 /// in seconds, while variant names describe the resulting history window shown
@@ -258,6 +360,8 @@ pub struct ServerStatus {
 pub enum HistoryBucket {
     /// Approximately two minutes at two-second resolution.
     Minutes2,
+    /// Approximately five minutes at five-second resolution.
+    Minutes5,
     /// Approximately thirty minutes at thirty-second resolution.
     Minutes30,
     /// Approximately one hour at one-minute resolution.
@@ -280,6 +384,7 @@ impl HistoryBucket {
     pub(crate) const fn seconds(self) -> u32 {
         match self {
             Self::Minutes2 => 2,
+            Self::Minutes5 => 5,
             Self::Minutes30 => 30,
             Self::Hour1 => 60,
             Self::Hours3 => 180,
@@ -744,6 +849,10 @@ pub struct RealityScanRequest {
     pub target: String,
     /// Optional Xray version compatibility selector used by the panel.
     pub xray_version: i32,
+    /// Explicit SNI to use during the probe, when provided.
+    pub sni: Option<String>,
+    /// Allows the panel to connect to a private address for this probe.
+    pub allow_private: bool,
 }
 
 impl RealityScanRequest {
@@ -752,6 +861,8 @@ impl RealityScanRequest {
         Self {
             target: target.into(),
             xray_version: 0,
+            sni: None,
+            allow_private: false,
         }
     }
 }
@@ -919,6 +1030,7 @@ mod tests {
     fn history_variants_match_the_source_allowlists() {
         let buckets = [
             HistoryBucket::Minutes2,
+            HistoryBucket::Minutes5,
             HistoryBucket::Minutes30,
             HistoryBucket::Hour1,
             HistoryBucket::Hours3,
@@ -929,7 +1041,7 @@ mod tests {
             HistoryBucket::Days7,
         ]
         .map(HistoryBucket::seconds);
-        assert_eq!(buckets, [2, 30, 60, 180, 360, 720, 1_440, 2_880, 10_080]);
+        assert_eq!(buckets, [2, 5, 30, 60, 180, 360, 720, 1_440, 2_880, 10_080]);
 
         let metrics = [
             SystemMetric::Cpu,

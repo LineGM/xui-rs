@@ -71,13 +71,23 @@ const SDK_ROUTES: &[(&str, &str, &str)] = &[
         "/panel/api/nodes/history/{id}/{metric}/{bucket}",
         "get_panel_api_nodes_history_id_metric_bucket",
     ),
+    (
+        "post",
+        "/panel/api/nodes/restartPanel/{id}",
+        "post_panel_api_nodes_restartPanel_id",
+    ),
+    (
+        "post",
+        "/panel/api/nodes/restartXray/{id}",
+        "post_panel_api_nodes_restartXray_id",
+    ),
 ];
 
 /// Checks that the SDK implements every route in the tagged `OpenAPI` and Go-router inventories.
 #[test]
 fn sdk_covers_every_openapi_and_source_route() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
     let documented = openapi["paths"]
         .as_object()
         .unwrap()
@@ -102,11 +112,11 @@ fn sdk_covers_every_openapi_and_source_route() {
         })
         .collect::<BTreeSet<_>>();
     let implemented_openapi = SDK_ROUTES.iter().copied().collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 16);
+    assert_eq!(documented.len(), 18);
     assert_eq!(documented, implemented_openapi);
 
     let snapshot: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.8.5.nodes-routes.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.nodes-routes.json")).unwrap();
     let source = snapshot["routes"]
         .as_array()
         .unwrap()
@@ -122,6 +132,6 @@ fn sdk_covers_every_openapi_and_source_route() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source.len(), 16);
+    assert_eq!(source.len(), 18);
     assert_eq!(source, implemented);
 }

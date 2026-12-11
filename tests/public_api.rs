@@ -164,6 +164,42 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
 }
 
 #[test]
+fn v312_reexports_name_the_same_domain_types() {
+    assert_root_reexports!(clients =>
+        AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
+        AttachSelection, AttachSelectionResult, BulkExternalLinksResult, ClientChangeLog,
+        ClientChangeSource, ClientNodeUsage, ClientPatch, ClientPortableTraffic,
+        ClientRenewalPreview, ClientRenewalPreviewRequest, ClientTrafficWindow, ClientUsageHistory,
+        KeepAlive, KeepAliveRange, TrafficWindowReason, WireGuardDevice, WireGuardDevicePatch,
+        WireGuardDevices, WireGuardInboundDevices,
+    );
+    assert_root_reexports!(events => ClientTrafficSource);
+    assert_root_reexports!(inbounds =>
+        AmneziaWgKernelBlocker, AmneziaWgKernelBlockerCode, AmneziaWgKernelReadiness,
+        NodeClientTraffic, NodeInboundTraffic, NodeSnapshotAttachment, NodeSnapshotStructure, NodeTrafficSnapshot,
+        MasqueInboundSettings, MtprotoDomainFronting, MtprotoInboundSettings, MtprotoIpPreference, TunInboundSettings,
+    );
+    assert_root_reexports!(mcp =>
+        McpContent, McpImplementation, McpInitialization, McpRpcError, McpServerCapabilities,
+        McpTool, McpToolAnnotations, McpToolPage, McpToolResult, McpToolsCapability, McpToolset,
+    );
+    assert_root_reexports!(nodes => NodeCapability, NodeConfigEncoding);
+    assert_root_reexports!(panel => Sponsor, SponsorList, SponsorLogo);
+    assert_root_reexports!(reality_watch => RealityWatchConfig, RealityWatchEvent, RealityWatchStatus);
+    assert_root_reexports!(server => NetworkInterfaceOption, NetworkInterfaces, NetworkTrafficMode,
+        NetworkTrafficSelection, OverviewHistory, ResourceScope,
+    );
+    assert_root_reexports!(settings => IncySettings, PanelRestart, TgBotCapabilities, WarpMasqueRegistration, WechatSettings);
+    assert_root_reexports!(subscription => HwidRejection, IncyMetadata);
+    assert_root_reexports!(subscription_balancers => SubscriptionBalancerProblem, SubscriptionBalancerProblemCode);
+
+    let _: Option<xui_rs::McpApi<'static>> = None::<xui_rs::mcp::McpApi<'static>>;
+    let _: Option<xui_rs::McpResponse<()>> = None::<xui_rs::mcp::McpResponse<()>>;
+    let _: Option<xui_rs::RealityWatchApi<'static>> =
+        None::<xui_rs::reality_watch::RealityWatchApi<'static>>;
+}
+
+#[test]
 fn representative_endpoint_futures_remain_send_for_multithreaded_runtimes() {
     let client = Client::new("https://panel.example.com/private/").unwrap();
     assert_send_value(client.auth().csrf_token());

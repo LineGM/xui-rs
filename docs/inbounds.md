@@ -1,6 +1,6 @@
 # Inbound API
 
-`Client::inbounds()` covers every inbound route registered by 3x-ui v3.8.5:
+`Client::inbounds()` covers every inbound route registered by 3x-ui v3.12.0:
 
 | SDK method | Upstream operation |
 |---|---|
@@ -12,8 +12,10 @@
 | `import` | Portable form-based import |
 | `fallbacks`, `set_fallbacks` | Atomic fallback configuration |
 | `push_client_traffic` | Master-panel traffic synchronization |
+| `traffic_snapshot` | Revisioned topology and live node traffic counters |
+| `amneziawg_kernel_readiness` | Kernel-mode readiness and blockers |
 
-Upstream OpenAPI and the tagged router both contain all 18 routes. The SDK
+Upstream OpenAPI and the tagged router both contain all 20 routes. The SDK
 contract test compares both inventories, so documentation or controller drift
 cannot silently remove a supported operation.
 
@@ -31,11 +33,11 @@ or resetting limits:
 ```rust
 use xui_rs::Client;
 async fn example(client: &Client, id: i64) -> xui_rs::Result<()> {
-let inbound = client.inbounds().get(id).await?;
-let mut config = inbound.to_config();
-config.enable = false;
-client.inbounds().update(id, &config).await?;
-Ok(())
+    let inbound = client.inbounds().get(id).await?;
+    let mut config = inbound.to_config();
+    config.enable = false;
+    client.inbounds().update(id, &config).await?;
+    Ok(())
 }
 ```
 
@@ -54,7 +56,7 @@ These fragments can contain client credentials and private keys. Their values,
 along with client UUID and subscription IDs, are redacted from `Debug` output.
 
 `InboundProtocol::Amneziawg` and `AmneziaWgServerSettings` cover the panel's
-v3.8.5 AmneziaWG configuration. `InboundConfig::disable_flow` and
+v3.12.0 AmneziaWG configuration. `InboundConfig::disable_flow` and
 `InboundOption::awg_server` preserve the other new wire fields.
 
 ## Import and traffic synchronization
@@ -63,7 +65,20 @@ v3.8.5 AmneziaWG configuration. `InboundConfig::disable_flow` and
 the supplied `client_stats` rows while the server replaces panel-local IDs.
 This differs from an ordinary create and is why it has a separate SDK method.
 
-`push_client_traffic` accepts only the fields the receiving v3.8.5 service
+`push_client_traffic` accepts only the fields the receiving v3.12.0 service
 actually consumes: master GUID, client email, upload bytes, and download
 bytes. Unknown clients are ignored by the panel and each master's latest
 snapshot replaces its previous values.
+
+`InboundProtocol::Masque` represents the new MASQUE inbound. Its clients
+use the usual panel password field. For AmneziaWG, check
+`amneziawg_kernel_readiness` before setting `AmneziaWgServerSettings::kernel_mode`.
+`exclude_from_sub` leaves an inbound operational while excluding it from
+subscription output. `preserve_client_traffic` controls scheduled inbound
+resets and distinguishes omission from an explicit value.
+
+Use `MasqueInboundSettings`, `TunInboundSettings`, and
+`MtprotoInboundSettings` to construct the corresponding protocol fragments.
+Serialize the selected struct to `InboundConfig::settings` with
+`serde_json::to_value`. The open-ended inbound fields also retain
+Xray options beyond the panel's editor schema.

@@ -7,9 +7,9 @@ use wiremock::{
     matchers::{self, method, path},
 };
 use xui_rs::{
-    Client, ClientConfig, InboundProtocol, PanelSettings, PanelSettingsUpdate,
-    SubscriptionBalancerInput, SubscriptionBalancerStrategy, SubscriptionClient,
-    SubscriptionSettings,
+    Client, ClientConfig, InboundProtocol, KeepAlive, KeepAliveRange, PanelSettings,
+    PanelSettingsUpdate, SubscriptionBalancerInput, SubscriptionBalancerStrategy,
+    SubscriptionClient, SubscriptionSettings,
 };
 
 /// Builds a token-authenticated mock client under the panel base path.
@@ -100,7 +100,7 @@ async fn happ_link_requires_an_object_and_preserves_http_auth_failures() {
 #[tokio::test]
 async fn settings_round_trip_preserves_every_tagged_field_and_redacts_new_secrets() {
     let spec: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.8.5.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
     let props = spec["components"]["schemas"]["AllSetting"]["properties"]
         .as_object()
         .unwrap();
@@ -108,6 +108,7 @@ async fn settings_round_trip_preserves_every_tagged_field_and_redacts_new_secret
         .iter()
         .map(|(name, prop)| {
             let value = match prop["type"].as_str().unwrap() {
+                "string" if name == "networkTrafficMode" => json!("legacy"),
                 "boolean" => json!(true),
                 "integer" => json!(7),
                 "string" => json!(format!("private-{name}")),
@@ -148,7 +149,7 @@ async fn bulk_adjust_and_keepalive_distinguish_omitted_from_explicit_zero() {
             .is_none()
     );
     let mut config = config;
-    config.keep_alive = Some(0);
+    config.keep_alive = Some(KeepAlive::Seconds(0));
     assert_eq!(serde_json::to_value(&config).unwrap()["keepAlive"], 0);
     for success in [true, false] {
         let server = MockServer::start().await;
@@ -184,17 +185,22 @@ async fn bulk_adjust_and_keepalive_distinguish_omitted_from_explicit_zero() {
 #[tokio::test]
 async fn client_updates_send_omission_zero_and_stored_keepalive_distinctly() {
     let server = MockServer::start().await;
-    for keep_alive in [None, Some(0), Some(25)] {
+    for (keep_alive, expected) in [
+        (None, None),
+        (Some(KeepAlive::Seconds(0)), Some(json!(0))),
+        (Some(KeepAlive::Seconds(25)), Some(json!(25))),
+        (
+            Some(KeepAlive::Range(KeepAliveRange::new(15, 25).unwrap())),
+            Some(json!("15-25")),
+        ),
+    ] {
         let mut config = ClientConfig::new("alice");
         config.keep_alive = keep_alive;
         Mock::given(method("POST"))
             .and(path("/secret/panel/api/clients/update/alice"))
             .and(move |request: &wiremock::Request| {
                 let body: Value = serde_json::from_slice(&request.body).unwrap();
-                match keep_alive {
-                    None => body.get("keepAlive").is_none(),
-                    Some(value) => body["keepAlive"] == value,
-                }
+                body.get("keepAlive") == expected.as_ref()
             })
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({"success":true})))
             .expect(1)
@@ -211,7 +217,10 @@ async fn client_updates_send_omission_zero_and_stored_keepalive_distinctly() {
             "email":"alice", "keepAlive":seconds
         }))
         .unwrap();
-        assert_eq!(record.to_config().keep_alive, Some(seconds));
+        assert_eq!(
+            record.to_config().keep_alive,
+            Some(KeepAlive::Seconds(seconds))
+        );
     }
 }
 

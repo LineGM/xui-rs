@@ -1,0 +1,310 @@
+{
+  "sources": [
+    "internal/web/controller/api.go",
+    "internal/web/controller/index.go",
+    "internal/web/middleware/security.go",
+    "internal/web/session/session.go",
+    "internal/web/middleware/config_envelope.go",
+    "internal/util/wirecodec/wirecodec.go"
+  ],
+  "scopes": {
+    "admin": {
+      "allPanelApi": true
+    },
+    "monitor": {
+      "allowed": [
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/status"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/cpuHistory/{bucket}"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/history/{metric}/{bucket}"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/overviewHistory/{bucket}"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/xrayMetricsState"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/xrayMetricsHistory/{metric}/{bucket}"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/xrayObservatory"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/xrayObservatoryHistory/{tag}/{bucket}"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/getXrayVersion"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/server/getPanelUpdateInfo"
+        },
+        {
+          "methods": [
+            "get",
+            "head"
+          ],
+          "path": "/panel/api/nodes/history/{id}/{metric}/{bucket}"
+        }
+      ]
+    },
+    "node-sync": {
+      "allowed": [
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/server/status"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/inbounds/list"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/inbounds/trafficSnapshot"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/add"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/del/{id}"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/update/{id}"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/{id}/subSortIndex"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/add"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/del/{email}"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/del"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/{email}/detach"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/update/{email}"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/update"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/server/restartXrayService"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/server/getWebCertFiles"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/server/descendants"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/resetTraffic/{email}"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/bulkResetTraffic"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/resetAllTraffics"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/{id}/resetTraffic"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/onlinesByGuid"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/onlines"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/lastOnline"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/activeInbounds"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inbounds/pushClientTraffics"
+        },
+        {
+          "methods": [
+            "get",
+            "post"
+          ],
+          "path": "/panel/api/server/clientIps"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/clientIpsByGuid"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/hosts/list"
+        }
+      ]
+    },
+    "node-admin": {
+      "inherits": "node-sync",
+      "allowed": [
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/server/updatePanel"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/setting/restartPanel"
+        }
+      ]
+    }
+  },
+  "session": {
+    "cookie": "3x-ui",
+    "csrfHeader": "X-CSRF-Token",
+    "loginRotatesSession": true,
+    "logoutExpiresCookie": true
+  },
+  "mutualTls": {
+    "defaultScope": "node-sync",
+    "elevatedScopeWithMatchingBearer": "node-admin"
+  },
+  "nodeEnvelope": {
+    "maxBodyBytes": 8388608,
+    "contentEncoding": "zstd",
+    "hashHeader": "X-Config-Sha256",
+    "capabilitiesHeader": "X-3x-Node-Caps",
+    "masterPushHeader": "X-3x-Master-Push",
+    "capabilities": [
+      "zstd",
+      "awg-kernel",
+      "preserve-client-traffic",
+      "wg-devices",
+      "traffic-snapshot-v1"
+    ]
+  }
+}

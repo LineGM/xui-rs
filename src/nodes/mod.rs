@@ -2,6 +2,7 @@
 
 mod api;
 mod models;
+pub(crate) mod wire;
 
 #[cfg(test)]
 mod contract_tests;
@@ -12,3 +13,5 @@ pub use models::{
     NodeStatus, NodeTlsVerifyMode, NodeUpdateChannel, NodeUpdateResult, NodeView,
     RemoteInboundOption, RemoteInboundProtocol,
 };
+
+pub use wire::{NodeCapability, NodeConfigEncoding};

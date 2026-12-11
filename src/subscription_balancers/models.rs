@@ -35,6 +35,9 @@ impl SubscriptionBalancerStrategy {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct SubscriptionBalancer {
+    /// Membership and renderability advisories returned by the list endpoint.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub problems: Vec<SubscriptionBalancerProblem>,
     /// Database identifier.
     pub id: i64,
     /// User-visible name.
@@ -54,6 +57,41 @@ pub struct SubscriptionBalancer {
     pub created_at: i64,
     /// Update timestamp in Unix milliseconds.
     pub updated_at: i64,
+}
+
+/// A diagnostic about one subscription balancer or its members.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionBalancerProblem {
+    /// Why the balancer may omit a member or fail to render.
+    pub code: SubscriptionBalancerProblemCode,
+    /// Affected inbound IDs, when the advisory applies to individual members.
+    #[serde(default, deserialize_with = "crate::response::null_default")]
+    pub inbound_ids: Vec<i64>,
+    /// Optional context such as the unsupported protocol.
+    pub detail: Option<String>,
+}
+
+/// Diagnostics about subscription balancer configuration.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum SubscriptionBalancerProblemCode {
+    /// A referenced inbound is missing.
+    UnknownInbound,
+    /// A referenced inbound is disabled.
+    DisabledInbound,
+    /// An inbound's protocol does not emit a JSON outbound.
+    JsonIncapableProtocol,
+    /// No selected inbound can contribute a JSON outbound.
+    NoMembers,
+    /// An enabled, renderable inbound has no clients.
+    InboundWithoutClients,
+    /// The inbound's enabled hosts all exclude JSON subscriptions.
+    HostsExcludedFromJson,
+    /// A diagnostic introduced by a newer panel.
+    #[serde(other)]
+    Unknown,
 }
 
 /// Writable subscription-balancer fields.

@@ -28,6 +28,62 @@ const PREAUTH_COOKIE: &str = "3x-ui=preauth-cookie";
 const SESSION_COOKIE: &str = "3x-ui=authenticated-cookie";
 
 #[tokio::test]
+async fn websocket_trusts_the_private_panel_ca_only_when_configured() {
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+
+    // Test-only loopback certificate and key. The CA's signing key is discarded.
+    let identity = include_bytes!("fixtures/websocket-test-identity.pem");
+    let ca = include_bytes!("fixtures/websocket-test-ca.pem");
+    let server = rustls::ServerConfig::builder()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from_pem_slice(identity).unwrap()],
+            PrivateKeyDer::from_pem_slice(identity).unwrap(),
+        )
+        .unwrap();
+    let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(server));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("https://{}/secret/", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        assert!(acceptor.accept(tcp).await.is_err());
+
+        let (tcp, _) = listener.accept().await.unwrap();
+        let tls = acceptor.accept(tcp).await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tls).await.unwrap();
+        ws.send(Message::Text(
+            r#"{"type":"invalidate","payload":{"type":"clients"},"time":11}"#.into(),
+        ))
+        .await
+        .unwrap();
+    });
+
+    let untrusted = Client::builder(&url)
+        .unwrap()
+        .node_tls_identity(identity, None)
+        .unwrap()
+        .build()
+        .unwrap();
+    assert!(matches!(
+        untrusted.events().connect().await,
+        Err(Error::WebSocket { .. })
+    ));
+
+    let trusted = Client::builder(&url)
+        .unwrap()
+        .node_tls_identity(identity, Some(ca))
+        .unwrap()
+        .build()
+        .unwrap();
+    let mut events = trusted.events().connect().await.unwrap();
+    assert!(matches!(
+        events.next_event().await.unwrap().unwrap().kind,
+        PanelEventKind::Invalidate(_)
+    ));
+    server.await.unwrap();
+}
+
+#[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn session_cookie_authenticates_every_typed_event_and_reconnect() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

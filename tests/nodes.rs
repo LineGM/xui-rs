@@ -90,7 +90,7 @@ fn probe_json(status: &str) -> Value {
 /// Exercises node management and remote operations with exact route, authentication, and payload checks.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
-async fn every_v385_node_route_is_wired_with_exact_payloads() {
+async fn node_operations_preserve_exact_payloads() {
     let server = MockServer::start().await;
     let routes = [
         (
@@ -371,7 +371,7 @@ fn node_credentials_are_explicit_mutually_exclusive_and_redacted() {
 
 /// Checks that the public node view covers the upstream response fields without exposing API tokens.
 #[test]
-fn node_view_matches_every_v385_source_field_and_never_api_token() {
+fn node_view_matches_every_v312_source_field_and_never_api_token() {
     let object = serde_json::to_value(NodeView::default())
         .unwrap()
         .as_object()
@@ -394,6 +394,7 @@ fn node_view_matches_every_v385_source_field_and_never_api_token() {
         "enable",
         "guid",
         "hasApiToken",
+        "heartbeatAgeMillis",
         "id",
         "inboundCount",
         "inboundSyncMode",
@@ -406,6 +407,7 @@ fn node_view_matches_every_v385_source_field_and_never_api_token() {
         "netDown",
         "netUp",
         "onlineCount",
+        "onlineTotalCount",
         "outboundTag",
         "panelVersion",
         "parentGuid",
@@ -417,6 +419,7 @@ fn node_view_matches_every_v385_source_field_and_never_api_token() {
         "tlsVerifyMode",
         "transitive",
         "updatedAt",
+        "unavailableMetrics",
         "uptimeSecs",
         "xrayError",
         "xrayState",
@@ -428,7 +431,7 @@ fn node_view_matches_every_v385_source_field_and_never_api_token() {
 
     assert_eq!(object, expected);
     assert!(!object.contains("apiToken"));
-    assert_eq!(object.len(), 41);
+    assert_eq!(object.len(), 44);
 
     let view = NodeView {
         base_path: "/private-panel-path/".into(),

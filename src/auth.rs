@@ -97,7 +97,7 @@ impl<'client> AuthApi<'client> {
     /// Returns an error when the panel cannot be reached or returns an invalid
     /// CSRF response.
     pub async fn csrf_token(self) -> Result<CsrfToken> {
-        self.client.ensure_csrf_token().await.map(CsrfToken)
+        self.client.session_csrf_token().await.map(CsrfToken)
     }
 
     /// Reports whether two-factor authentication is enabled on the panel.
@@ -127,7 +127,8 @@ impl<'client> AuthApi<'client> {
     ///
     /// The SDK obtains a CSRF token before login and lets the HTTP cookie jar
     /// manage the signed `3x-ui` cookie. Credentials are never retained, and
-    /// expired sessions are not silently re-authenticated.
+    /// expired sessions are not silently re-authenticated. Successful login
+    /// replaces the pre-login session and its CSRF token.
     ///
     /// # Errors
     ///
@@ -169,7 +170,6 @@ impl<'client> AuthApi<'client> {
                 AuthenticationScope::Session,
             )
             .await?;
-        self.client.clear_csrf_token().await;
         Ok(())
     }
 }

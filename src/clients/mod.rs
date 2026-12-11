@@ -2,6 +2,7 @@
 
 mod api;
 mod models;
+mod operations;
 
 #[cfg(test)]
 mod contract_tests;
@@ -16,4 +17,12 @@ pub use models::{
     ClientReverse, ClientSlim, ClientSort, ClientStatusFilter, ClientSummary,
     ClientWithAttachments, ClientsByGuid, DeletedCount, GroupName, GroupSummary, HappLink,
     LastOnlineByEmail, SortOrder,
+};
+pub use models::{BulkExternalLinksResult, ClientPatch, ClientPortableTraffic};
+pub use operations::{
+    AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
+    AttachSelection, AttachSelectionResult, ClientChangeLog, ClientChangeSource, ClientNodeUsage,
+    ClientRenewalPreview, ClientRenewalPreviewRequest, ClientTrafficWindow, ClientUsageHistory,
+    KeepAlive, KeepAliveRange, TrafficWindowReason, WireGuardDevice, WireGuardDevicePatch,
+    WireGuardDevices, WireGuardInboundDevices,
 };

@@ -1,7 +1,10 @@
 {
   "sources": [
     "internal/web/controller/api.go:initRouter",
-    "internal/sub/controller.go:initRouter"
+    "internal/sub/controller.go:initRouter",
+    "internal/web/controller/index.go:initRouter",
+    "internal/web/controller/reality_watch.go:NewRealityWatchController",
+    "internal/web/mcp/mcp.go:Path"
   ],
   "routes": [
     {
@@ -62,6 +65,55 @@
     {
       "method": "head",
       "path": "/clash-legacy/{subid}",
+      "openapi": false
+    },
+    {
+      "method": "get",
+      "path": "/csrf-token"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/realityWatch/list"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/realityWatch/status/{id}"
+    },
+    {
+      "method": "get",
+      "path": "/sponsors"
+    },
+    {
+      "method": "post",
+      "path": "/getTwoFactorEnable"
+    },
+    {
+      "method": "post",
+      "path": "/login"
+    },
+    {
+      "method": "post",
+      "path": "/logout"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/mcp"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/realityWatch/save/{id}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/realityWatch/switch/{id}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/realityWatch/test"
+    },
+    {
+      "method": "get",
+      "path": "/sponsors/logo/{name}",
       "openapi": false
     }
   ]

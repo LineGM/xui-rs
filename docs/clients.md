@@ -1,7 +1,7 @@
 # Client API
 
-`Client::clients()` covers all 47 routes registered and documented by the
-v3.8.5 client and group controllers.
+`Client::clients()` covers all 62 routes registered and documented by the
+v3.12.0 client and group controllers.
 
 | Area | SDK methods |
 |---|---|
@@ -21,7 +21,7 @@ creates an enabled client with unlimited quota and lets the server generate the
 protocol credential appropriate for each target inbound. The writable fields
 cover VMess/VLESS, Trojan, Shadowsocks, Hysteria, WireGuard, MTProto,
 per-inbound allowed IPs and forwarded ports, HWID limits, and the expanded
-v3.8.5 traffic-reset policy.
+v3.12.0 traffic-reset policy.
 
 `ClientRecord` is the canonical database-backed response. The different types
 are deliberate: for example, writable WireGuard `allowedIPs` is an array while
@@ -33,15 +33,18 @@ the client and convert its record before editing:
 ```rust
 use xui_rs::Client;
 async fn example(client: &Client) -> xui_rs::Result<()> {
-let details = client.clients().get("alice@example.com").await?;
-let mut config = details.client.to_config();
-config.total_gb += 50 * 1024 * 1024 * 1024;
-client.clients().update("alice@example.com", &config).await?;
-Ok(())
+    let details = client.clients().get("alice@example.com").await?;
+    let mut config = details.client.to_config();
+    config.total_gb += 50 * 1024 * 1024 * 1024;
+    client
+        .clients()
+        .update("alice@example.com", &config)
+        .await?;
+    Ok(())
 }
 ```
 
-`update_on_inbounds` sends the v3.8.5 `inboundIds` query filter when only
+`update_on_inbounds` sends the v3.12.0 `inboundIds` query filter when only
 selected attachments should have their settings JSON rewritten. Canonical
 record fields such as group and enabled state remain global; an empty filter
 has the server's ordinary unfiltered-update meaning.
@@ -71,16 +74,20 @@ results normalize Go's possible `null` slices into empty Rust vectors. Group
 traffic reset moves the group's accounting baseline without changing the
 underlying client counters.
 
+Before replacing a client's external links, convert the rows from `get()`
+with `ClientExternalLink::to_input()`. This keeps each saved enabled flag,
+expiry time, and name prefix when calling `set_external_links()`.
+
 ### Bulk adjustment retries and partial results
 
-In 3x-ui v3.8.5, `bulk_adjust` trims surrounding whitespace from emails,
+In 3x-ui v3.12.0, `bulk_adjust` trims surrounding whitespace from emails,
 discards empty entries, and removes exact duplicates within one request.
 Deduplication is case-sensitive; it does not combine differently cased emails.
 The SDK sends the supplied list unchanged. This request-local deduplication
 does not make separate calls idempotent: repeating `add_days` or `add_bytes`
 can apply the increment again. The endpoint provides no idempotency key.
-These rules come from the tagged [bulk-adjust service](https://github.com/MHSanaei/3x-ui/blob/v3.8.5/internal/web/service/client_bulk.go)
-and [email helpers](https://github.com/MHSanaei/3x-ui/blob/v3.8.5/internal/web/service/inbound_util.go).
+These rules come from the tagged [bulk-adjust service](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/service/client_bulk.go)
+and [email helpers](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/service/inbound_util.go).
 
 An adjustment is not an atomic transaction across every client and attachment.
 Inspect both `adjusted` and `skipped`, even after a successful response. A
@@ -88,7 +95,7 @@ Inspect both `adjusted` and `skipped`, even after a successful response. A
 for example, a finite expiry can be extended while an unlimited quota stays
 unchanged. The same client can therefore contribute to `adjusted` and appear
 in `skipped`. An error also does not establish that all earlier work rolled
-back; the [service performs several separate writes](https://github.com/MHSanaei/3x-ui/blob/v3.8.5/internal/web/service/client_bulk.go).
+back; the [service performs several separate writes](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/service/client_bulk.go).
 
 After a timeout, connection loss, unreadable response, or partial result:
 
@@ -109,7 +116,7 @@ see the [authentication guide](authentication.md) for its scope and assumptions.
 ## HWID devices
 
 `hwid_devices`, `clear_hwid_devices`, and `delete_hwid_device` expose the
-v3.8.5 device-limit controller. Returned hardware identifiers are redacted
+v3.12.0 device-limit controller. Returned hardware identifiers are redacted
 from `Debug`; the explicit field remains available for administration.
 
 ## Paths and secrets
@@ -123,10 +130,43 @@ MTProto secrets, subscription IDs, advertisement tags, and external-link URLs
 are redacted from `Debug`. They remain explicitly accessible and serializable
 when an application intentionally needs to update or export them.
 
-## 3.8.5 additions
+## Happ and bulk adjustment
 
 `happ_link(id)` generates a local encrypted Happ subscription link.
 `BulkAdjustRequest` accepts `limit_hwid` (`None` preserves; `Some(0)` disables)
 and `ad_tag` (empty preserves; `none` clears). Registered devices include a
-short `fingerprint`. `ClientConfig::keep_alive` uses `Option<i32>` to distinguish
-preservation from explicitly disabling keepalive with `Some(0)`.
+short `fingerprint`. `ClientConfig::keep_alive` uses `Option<KeepAlive>`.
+On update, `None` preserves the stored value and `Some(KeepAlive::Seconds(0))`
+disables keepalive. `KeepAlive::Range` sets a randomized interval for AmneziaWG.
+An out-of-range stored number is exposed as `KeepAlive::LegacySeconds` and
+preserved when serializing records or `export()` results. `ClientRecord::to_config()`
+omits it from replacement payloads. Before importing a saved export or
+explicitly writing a keepalive, omit the legacy interval or choose a supported one.
+
+For `wg_device_limit`, omission and zero both preserve the stored limit on
+WireGuard and AmneziaWG updates. Send a supported positive limit to change it.
+
+## Selection jobs, history and device management
+
+`attach_candidates` exposes the picker's paging and freeze controls. Pass its
+token and original filters to `AttachSelection::AllMatching` to schedule a
+bulk attachment, or use `AttachSelection::Explicit` with database IDs.
+For a frozen response, `eligible` is the selection count. `items`, `total`,
+and `groups` describe ordinary pages. Poll `bulk_attach_status` until the job
+finishes and check `AttachJobStatus::error`, including for stale frozen
+selections. The panel retains completed jobs for a limited time and accepts
+one selection job at a time.
+
+`get_by_subscription_id` returns every match. `usage_history` returns lifetime,
+current, and per-node counters plus recent settings changes. A renewal
+preview takes the panel's calendar day values, with weekdays numbered Monday
+through Sunday as 1–7.
+
+Use `wireguard_devices` and its mutation methods to edit the peers sharing a
+client's quota and lifecycle. Each response groups devices by inbound, since a
+device can have different assigned addresses on different inbounds.
+`set_hwid_blocked` changes the state of a subscription device registration.
+
+Use `bulk_append_external_links` for the external-link variant of bulk
+adjustment. The controller rejects requests combining link appends with
+expiry, quota, flow, or HWID adjustments.

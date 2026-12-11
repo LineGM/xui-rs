@@ -182,6 +182,8 @@ pub enum RemoteInboundProtocol {
     Amneziawg,
     /// TUIC v5 sidecar.
     Tuic,
+    /// MASQUE over HTTP/2 or HTTP/3.
+    Masque,
     /// Value introduced by a newer panel release.
     Other(String),
 }
@@ -189,6 +191,7 @@ pub enum RemoteInboundProtocol {
 impl_string_enum!(RemoteInboundProtocol {
     "amneziawg" => Amneziawg,
     "tuic" => Tuic,
+    "masque" => Masque,
     "" => Unknown,
     "vmess" => Vmess,
     "vless" => Vless,
@@ -205,11 +208,18 @@ impl_string_enum!(RemoteInboundProtocol {
 
 /// One browser-safe view of a direct or transitive node.
 ///
-/// The tagged v3.8.5 read contract exposes `hasApiToken`; the token itself
+/// The tagged v3.12.0 read contract exposes `hasApiToken`; the token itself
 /// is write-only and is never included in node views.
 #[derive(Clone, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct NodeView {
+    /// Age of the latest heartbeat when the panel computed this snapshot.
+    pub heartbeat_age_millis: Option<i64>,
+    /// Total online clients reported by this node, including its descendants.
+    pub online_total_count: i64,
+    /// Names of metrics unavailable on the remote host.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub unavailable_metrics: Vec<String>,
     /// Panel-local database identifier. Transitive projections use zero.
     pub id: i64,
     /// Unique configured name.
@@ -357,6 +367,9 @@ impl fmt::Debug for NodeView {
             .field("inbound_count", &self.inbound_count)
             .field("client_count", &self.client_count)
             .field("online_count", &self.online_count)
+            .field("online_total_count", &self.online_total_count)
+            .field("heartbeat_age_millis", &self.heartbeat_age_millis)
+            .field("unavailable_metrics", &self.unavailable_metrics)
             .field("active_count", &self.active_count)
             .field("disabled_count", &self.disabled_count)
             .field("depleted_count", &self.depleted_count)
@@ -505,6 +518,9 @@ impl fmt::Debug for NodeRequest {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct NodeProbeResult {
+    /// Names of metrics unavailable on the remote host.
+    #[serde(deserialize_with = "crate::response::null_default")]
+    pub unavailable_metrics: Vec<String>,
     /// Reachability result.
     pub status: NodeStatus,
     /// Round-trip latency in milliseconds.
