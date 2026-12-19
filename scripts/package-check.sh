@@ -40,7 +40,7 @@ export CARGO_INCREMENTAL=0
 export CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_PROFILE_TEST_DEBUG=0
 
-package_id="$(cargo pkgid)"
+package_id="$(cargo pkgid --locked)"
 version="${package_id##*#}"
 version="${version##*@}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
@@ -85,7 +85,16 @@ for required in \
     spec/3x-ui-v3.12.0.authentication-contract.json \
     api/public-api.txt \
     docs/api-stability.md \
-    docs/upgrading-3.12.0.md \
+    docs/clients.md \
+    docs/authentication.md \
+    docs/errors.md \
+    docs/inbounds.md \
+    docs/releasing.md \
+    api/minimal-api.txt \
+    spec/SHA256SUMS \
+    scripts/check-release.py \
+    scripts/test-release.py \
+    scripts/dependency-graph.py \
     scripts/live-test.sh \
     scripts/package-check.sh; do
     if [[ ! -f "${package_root}/${required}" ]]; then
@@ -94,7 +103,10 @@ for required in \
     fi
 done
 
+python3 "$package_root/scripts/check-release.py"
 manifest="${package_root}/Cargo.toml"
+cargo check --locked --manifest-path "$manifest" --lib --target-dir "$target_directory"
+cargo check --locked --manifest-path "$manifest" --lib --no-default-features --target-dir "$target_directory"
 cargo test \
     --locked \
     --manifest-path "$manifest" \

@@ -12,7 +12,6 @@ case "$command_name" in
 esac
 
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-snapshot_path="$project_root/api/public-api.txt"
 temporary_path=$(mktemp "${TMPDIR:-/tmp}/xui-rs-public-api.XXXXXX")
 trap 'rm -f "$temporary_path"' EXIT HUP INT TERM
 
@@ -24,24 +23,36 @@ if [ "$actual_version" != "$expected_version" ]; then
     exit 2
 fi
 
-(
-    cd "$project_root"
+cd "$project_root"
+target_dir=${CARGO_TARGET_DIR:-target}
+status=0
+for configuration in full minimal; do
+    case "$configuration" in
+        full) flag=--all-features; snapshot_path=api/public-api.txt ;;
+        minimal) flag=--no-default-features; snapshot_path=api/minimal-api.txt ;;
+    esac
+    echo "Generating $configuration public API ($flag)"
+    # Generate the rustdoc input explicitly so Cargo enforces the lockfile.
+    cargo +nightly-2026-08-31 rustdoc --locked --lib "$flag" --target-dir "$target_dir" \
+        -- -Z unstable-options --output-format json
     cargo +nightly-2026-08-31 public-api \
         --simplified --simplified --simplified \
-        --all-features \
-        --color never
-) > "$temporary_path"
-
-case "$command_name" in
-    check)
-        if [ ! -f "$snapshot_path" ]; then
-            echo "public API snapshot is missing; run scripts/public-api.sh update" >&2
-            exit 2
-        fi
-        diff -u "$snapshot_path" "$temporary_path"
-        ;;
-    update)
-        mkdir -p "$(dirname -- "$snapshot_path")"
-        cp "$temporary_path" "$snapshot_path"
-        ;;
-esac
+        --rustdoc-json "$target_dir/doc/xui_rs.json" \
+        --color never > "$temporary_path"
+    test -s "$temporary_path"
+    case "$command_name" in
+        check)
+            if [ ! -f "$snapshot_path" ]; then
+                echo "missing $snapshot_path; review the generated candidate" >&2
+                status=1
+            elif ! diff -u "$snapshot_path" "$temporary_path"; then
+                status=1
+            fi
+            ;;
+        update)
+            mkdir -p api
+            cp "$temporary_path" "$snapshot_path"
+            ;;
+    esac
+done
+exit "$status"
