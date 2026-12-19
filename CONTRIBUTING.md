@@ -12,12 +12,17 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 
    ```console
    cargo fmt --all -- --check
-   cargo clippy --all-targets --all-features -- -D warnings
-   cargo test --all-targets --all-features
-   cargo test --doc --all-features
-   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+   cargo clippy --locked --all-targets --all-features -- -D warnings
+   cargo test --locked --all-targets --all-features
+   cargo test --locked --all-targets --no-default-features
+   cargo test --locked --doc --all-features
+   RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
    actionlint
    cargo deny check
+   python3 scripts/check-release.py
+   python3 scripts/test-release.py
+   python3 scripts/dependency-graph.py
+   python3 scripts/check-consumer.py
    scripts/package-check.sh --allow-dirty
    ```
 
@@ -25,7 +30,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
    endpoint behavior still requires focused success and failure assertions;
    aggregate coverage is a regression floor, not a substitute for contracts.
 
-5. Check the stable major-version public contract when changing any public item:
+5. Check both [public contracts](api/README.md) when changing a public item.
 
    ```console
    cargo +1.98.0 install cargo-public-api --version 0.52.0 --locked
@@ -34,7 +39,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
    ```
 
    Only run `scripts/public-api.sh update` after reviewing the complete diff
-   and deciding that the change belongs in the next compatible release.
+   and deciding that the change belongs in the targeted panel release.
 
 6. Changes to authentication, transport, endpoint paths, or wire models should
    also pass the disposable real-panel harness:
@@ -48,6 +53,8 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 
 ## API implementation rules
 
+- Keep the Cargo version aligned with the independent [panel pin](spec/README.md).
+  Review the [feature matrix](docs/cargo-features.md) for all transport changes.
 - Treat the pinned 3x-ui OpenAPI document and v3.12.0 source as the contract.
 - Use explicit domain re-exports; a glob can accidentally make a helper part of
   the permanent public API.
@@ -64,8 +71,21 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 - Preserve custom panel base paths and percent-encode user-controlled path
   segments.
 - Mutating endpoints require both success and error contract tests.
-- Do not add automatic retries to non-idempotent operations. The one CSRF retry
-  is safe because 3x-ui rejects the original request before handler execution.
+- Preserve the [dispatcher retry policy](docs/errors.md#retry-deliberately).
+  Only a CSRF-bearing session request receiving HTTP 403 triggers a token
+  refresh and at most one replay. The dispatcher cannot identify the cause.
+  The stock CSRF middleware runs before handlers. A proxy may return 403
+  after a write. Never assume exactly-once delivery.
+
+## Coverage reporting
+
+The line threshold is enforced by cargo-llvm-cov. If Coveralls saves the
+report but warns that the owner's GitHub connection needs renewal, the
+owner should sign in to [Coveralls](https://coveralls.io/) with GitHub
+again and authorize the connection. For an organization, check the
+Coveralls GitHub App installation. Verify the next Coverage upload response,
+commit status and any configured PR comment. Do not add a personal token
+to the workflow.
 
 ## Reporting bugs
 

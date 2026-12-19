@@ -25,15 +25,14 @@ all-inbound synchronization, and an enabled node.
 
 ```rust
 use xui_rs::{Client, NodeRequest, NodeTlsVerifyMode};
-async fn example(client: &Client) -> xui_rs::Result<()> {
+async fn example(client: &Client, node_token: String) -> xui_rs::Result<()> {
     let mut request = NodeRequest::new("edge-de", "node.example.com", 2053)
-        .with_api_token(std::env::var("NODE_API_TOKEN").unwrap());
+        .with_api_token(node_token);
     request.remark = "Frankfurt edge".into();
     request.tls_verify_mode = NodeTlsVerifyMode::Pin;
     request.pinned_cert_sha256 = client.nodes().certificate_fingerprint(&request).await?;
 
-    let node = client.nodes().create(&request).await?;
-    println!("registered node {} as {}", node.name, node.guid);
+    // After independent verification, explicitly register with client.nodes().create(&request).
     Ok(())
 }
 ```
@@ -129,8 +128,11 @@ intentional use.
 
 `nodes().capabilities()` reads `X-3x-Node-Caps` from the connected panel.
 A managing client can set `ClientBuilder::node_push` to match the upstream
-master-push header and checksum. Use `NodeConfigEncoding::Zstd` after the node
-advertises Zstandard support, or `Identity` for an uncompressed JSON envelope.
+master-push header and checksum. Use `NodeConfigEncoding::Identity` for an
+uncompressed JSON envelope. The [`node-zstd` feature](cargo-features.md)
+adds `NodeConfigEncoding::Zstd` for peers advertising Zstandard support.
+Capabilities are readable in either build. Concurrent node operations can
+succeed on only a subset of targets. Reconcile each node before retrying.
 
 Fetch `inbounds().traffic_snapshot(None)` for the current topology and counters.
 Keep the validated topology and attachments together with the returned revision.

@@ -118,6 +118,9 @@ pub fn xui_rs::KeepAlive::deserialize<D: serde_core::de::Deserializer<'de>>(D) -
 #[non_exhaustive] pub enum xui_rs::clients::SortOrder
 pub xui_rs::clients::SortOrder::Ascending
 pub xui_rs::clients::SortOrder::Descending
+#[non_exhaustive] pub enum xui_rs::clients::TrafficPolicy
+pub xui_rs::clients::TrafficPolicy::Delete
+pub xui_rs::clients::TrafficPolicy::Keep
 #[non_exhaustive] pub enum xui_rs::clients::TrafficWindowReason
 pub xui_rs::clients::TrafficWindowReason::Earlier
 pub xui_rs::clients::TrafficWindowReason::Renew
@@ -243,6 +246,10 @@ pub xui_rs::clients::ClientConfig::wg_device_limit: core::option::Option<u32>
 pub xui_rs::clients::ClientConfig::wireguard_devices: core::option::Option<alloc::vec::Vec<xui_rs::WireGuardDevice>>
 impl xui_rs::ClientConfig
 pub fn xui_rs::ClientConfig::new(impl core::convert::Into<alloc::string::String>) -> Self
+impl xui_rs::ClientConfig
+pub fn xui_rs::ClientConfig::try_with_expiry_days(self, i64) -> xui_rs::error::Result<Self>
+pub fn xui_rs::ClientConfig::try_with_quota_gib(self, i64) -> xui_rs::error::Result<Self>
+pub const fn xui_rs::ClientConfig::with_telegram_id(self, i64) -> Self
 impl core::fmt::Debug for xui_rs::ClientConfig
 pub fn xui_rs::ClientConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::clients::ClientCreateRequest
@@ -373,6 +380,10 @@ pub xui_rs::clients::ClientPatch::traffic_reset_day: core::option::Option<i32>
 pub xui_rs::clients::ClientPatch::updated_at: core::option::Option<i64>
 pub xui_rs::clients::ClientPatch::wg_device_limit: core::option::Option<u32>
 pub xui_rs::clients::ClientPatch::wireguard_devices: core::option::Option<alloc::vec::Vec<xui_rs::WireGuardDevice>>
+impl xui_rs::ClientPatch
+pub fn xui_rs::ClientPatch::try_with_expiry_days(self, i64) -> xui_rs::error::Result<Self>
+pub fn xui_rs::ClientPatch::try_with_quota_gib(self, i64) -> xui_rs::error::Result<Self>
+pub const fn xui_rs::ClientPatch::with_telegram_id(self, i64) -> Self
 impl core::fmt::Debug for xui_rs::ClientPatch
 pub fn xui_rs::ClientPatch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::clients::ClientPortableTraffic
@@ -521,6 +532,7 @@ pub async fn xui_rs::ClientsApi<'client>::delete_group(self, &str) -> xui_rs::er
 pub async fn xui_rs::ClientsApi<'client>::delete_hwid_device(self, &str, i64) -> xui_rs::error::Result<()>
 pub async fn xui_rs::ClientsApi<'client>::delete_orphans(self) -> xui_rs::error::Result<xui_rs::DeletedCount>
 pub async fn xui_rs::ClientsApi<'client>::delete_wireguard_device(self, &str, &str) -> xui_rs::error::Result<xui_rs::WireGuardDevices>
+pub async fn xui_rs::ClientsApi<'client>::delete_with_policy(self, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<()>
 pub async fn xui_rs::ClientsApi<'client>::detach(self, &str, &[i64]) -> xui_rs::error::Result<xui_rs::ClientMutationStatus>
 pub async fn xui_rs::ClientsApi<'client>::export(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::ClientCreateRequest>>
 pub async fn xui_rs::ClientsApi<'client>::get(self, &str) -> xui_rs::error::Result<xui_rs::ClientDetails>
@@ -993,6 +1005,11 @@ pub xui_rs::inbounds::MtprotoIpPreference::PreferIpv6
 pub xui_rs::inbounds::ShareAddressStrategy::Custom
 pub xui_rs::inbounds::ShareAddressStrategy::Listen
 pub xui_rs::inbounds::ShareAddressStrategy::Node
+#[non_exhaustive] pub enum xui_rs::inbounds::SniffingDestination
+pub xui_rs::inbounds::SniffingDestination::FakeDns
+pub xui_rs::inbounds::SniffingDestination::Http
+pub xui_rs::inbounds::SniffingDestination::Quic
+pub xui_rs::inbounds::SniffingDestination::Tls
 #[non_exhaustive] pub enum xui_rs::inbounds::TrafficReset
 pub xui_rs::inbounds::TrafficReset::Daily
 pub xui_rs::inbounds::TrafficReset::Hourly
@@ -1123,6 +1140,10 @@ pub xui_rs::inbounds::InboundConfig::traffic_reset_day: u8
 pub xui_rs::inbounds::InboundConfig::up: i64
 impl xui_rs::inbounds::InboundConfig
 pub fn xui_rs::inbounds::InboundConfig::new(xui_rs::inbounds::InboundProtocol, u16) -> Self
+impl xui_rs::inbounds::InboundConfig
+pub fn xui_rs::inbounds::InboundConfig::set_sniffing(&mut self, &xui_rs::SniffingSettings) -> xui_rs::error::Result<()>
+pub fn xui_rs::inbounds::InboundConfig::set_tcp(&mut self, xui_rs::TcpSettings) -> xui_rs::error::Result<()>
+pub fn xui_rs::inbounds::InboundConfig::set_websocket(&mut self, &xui_rs::WebSocketSettings) -> xui_rs::error::Result<()>
 impl core::fmt::Debug for xui_rs::inbounds::InboundConfig
 pub fn xui_rs::inbounds::InboundConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::inbounds::InboundFallback
@@ -1246,6 +1267,22 @@ pub xui_rs::inbounds::SkippedClient::reason: alloc::string::String
 pub struct xui_rs::inbounds::SkippedInbound
 pub xui_rs::inbounds::SkippedInbound::id: i64
 pub xui_rs::inbounds::SkippedInbound::reason: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::inbounds::SniffingSettings
+pub xui_rs::inbounds::SniffingSettings::dest_override: core::option::Option<alloc::vec::Vec<xui_rs::SniffingDestination>>
+pub xui_rs::inbounds::SniffingSettings::enabled: core::option::Option<bool>
+pub xui_rs::inbounds::SniffingSettings::metadata_only: core::option::Option<bool>
+pub xui_rs::inbounds::SniffingSettings::route_only: core::option::Option<bool>
+impl xui_rs::SniffingSettings
+pub fn xui_rs::SniffingSettings::new() -> Self
+pub fn xui_rs::SniffingSettings::with_dest_override(self, alloc::vec::Vec<xui_rs::SniffingDestination>) -> Self
+pub const fn xui_rs::SniffingSettings::with_enabled(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_metadata_only(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_route_only(self, bool) -> Self
+#[non_exhaustive] pub struct xui_rs::inbounds::TcpSettings
+pub xui_rs::inbounds::TcpSettings::accept_proxy_protocol: core::option::Option<bool>
+impl xui_rs::TcpSettings
+pub fn xui_rs::TcpSettings::new() -> Self
+pub const fn xui_rs::TcpSettings::with_accept_proxy_protocol(self, bool) -> Self
 pub struct xui_rs::inbounds::TrafficPushRequest
 pub xui_rs::inbounds::TrafficPushRequest::master_guid: alloc::string::String
 pub xui_rs::inbounds::TrafficPushRequest::traffics: alloc::vec::Vec<xui_rs::inbounds::ClientTrafficUsage>
@@ -1278,6 +1315,19 @@ pub xui_rs::inbounds::TunInboundSettings::name: alloc::string::String
 pub xui_rs::inbounds::TunInboundSettings::user_level: u32
 impl core::default::Default for xui_rs::inbounds::TunInboundSettings
 pub fn xui_rs::inbounds::TunInboundSettings::default() -> Self
+#[non_exhaustive] pub struct xui_rs::inbounds::WebSocketSettings
+pub xui_rs::inbounds::WebSocketSettings::accept_proxy_protocol: core::option::Option<bool>
+pub xui_rs::inbounds::WebSocketSettings::heartbeat_period: core::option::Option<u32>
+pub xui_rs::inbounds::WebSocketSettings::host: core::option::Option<alloc::string::String>
+pub xui_rs::inbounds::WebSocketSettings::path: core::option::Option<alloc::string::String>
+impl xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::new() -> Self
+pub const fn xui_rs::WebSocketSettings::with_accept_proxy_protocol(self, bool) -> Self
+pub const fn xui_rs::WebSocketSettings::with_heartbeat_period(self, u32) -> Self
+pub fn xui_rs::WebSocketSettings::with_host(self, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn xui_rs::WebSocketSettings::with_path(self, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::fmt::Debug for xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub mod xui_rs::mcp
 #[non_exhaustive] pub enum xui_rs::mcp::McpContent
 pub xui_rs::mcp::McpContent::Text
@@ -3263,6 +3313,11 @@ pub xui_rs::ResourceScope::Unknown
 pub xui_rs::ShareAddressStrategy::Custom
 pub xui_rs::ShareAddressStrategy::Listen
 pub xui_rs::ShareAddressStrategy::Node
+#[non_exhaustive] pub enum xui_rs::SniffingDestination
+pub xui_rs::SniffingDestination::FakeDns
+pub xui_rs::SniffingDestination::Http
+pub xui_rs::SniffingDestination::Quic
+pub xui_rs::SniffingDestination::Tls
 #[non_exhaustive] pub enum xui_rs::SortOrder
 pub xui_rs::SortOrder::Ascending
 pub xui_rs::SortOrder::Descending
@@ -3311,6 +3366,9 @@ pub xui_rs::SystemMetric::PacketUp
 pub xui_rs::SystemMetric::Swap
 pub xui_rs::SystemMetric::TcpCount
 pub xui_rs::SystemMetric::UdpCount
+#[non_exhaustive] pub enum xui_rs::TrafficPolicy
+pub xui_rs::TrafficPolicy::Delete
+pub xui_rs::TrafficPolicy::Keep
 #[non_exhaustive] pub enum xui_rs::TrafficReset
 pub xui_rs::TrafficReset::Daily
 pub xui_rs::TrafficReset::Hourly
@@ -3599,6 +3657,10 @@ pub xui_rs::ClientConfig::wg_device_limit: core::option::Option<u32>
 pub xui_rs::ClientConfig::wireguard_devices: core::option::Option<alloc::vec::Vec<xui_rs::WireGuardDevice>>
 impl xui_rs::ClientConfig
 pub fn xui_rs::ClientConfig::new(impl core::convert::Into<alloc::string::String>) -> Self
+impl xui_rs::ClientConfig
+pub fn xui_rs::ClientConfig::try_with_expiry_days(self, i64) -> xui_rs::error::Result<Self>
+pub fn xui_rs::ClientConfig::try_with_quota_gib(self, i64) -> xui_rs::error::Result<Self>
+pub const fn xui_rs::ClientConfig::with_telegram_id(self, i64) -> Self
 impl core::fmt::Debug for xui_rs::ClientConfig
 pub fn xui_rs::ClientConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientCreateRequest
@@ -3736,6 +3798,10 @@ pub xui_rs::ClientPatch::traffic_reset_day: core::option::Option<i32>
 pub xui_rs::ClientPatch::updated_at: core::option::Option<i64>
 pub xui_rs::ClientPatch::wg_device_limit: core::option::Option<u32>
 pub xui_rs::ClientPatch::wireguard_devices: core::option::Option<alloc::vec::Vec<xui_rs::WireGuardDevice>>
+impl xui_rs::ClientPatch
+pub fn xui_rs::ClientPatch::try_with_expiry_days(self, i64) -> xui_rs::error::Result<Self>
+pub fn xui_rs::ClientPatch::try_with_quota_gib(self, i64) -> xui_rs::error::Result<Self>
+pub const fn xui_rs::ClientPatch::with_telegram_id(self, i64) -> Self
 impl core::fmt::Debug for xui_rs::ClientPatch
 pub fn xui_rs::ClientPatch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientPortableTraffic
@@ -3914,6 +3980,7 @@ pub async fn xui_rs::ClientsApi<'client>::delete_group(self, &str) -> xui_rs::er
 pub async fn xui_rs::ClientsApi<'client>::delete_hwid_device(self, &str, i64) -> xui_rs::error::Result<()>
 pub async fn xui_rs::ClientsApi<'client>::delete_orphans(self) -> xui_rs::error::Result<xui_rs::DeletedCount>
 pub async fn xui_rs::ClientsApi<'client>::delete_wireguard_device(self, &str, &str) -> xui_rs::error::Result<xui_rs::WireGuardDevices>
+pub async fn xui_rs::ClientsApi<'client>::delete_with_policy(self, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<()>
 pub async fn xui_rs::ClientsApi<'client>::detach(self, &str, &[i64]) -> xui_rs::error::Result<xui_rs::ClientMutationStatus>
 pub async fn xui_rs::ClientsApi<'client>::export(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::ClientCreateRequest>>
 pub async fn xui_rs::ClientsApi<'client>::get(self, &str) -> xui_rs::error::Result<xui_rs::ClientDetails>
@@ -4275,6 +4342,10 @@ pub xui_rs::InboundConfig::traffic_reset_day: u8
 pub xui_rs::InboundConfig::up: i64
 impl xui_rs::inbounds::InboundConfig
 pub fn xui_rs::inbounds::InboundConfig::new(xui_rs::inbounds::InboundProtocol, u16) -> Self
+impl xui_rs::inbounds::InboundConfig
+pub fn xui_rs::inbounds::InboundConfig::set_sniffing(&mut self, &xui_rs::SniffingSettings) -> xui_rs::error::Result<()>
+pub fn xui_rs::inbounds::InboundConfig::set_tcp(&mut self, xui_rs::TcpSettings) -> xui_rs::error::Result<()>
+pub fn xui_rs::inbounds::InboundConfig::set_websocket(&mut self, &xui_rs::WebSocketSettings) -> xui_rs::error::Result<()>
 impl core::fmt::Debug for xui_rs::inbounds::InboundConfig
 pub fn xui_rs::inbounds::InboundConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::InboundFallback
@@ -5113,6 +5184,17 @@ pub struct xui_rs::SmtpTestResult
 pub xui_rs::SmtpTestResult::message: alloc::string::String
 pub xui_rs::SmtpTestResult::stage: alloc::string::String
 pub xui_rs::SmtpTestResult::success: bool
+#[non_exhaustive] pub struct xui_rs::SniffingSettings
+pub xui_rs::SniffingSettings::dest_override: core::option::Option<alloc::vec::Vec<xui_rs::SniffingDestination>>
+pub xui_rs::SniffingSettings::enabled: core::option::Option<bool>
+pub xui_rs::SniffingSettings::metadata_only: core::option::Option<bool>
+pub xui_rs::SniffingSettings::route_only: core::option::Option<bool>
+impl xui_rs::SniffingSettings
+pub fn xui_rs::SniffingSettings::new() -> Self
+pub fn xui_rs::SniffingSettings::with_dest_override(self, alloc::vec::Vec<xui_rs::SniffingDestination>) -> Self
+pub const fn xui_rs::SniffingSettings::with_enabled(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_metadata_only(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_route_only(self, bool) -> Self
 pub struct xui_rs::Sponsor
 pub xui_rs::Sponsor::enable: core::option::Option<bool>
 pub xui_rs::Sponsor::from: core::option::Option<alloc::string::String>
@@ -5341,6 +5423,11 @@ pub xui_rs::SubscriptionTraffic::download: i64
 pub xui_rs::SubscriptionTraffic::expire: i64
 pub xui_rs::SubscriptionTraffic::total: i64
 pub xui_rs::SubscriptionTraffic::upload: i64
+#[non_exhaustive] pub struct xui_rs::TcpSettings
+pub xui_rs::TcpSettings::accept_proxy_protocol: core::option::Option<bool>
+impl xui_rs::TcpSettings
+pub fn xui_rs::TcpSettings::new() -> Self
+pub const fn xui_rs::TcpSettings::with_accept_proxy_protocol(self, bool) -> Self
 pub struct xui_rs::TelegramSettings
 pub xui_rs::TelegramSettings::tg_bot_api_server: alloc::string::String
 pub xui_rs::TelegramSettings::tg_bot_backup: bool
@@ -5483,6 +5570,19 @@ pub fn xui_rs::WebSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::f
 pub struct xui_rs::WebSocketClose
 pub xui_rs::WebSocketClose::code: u16
 pub xui_rs::WebSocketClose::reason: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::WebSocketSettings
+pub xui_rs::WebSocketSettings::accept_proxy_protocol: core::option::Option<bool>
+pub xui_rs::WebSocketSettings::heartbeat_period: core::option::Option<u32>
+pub xui_rs::WebSocketSettings::host: core::option::Option<alloc::string::String>
+pub xui_rs::WebSocketSettings::path: core::option::Option<alloc::string::String>
+impl xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::new() -> Self
+pub const fn xui_rs::WebSocketSettings::with_accept_proxy_protocol(self, bool) -> Self
+pub const fn xui_rs::WebSocketSettings::with_heartbeat_period(self, u32) -> Self
+pub fn xui_rs::WebSocketSettings::with_host(self, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn xui_rs::WebSocketSettings::with_path(self, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::fmt::Debug for xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::WechatSettings
 pub xui_rs::WechatSettings::wechat_cpu: u8
 pub xui_rs::WechatSettings::wechat_enable: bool

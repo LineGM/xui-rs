@@ -59,10 +59,20 @@ class.
 
 ## Retry deliberately
 
-The SDK does not automatically retry API operations. A timeout, 429, or 5xx is
-only evidence that a failure may be transient; it does not prove that a
-mutation was not applied. Before retrying, also inspect `method()` and the
-operation's idempotency:
+The SDK dispatcher has one recovery path for writes. On the first HTTP
+403 from a CSRF-bearing cookie-session request it clears the cached token,
+fetches a new one and resends the request once. A failed refresh stops the
+operation. A second 403 is returned. The SDK cannot identify the reason
+for the 403. Bearer and mTLS panel API calls skip CSRF recovery.
+
+The stock panel's CSRF middleware rejects requests before the handler runs.
+A reverse proxy or custom server can return a 403 after a write. There is
+no exactly-once guarantee. See [authentication](authentication.md).
+
+Transport failures, timeouts, 429, 5xx, response read failures, decode
+errors and API errors inside successful HTTP responses do not trigger
+a dispatcher retry. Any of them can leave the outcome uncertain. Before
+retrying, inspect `method()` and the operation's idempotency.
 
 | Operation | Suggested response |
 |---|---|
@@ -72,8 +82,8 @@ operation's idempotency:
 | `Unauthorized` | Obtain new credentials/session under application policy |
 | WebSocket disconnect | Refresh HTTP snapshots, then call `reconnect()` |
 
-The one internal CSRF retry is safe because 3x-ui rejects the first unsafe
-request before its handler executes.
+For a worked example with overlapping `adjusted` and `skipped`, see
+[bulk adjustment recovery](clients.md#bulk-adjustment-retries-and-partial-results).
 
 ## Sources and diagnostics
 

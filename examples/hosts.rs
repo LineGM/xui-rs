@@ -1,12 +1,12 @@
 //! Lists host overrides and builds a typed create request.
 
-use xui_rs::{Client, HostGroup, HostSecurity};
+mod common;
+
+use xui_rs::{HostGroup, HostSecurity};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder(std::env::var("XUI_URL")?)?
-        .bearer_token(std::env::var("XUI_API_TOKEN")?)
-        .build()?;
+async fn main() -> common::Result<()> {
+    let client = common::panel()?;
 
     let existing = client.hosts().list().await?;
     println!("{} host override groups", existing.len());
@@ -19,6 +19,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Creation is explicit because it expands into persistent database rows.
     // let created = client.hosts().create(&proposed).await?;
-    println!("proposed group: {proposed:?}");
+    println!("Prepared {} host overrides", proposed.hosts.len());
     Ok(())
 }

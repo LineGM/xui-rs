@@ -75,3 +75,13 @@ Docker, curl, and the pinned Rust toolchain must be available. Docker must be
 able to pull from GitHub Container Registry and bind a loopback port. On
 failure, inspect the emitted panel log before the trap removes the container;
 the harness never prints its generated password or API token.
+
+## Required check names
+
+The reusable job is named `3x-ui integration`. The harness prints the
+verified panel version before running the live tests and pins the image by
+digest. If branch rules still require the previous versioned check, the
+repository owner should select `Real 3x-ui compatibility / 3x-ui integration`
+after its first successful PR run. The release caller is named
+`Verify against isolated 3x-ui`. Check any external merge rules that match
+the old display names.

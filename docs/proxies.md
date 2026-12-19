@@ -1,5 +1,7 @@
 # Outbound proxies
 
+Enable the [`proxy` feature](cargo-features.md), included by default.
+
 `Client` and `SubscriptionClient` accept the same explicit [`ProxyConfig`]. A
 panel client applies it to ordinary HTTP requests and authenticated WebSocket
 connections, so enabling a proxy cannot accidentally leave the real-time

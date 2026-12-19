@@ -20,6 +20,11 @@ credential-bearing body.
 
 ## Constructing the public client
 
+Fresh panels randomize subscription paths. Read them from panel settings.
+The default `subProfileMode=none` omits `profile-web-page-url`. In `builtin`
+mode the panel generates a link to its HTML profile page. In `custom` mode
+configure a nonblank `subProfileUrl` or the header remains absent.
+
 The defaults are `/sub/`, `/json/`, and `/clash/` below the supplied server
 origin. Deployments with custom paths can configure each prefix explicitly.
 
@@ -105,6 +110,11 @@ emails are also redacted from `Debug`; explicit accessors and public fields are
 available when an application intentionally needs them. Applications should
 apply the same care when logging returned documents themselves.
 
+With replacement responses enabled, an HWID denial can return HTTP success
+with a substitute configuration and an announcement. A device-specific 404
+maps to `Error::SubscriptionDeviceRejected` with a redacted URL and reason.
+A plain 404 remains an HTTP status error.
+
 ## Panel-wide routes
 
 `Client::panel()` exposes four HTTP operations:
@@ -140,6 +150,3 @@ opt-in (`subProfileMode` is `none`, `builtin`, or `custom`).
 
 Incy management headers are exposed through `SubscriptionMetadata::incy`.
 Happ metadata includes the local SOCKS and HTTP authentication directives.
-For an HWID-specific HTTP 404, inspect `Error::SubscriptionDeviceRejected`.
-When replacement configurations are enabled, the server instead returns a
-successful body and an announcement describing the rejected request.

@@ -9,6 +9,7 @@ pub(crate) const MASTER_PUSH_HEADER: &str = "x-3x-master-push";
 
 const SHA256_HEADER: &str = "x-config-sha256";
 const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
+#[cfg(feature = "node-zstd")]
 const ZSTD_MIN_BYTES: usize = 1024;
 
 /// Configuration envelope to use when sending requests as a managing node.
@@ -18,6 +19,7 @@ pub enum NodeConfigEncoding {
     /// Hash the JSON body without compression.
     #[default]
     Identity,
+    #[cfg(feature = "node-zstd")]
     /// Hash the JSON body and compress it with Zstandard when at least 1 KiB.
     Zstd,
 }
@@ -71,7 +73,7 @@ impl NodeEnvelope {
     ) -> Result<Self> {
         use sha2::{Digest, Sha256};
 
-        let mut bytes = serde_json::to_vec(body).map_err(|source| Error::Encode {
+        let bytes = serde_json::to_vec(body).map_err(|source| Error::Encode {
             operation: "node configuration envelope",
             source,
         })?;
@@ -84,20 +86,26 @@ impl NodeEnvelope {
         for byte in Sha256::digest(&bytes) {
             write!(&mut hash, "{byte:02x}").expect("writing to a String is infallible");
         }
-        let compressed = encoding == NodeConfigEncoding::Zstd && bytes.len() >= ZSTD_MIN_BYTES;
-        if compressed {
-            bytes =
-                zstd::bulk::compress(&bytes, zstd::DEFAULT_COMPRESSION_LEVEL).map_err(|error| {
-                    Error::Configuration(format!(
-                        "could not compress the node configuration: {error}"
-                    ))
-                })?;
-        }
-        if bytes.len() > MAX_BODY_BYTES {
-            return Err(Error::Configuration(
-                "encoded node configuration exceeds 8 MiB".into(),
-            ));
-        }
+        let (bytes, compressed) = match encoding {
+            NodeConfigEncoding::Identity => (bytes, false),
+            #[cfg(feature = "node-zstd")]
+            NodeConfigEncoding::Zstd if bytes.len() < ZSTD_MIN_BYTES => (bytes, false),
+            #[cfg(feature = "node-zstd")]
+            NodeConfigEncoding::Zstd => {
+                let encoded = zstd::bulk::compress(&bytes, zstd::DEFAULT_COMPRESSION_LEVEL)
+                    .map_err(|error| {
+                        Error::Configuration(format!(
+                            "could not compress the node configuration: {error}"
+                        ))
+                    })?;
+                if encoded.len() > MAX_BODY_BYTES {
+                    return Err(Error::Configuration(
+                        "encoded node configuration exceeds 8 MiB".into(),
+                    ));
+                }
+                (encoded, true)
+            }
+        };
         Ok(Self {
             bytes,
             hash,
@@ -113,5 +121,45 @@ impl NodeEnvelope {
             .header(header::CONTENT_TYPE, "application/json")
             .header(SHA256_HEADER, &self.hash)
             .body(self.bytes.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn oversized_json_is_rejected_before_encoding() {
+        // The surrounding JSON quotes put this one byte past the wire limit.
+        let body = "a".repeat(MAX_BODY_BYTES - 1);
+        assert!(matches!(
+            NodeEnvelope::json(&body, NodeConfigEncoding::Identity),
+            Err(Error::Configuration(_))
+        ));
+        #[cfg(feature = "node-zstd")]
+        assert!(matches!(
+            NodeEnvelope::json(&body, NodeConfigEncoding::Zstd),
+            Err(Error::Configuration(_))
+        ));
+    }
+
+    #[cfg(feature = "node-zstd")]
+    #[test]
+    fn compression_threshold_counts_json_bytes_and_keeps_the_original_hash() {
+        for size in [ZSTD_MIN_BYTES - 1, ZSTD_MIN_BYTES] {
+            let body = "a".repeat(size - 2);
+            let plain = NodeEnvelope::json(&body, NodeConfigEncoding::Identity).unwrap();
+            let encoded = NodeEnvelope::json(&body, NodeConfigEncoding::Zstd).unwrap();
+            assert_eq!(plain.bytes.len(), size);
+            assert!(!plain.compressed);
+            assert_eq!(encoded.hash, plain.hash);
+            assert_eq!(encoded.compressed, size >= ZSTD_MIN_BYTES);
+            if encoded.compressed {
+                let restored = zstd::bulk::decompress(&encoded.bytes, size).unwrap();
+                assert_eq!(restored, plain.bytes);
+            } else {
+                assert_eq!(encoded.bytes, plain.bytes);
+            }
+        }
     }
 }

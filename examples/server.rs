@@ -1,12 +1,12 @@
 //! Reads typed server status and CPU history using API-token authentication.
 
-use xui_rs::{Client, HistoryBucket, SystemMetric};
+mod common;
+
+use xui_rs::{HistoryBucket, SystemMetric};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder(std::env::var("XUI_URL")?)?
-        .bearer_token(std::env::var("XUI_API_TOKEN")?)
-        .build()?;
+async fn main() -> common::Result<()> {
+    let client = common::panel()?;
 
     let status = client.server().status().await?;
     let history = client
@@ -14,12 +14,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .system_history(SystemMetric::Cpu, HistoryBucket::Hour1)
         .await?;
 
-    println!(
-        "panel {} / Xray {} ({:?}); {} CPU samples",
-        status.panel_version,
-        status.xray.version,
-        status.xray.state,
-        history.len()
-    );
+    println!("CPU {:.1}%, {} history samples", status.cpu, history.len());
     Ok(())
 }

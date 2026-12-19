@@ -1,12 +1,14 @@
 #![allow(missing_docs)]
 
+mod common;
+
 use xui_rs::{Client, LoginRequest};
 
 #[tokio::main]
-async fn main() -> xui_rs::Result<()> {
-    let panel_url = std::env::var("XUI_PANEL_URL").expect("XUI_PANEL_URL must be set");
-    let username = std::env::var("XUI_USERNAME").expect("XUI_USERNAME must be set");
-    let password = std::env::var("XUI_PASSWORD").expect("XUI_PASSWORD must be set");
+async fn main() -> common::Result<()> {
+    let panel_url = common::panel_url()?;
+    let username = common::required("XUI_USERNAME")?;
+    let password = common::required("XUI_PASSWORD")?;
 
     let client = Client::new(panel_url)?;
     client

@@ -1,0 +1,5 @@
+# Preserve upstream checksums and generated listings across Git checkout settings.
+spec/*.json text eol=lf
+spec/SHA256SUMS text eol=lf
+api/*.txt text eol=lf
+scripts/*.sh text eol=lf

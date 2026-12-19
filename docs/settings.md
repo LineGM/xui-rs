@@ -104,3 +104,12 @@ group-privacy status.
 
 `register_warp_masque` enrolls a separate MASQUE device and decodes the JSON
 registration returned inside the panel's string response.
+
+## Deployment checks
+
+`restart_panel()` returns the current and next listener port and TLS mode.
+Reconnect using the effective settings. For Xray v26.11.9, check geodata
+schedules and private-range outbound destinations before applying a document.
+Validation failure can leave the prior configuration running with a nonempty
+status error. A private-target diagnostic is exposed as `ErrorKind::PrivateTarget`.
+See the [panel release notes](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0).

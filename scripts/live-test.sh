@@ -34,7 +34,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-for command in docker curl cargo; do
+for command in docker curl cargo python3; do
     if ! command -v "$command" >/dev/null 2>&1; then
         printf 'required command is unavailable: %s\n' "$command" >&2
         exit 2
@@ -45,10 +45,8 @@ docker info >/dev/null
 docker pull "$PANEL_IMAGE"
 
 reported_version="$(docker run --rm --entrypoint /app/x-ui "$PANEL_IMAGE" -v)"
-if [[ "$reported_version" != *"$PANEL_VERSION"* ]]; then
-    printf 'expected 3x-ui %s, image reported: %s\n' "$PANEL_VERSION" "$reported_version" >&2
-    exit 1
-fi
+python3 scripts/check-release.py --live-version "$reported_version"
+printf 'Verified 3x-ui %s from %s\n' "$reported_version" "$PANEL_IMAGE"
 
 docker volume create \
     --label "org.opencontainers.image.source=https://github.com/LineGM/xui-rs" \

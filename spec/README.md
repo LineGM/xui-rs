@@ -22,9 +22,10 @@ validation, hub limits, ten declared names, and the sources of traffic deltas.
 Nine names are used as direct messages. `clients` also appears as the target
 of `invalidate`.
 
-See the [migration guide](../docs/upgrading-3.12.0.md) for wire and behavior
-changes and the [commit inventory](../docs/upstream-3.12.0-commits.md) for the
-audited release partitions.
+[SHA256SUMS](SHA256SUMS) pins every JSON fixture. The
+[release check](../scripts/check-release.py) compares the package version
+with this table, verifies the files, and matches the union of controller
+routes and the WebSocket upgrade to the tagged operation set.
 
 The authentication contract records the Go allowlists for all four token
 scopes, session rotation, node mTLS precedence, and capability and envelope

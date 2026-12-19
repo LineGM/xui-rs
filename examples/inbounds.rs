@@ -1,29 +1,31 @@
 #![allow(missing_docs)]
 
-use xui_rs::{Client, InboundConfig, InboundProtocol};
+mod common;
+
+use xui_rs::{
+    InboundConfig, InboundProtocol, SniffingDestination, SniffingSettings, TcpSettings,
+    WebSocketSettings,
+};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder(std::env::var("XUI_URL")?)?
-        .bearer_token(std::env::var("XUI_API_TOKEN")?)
-        .build()?;
+async fn main() -> common::Result<()> {
+    let client = common::panel()?;
 
-    for inbound in client.inbounds().list_slim().await? {
-        println!(
-            "{}: {} on port {}",
-            inbound.id, inbound.config.remark, inbound.config.port
-        );
-    }
+    let inbounds = client.inbounds().list_slim().await?;
+    println!("{} inbounds", inbounds.len());
 
     let mut config = InboundConfig::new(InboundProtocol::Vless, 443);
     "managed-by-xui-rs".clone_into(&mut config.remark);
     config.settings = serde_json::json!({ "clients": [] });
-    config.stream_settings = serde_json::json!({ "network": "tcp" });
+    config.set_tcp(TcpSettings::new().with_accept_proxy_protocol(false))?;
+    config.set_sniffing(
+        &SniffingSettings::new()
+            .with_enabled(true)
+            .with_dest_override(vec![SniffingDestination::Http, SniffingDestination::Tls]),
+    )?;
 
-    // Uncomment only when you intend to create the inbound.
-    // let created = client.inbounds().create(&config).await?;
-    // println!("created inbound {}", created.id);
-    println!("prepared inbound config: {}", config.remark);
-
+    // To switch to WebSocket, keep sibling settings and edit only this transport.
+    config.set_websocket(&WebSocketSettings::new().with_path("/stream"))?;
+    println!("Prepared a local inbound configuration");
     Ok(())
 }

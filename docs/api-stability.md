@@ -1,55 +1,34 @@
 # API stability
 
-xui-rs follows Semantic Versioning for its Rust API. The 3.x line targets
-3x-ui v3.12.0. The [3.0 migration](upgrading-3.12.0.md) describes changes from
-the v3.8.5 contract supported by 2.x. The [2.0 migration](upgrading-3.8.5.md)
-describes the transition from 1.x and 3x-ui v3.7.0.
+xui-rs 3.12.0 targets exactly [3x-ui v3.12.0](../spec/README.md).
+The SDK version follows the panel tag. Use `xui-rs = "=3.12.0"` for
+reproducible resolution. A broad Cargo requirement can select a release
+for a different panel. Check the target tag and feature set before updating.
 
-## What a major series guarantees
+## Public contract
 
-Within a major series, ordinary dependency updates must preserve:
+Review the complete and minimal APIs separately. The public contract includes
+module paths, root re-exports, signatures, public fields, documented traits
+such as `Send` and `Sync`, stable `ErrorKind` labels, serde names and wire
+behavior. [Cargo features](cargo-features.md) determine which modules, methods
+and error variants are present. All features are additive.
 
-- public module paths and the concise crate-root re-exports;
-- constructors, endpoint methods, argument types, return types, and public
-  model fields;
-- documented trait guarantees such as `Send`, `Sync`, `Clone`, and `Copy`;
-- stable `ErrorKind` labels and error-introspection semantics;
-- serde wire names and the v3.12.0 endpoint contract.
+Use constructors and setters for `#[non_exhaustive]` settings and a wildcard
+arm for non-exhaustive enums. Unknown values are preserved where a wire model
+has an explicit unknown or custom representation. Review changes to struct
+literal construction, generic bounds and trait implementations as carefully
+as method removals. Panel authorization, runtime behavior and availability
+are separate from Rust source compatibility.
 
-Adding a method or a new type is normally compatible. Removing or renaming an
-item, narrowing a generic input, changing a return type, removing a trait
-implementation, or changing a public field requires a major release.
+## Verification
 
-Enums that may grow are marked `#[non_exhaustive]`. Downstream matches must
-keep a wildcard arm. Unknown server vocabulary is preserved where the wire
-model supports an explicit unknown/custom representation, but a newer 3x-ui
-release can still require a new xui-rs compatibility release.
+[Generated snapshots](../api/README.md) record the rustdoc surface with all
+features and with no defaults. [Public API tests](../tests/public_api.rs)
+compile as a downstream crate and exercise re-exports, traits, error
+introspection, constants and representative `Send` futures. Separate
+[consumer projects](../scripts/check-consumer.py) exclude SDK dev-dependencies.
 
-The guarantee covers source compatibility, not successful execution against
-an arbitrarily changed server. Network availability, panel authorization,
-Xray behavior, and effects of administrative endpoints remain outside the Rust
-SemVer contract.
-
-## How the contract is enforced
-
-[`api/public-api.txt`](../api/public-api.txt) is generated from rustdoc JSON
-and records the complete current API, including module paths, root
-re-exports, signatures, fields, and explicit trait implementations. The
-snapshot deliberately omits compiler-generated blanket, auto-trait, and
-auto-derived noise.
-
-`tests/public_api.rs` independently compiles as a downstream crate. It verifies
-every concise root re-export, important trait guarantees, typed error
-introspection, public constants, and representative `Send` endpoint futures.
-
-Run the reproducible snapshot comparison with:
-
-```console
-scripts/public-api.sh check
-```
-
-The repository pins both the snapshot tool and its rustdoc nightly. See
-[`api/README.md`](../api/README.md) before deliberately updating the baseline.
-CI SemVer comparison against the latest release is an additional
-guard; the snapshot remains useful for human review of additions as well as
-breakage.
+CI checks the full build with cargo-semver-checks against the actual pull
+request base SHA. Investigate every reported regression. Review both snapshot
+diffs, including additions, and test wire changes against the tagged panel.
+The version number alone cannot establish compatibility.

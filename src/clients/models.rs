@@ -20,6 +20,16 @@ pub struct ClientReverse {
     pub tag: String,
 }
 
+/// Whether to retain a client's traffic row when deleting the client.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum TrafficPolicy {
+    /// Retain the counters for a future recreation.
+    Keep,
+    /// Remove the traffic row along with the client.
+    Delete,
+}
+
 /// Complete writable client configuration accepted by 3x-ui.
 ///
 /// Protocol-specific credentials may be left empty on create; 3x-ui generates
@@ -94,10 +104,10 @@ pub struct ClientConfig {
     pub limit_ip: i32,
     /// Maximum registered subscription devices; zero disables HWID limiting.
     pub limit_hwid: i32,
-    /// Traffic quota in bytes, despite the historical `totalGB` wire name.
+    /// Traffic quota in bytes despite the `totalGB` wire name. Zero is unlimited.
     #[serde(rename = "totalGB")]
     pub total_gb: i64,
-    /// Expiration timestamp in milliseconds; zero means unlimited.
+    /// Unix milliseconds, zero for unlimited, or a negative delay until first use.
     pub expiry_time: i64,
     /// Whether the client is enabled.
     pub enable: bool,
@@ -261,10 +271,10 @@ pub struct ClientPatch {
     /// Maximum registered subscription devices.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit_hwid: Option<i32>,
-    /// Traffic quota in bytes.
+    /// Quota in bytes. Omit to keep the current value or send zero for unlimited.
     #[serde(rename = "totalGB", skip_serializing_if = "Option::is_none")]
     pub total_gb: Option<i64>,
-    /// Expiration time in milliseconds.
+    /// Unix milliseconds. Omit to keep the current value or send zero for unlimited.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expiry_time: Option<i64>,
     /// Whether the client is enabled.

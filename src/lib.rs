@@ -2,43 +2,46 @@
 //!
 //! API tokens are the preferred authentication mechanism for automation.
 //! Cookie sessions remain available for username/password and 2FA login flows,
-//! and are required by the authenticated [`events`] stream.
+//! and are required by the authenticated WebSocket stream (`events` feature).
 //!
 //! # Quick start
 //!
 //! ```no_run
-//! use xui_rs::{Client, LoginRequest};
+//! use xui_rs::Client;
 //!
-//! # async fn run() -> xui_rs::Result<()> {
-//! let client = Client::new("https://panel.example.com/secret/")?;
-//! client
-//!     .auth()
-//!     .login(LoginRequest::new("admin", "password"))
-//!     .await?;
-//!
+//! # async fn run() -> Result<(), Box<dyn std::error::Error>> {
+//! // A Monitor token is enough for status.
+//! let client = Client::builder(std::env::var("XUI_URL")?)?
+//!     .bearer_token(std::env::var("XUI_API_TOKEN")?)
+//!     .build()?;
 //! let status = client.server().status().await?;
-//! println!("CPU: {:.1}%; Xray: {:?}", status.cpu, status.xray.state);
-//!
-//! client.auth().logout().await?;
+//! println!("Panel reachable. CPU {:.1}%", status.cpu);
 //! # Ok(())
 //! # }
 //! ```
 //!
 //! Types are available both from the crate root for concise imports and from
 //! domain modules such as [`inbounds`], [`clients`], [`server`], [`settings`],
-//! [`hosts`], [`nodes`], [`panel`], [`events`], and [`subscription`] for
+//! [`hosts`], [`nodes`], [`panel`], and [`subscription`] for
 //! discoverable API documentation.
+//!
+//! The default features are `events` (authenticated WebSocket), `proxy`
+//! (explicit proxy routing), and `node-zstd` (compressed node pushes).
+//! Without defaults, panel and subscription HTTP, cookie and token auth,
+//! mutual TLS and identity-encoded node pushes remain available.
 
 pub mod auth;
 pub mod client;
 pub mod clients;
 pub mod error;
+#[cfg(feature = "events")]
 pub mod events;
 pub mod hosts;
 pub mod inbounds;
 pub mod mcp;
 pub mod nodes;
 pub mod panel;
+#[cfg(feature = "proxy")]
 pub mod proxy;
 pub mod reality_watch;
 mod response;
@@ -65,7 +68,7 @@ pub use clients::{
     ClientIpsByGuid, ClientMutationStatus, ClientPage, ClientPageRequest, ClientRecord,
     ClientReverse, ClientSlim, ClientSort, ClientStatusFilter, ClientSummary,
     ClientWithAttachments, ClientsApi, ClientsByGuid, DeletedCount, GroupName, GroupSummary,
-    HappLink, LastOnlineByEmail, SortOrder,
+    HappLink, LastOnlineByEmail, SortOrder, TrafficPolicy,
 };
 pub use clients::{
     AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
@@ -76,6 +79,7 @@ pub use clients::{
     WireGuardInboundDevices,
 };
 pub use error::{Error, ErrorKind, Result};
+#[cfg(feature = "events")]
 pub use events::{
     ClientStatsUpdate, ClientTrafficSource, EventMessageType, EventStream, EventsApi,
     InboundTrafficSummary, Invalidation, NotificationLevel, PanelEvent, PanelEventKind,
@@ -97,6 +101,7 @@ pub use inbounds::{
     InboundOption, InboundProtocol, InboundsApi, ShareAddressStrategy, SkippedClient,
     SkippedInbound, TrafficPushRequest, TrafficReset, TuicServerSettings,
 };
+pub use inbounds::{SniffingDestination, SniffingSettings, TcpSettings, WebSocketSettings};
 pub use mcp::{
     McpApi, McpContent, McpImplementation, McpInitialization, McpResponse, McpRpcError,
     McpServerCapabilities, McpTool, McpToolAnnotations, McpToolPage, McpToolResult,
@@ -108,6 +113,7 @@ pub use nodes::{
     NodeUpdateResult, NodeView, NodesApi, RemoteInboundOption, RemoteInboundProtocol,
 };
 pub use panel::{OpenApiDocument, PanelApi, Sponsor, SponsorList, SponsorLogo};
+#[cfg(feature = "proxy")]
 pub use proxy::{ProxyConfig, ProxyError, ProxyScheme};
 pub use reality_watch::{
     RealityWatchApi, RealityWatchConfig, RealityWatchEvent, RealityWatchStatus,

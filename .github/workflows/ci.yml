@@ -36,17 +36,29 @@ jobs:
           components: clippy,rustfmt
       - name: Cache Rust build data
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - name: Verify the SDK and panel pins, links and release notes
+        run: |
+          python3 scripts/check-release.py
+          python3 scripts/test-release.py
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint all targets
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+        run: |
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo clippy --locked --all-targets --no-default-features -- -D warnings
       - name: Test documentation
         run: cargo test --locked --doc --all-features
       - name: Build documentation
-        run: cargo doc --locked --no-deps --all-features
+        run: |
+          cargo doc --locked --no-deps --all-features
+          cargo doc --locked --no-deps --no-default-features
 
   test:
     name: Test (${{ matrix.os }})
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     strategy:
       fail-fast: false
       matrix:
@@ -62,13 +74,61 @@ jobs:
         uses: dtolnay/rust-toolchain@f8be11a05b1d4f3fcebe6410cc16743212b999b0 # 1.98.0
       - name: Cache Rust build data
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - name: Inspect Linux dependency graphs
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          # Last verified SDK graph before feature separation. SemVer uses the PR base.
+          BASELINE: d66db491ade6c85242b92adaddf2ee19d8d8d462
+        run: |
+          report="$RUNNER_TEMP/dependencies"
+          args=(--report-dir "$report")
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git fetch --no-tags --depth=1 origin "$BASELINE"
+            mkdir "$RUNNER_TEMP/baseline"
+            git archive "$BASELINE" | tar -x -C "$RUNNER_TEMP/baseline"
+            echo "Measuring $BASELINE and $GITHUB_SHA"
+            args+=(--baseline "$RUNNER_TEMP/baseline")
+          fi
+          python3 scripts/dependency-graph.py "${args[@]}"
+      - name: Retain Linux graph reports
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-graphs-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dependencies
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check library imports without dev dependencies
+        run: |
+          cargo check --locked -p xui-rs --lib
+          cargo check --locked -p xui-rs --lib --no-default-features
       - name: Test all targets
         run: cargo test --locked --all-targets --all-features
+      - name: Check all eight explicit feature subsets
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cargo test --locked -p xui-rs --lib
+          cargo test --locked -p xui-rs --no-default-features --all-targets
+          for flags in events proxy node-zstd events,proxy events,node-zstd proxy,node-zstd events,proxy,node-zstd; do
+            echo "Testing --no-default-features --features $flags"
+            args=(--locked -p xui-rs --no-default-features --features "$flags")
+            cargo check "${args[@]}" --all-targets
+            tests=(--test public_api --test controllers_v312)
+            if [[ "$flags" == *events* ]]; then tests+=(--test events); fi
+            if [[ "$flags" == *proxy* ]]; then tests+=(--test proxy_http); fi
+            if [[ "$flags" == *events* && "$flags" == *proxy* ]]; then tests+=(--test proxy); fi
+            cargo test "${args[@]}" "${tests[@]}"
+          done
 
   msrv:
     name: MSRV 1.88.0
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Override the development pin for the checkout and downstream consumers.
+    env:
+      RUSTUP_TOOLCHAIN: "1.88.0"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +139,12 @@ jobs:
       - name: Cache Rust build data
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - name: Check library on the MSRV
-        run: cargo check --locked --lib
+        run: |
+          rustc --version | grep '^rustc 1\.88\.0 '
+          cargo check --locked --lib
+          cargo check --locked --lib --no-default-features
+      - name: Check SDK-only consumers and run both Quick Starts
+        run: python3 scripts/check-consumer.py
 
   contracts:
     name: API and package contracts
@@ -101,7 +166,31 @@ jobs:
         with:
           tool: cargo-public-api@0.52.0
       - name: Check public API snapshot
+        id: snapshot
         run: scripts/public-api.sh check
+      - name: Generate review candidate outside the checkout
+        if: failure() && steps.snapshot.outcome == 'failure'
+        id: candidate
+        shell: bash
+        run: |
+          source_dir="$(mktemp -d)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git archive "$GITHUB_SHA" | tar -x -C "$source_dir"
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" "$source_dir/scripts/public-api.sh" update
+          mkdir "$RUNNER_TEMP/api-review"
+          cp "$source_dir/api/"{public-api,minimal-api}.txt "$RUNNER_TEMP/api-review/"
+          cd "$RUNNER_TEMP/api-review"
+          printf '%s\n' "$GITHUB_SHA" > source-sha.txt
+          printf '%s\n' 'public-api.txt --all-features' 'minimal-api.txt --no-default-features' > configurations.txt
+          sha256sum public-api.txt minimal-api.txt configurations.txt | tee SHA256SUMS
+      - name: Retain public API candidate for manual review
+        if: failure() && steps.candidate.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: public-api-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api-review
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify publishable package
         run: scripts/package-check.sh "$RUNNER_TEMP/package-target"
 
@@ -120,6 +209,7 @@ jobs:
         uses: obi1kenobi/cargo-semver-checks-action@6b69fcf40e9b5fb17adeb57e4b6ecd020649a239 # v2.9
         with:
           baseline-rev: ${{ github.event.pull_request.base.sha }}
+          feature-group: all-features
 
   supply-chain:
     name: Supply-chain policy
@@ -136,6 +226,9 @@ jobs:
         run: actionlint
       - name: Check advisories, licenses, bans, and sources
         uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          rust-version: "1.98.0"
+          arguments: --all-features --locked
 
   coverage:
     name: Coverage

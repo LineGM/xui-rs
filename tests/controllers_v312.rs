@@ -241,10 +241,16 @@ async fn node_capabilities_and_checksummed_writes_follow_the_source_contract() {
         ]
     );
 
+    check_node_write(&server, &client, NodeConfigEncoding::Identity).await;
+    #[cfg(feature = "node-zstd")]
+    check_node_write(&server, &client, NodeConfigEncoding::Zstd).await;
+}
+
+async fn check_node_write(server: &MockServer, client: &Client, encoding: NodeConfigEncoding) {
     let node = Client::builder(client.base_url().as_str())
         .unwrap()
         .bearer_token("api-test")
-        .node_push(NodeConfigEncoding::Zstd)
+        .node_push(encoding)
         .build()
         .unwrap();
     let comment = "test-comment ".repeat(128);
@@ -252,12 +258,20 @@ async fn node_capabilities_and_checksummed_writes_follow_the_source_contract() {
     Mock::given(method("POST"))
         .and(path("/private/panel/api/clients/update/alice"))
         .and(header("authorization", "Bearer api-test"))
-        .and(header("content-encoding", "zstd"))
         .and(header("x-3x-master-push", "1"))
         .and(move |request: &wiremock::Request| {
             use sha2::{Digest, Sha256};
-            let Ok(decoded) = zstd::bulk::decompress(&request.body, 8 << 20) else {
-                return false;
+            let coding = request.headers.get("content-encoding");
+            let decoded = match encoding {
+                NodeConfigEncoding::Identity if coding.is_none() => request.body.clone(),
+                #[cfg(feature = "node-zstd")]
+                NodeConfigEncoding::Zstd if coding.is_some_and(|value| value == "zstd") => {
+                    let Ok(bytes) = zstd::bulk::decompress(&request.body, 8 << 20) else {
+                        return false;
+                    };
+                    bytes
+                }
+                _ => return false,
             };
             let mut hash = String::new();
             for byte in Sha256::digest(&decoded) {
@@ -272,7 +286,7 @@ async fn node_capabilities_and_checksummed_writes_follow_the_source_contract() {
         })
         .respond_with(response(Value::Null))
         .expect(1)
-        .mount(&server)
+        .mount(server)
         .await;
     node.clients()
         .patch(

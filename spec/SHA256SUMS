@@ -1,0 +1,11 @@
+0b6c10cac97653cc5fca0d263bcac37b7c4af50cb92e1736517a84b7433373d8  3x-ui-v3.12.0.authentication-contract.json
+c6867c59d8c76c1fa687649f5a5a21fe6f72344bd27151e8bfe88ded871d9f97  3x-ui-v3.12.0.clients-routes.json
+cee4b42356316013cb09dc235f80e66751fa447473e1b347ac77cc8bf3f2f3d7  3x-ui-v3.12.0.hosts-routes.json
+85dfe032d6ac55de7955dd21ab57081cdc1de969902d7f6abf6f7efdea03b40b  3x-ui-v3.12.0.inbounds-routes.json
+583ee68049a1429cb4560a610e53db913a15f022f3b84f92a7013deb3f03dc61  3x-ui-v3.12.0.nodes-routes.json
+5fb87c79381d1be03a3d8b0e85dceb32af03bec1a3c61ffadf0f728e8cc03fbd  3x-ui-v3.12.0.openapi.json
+4f73b74832e4a7024c773b4cdac91ad4c4b44fa43910e92c8cd09dc0c97056f7  3x-ui-v3.12.0.remaining-http-routes.json
+475af0b221d7dea7fd75bf8ab27dd42f7c8696ab2dc6e821b1dcb0550216e559  3x-ui-v3.12.0.server-routes.json
+bb00ad3305e8d42a0df6d02302791213dcb3cd3377b1d5c03e1577c63d3fb69c  3x-ui-v3.12.0.settings-routes.json
+7bca95fdfbbe330ffea4a394027f26795078d438b366824eb42a71a4b69b0a8b  3x-ui-v3.12.0.subscription-balancers-routes.json
+c380ad770849561507ee67bd68ef717a8582a5a8b0640e50b525692745ce6611  3x-ui-v3.12.0.websocket-contract.json

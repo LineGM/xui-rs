@@ -1,10 +1,10 @@
 # Release engineering
 
-Releases are built and published only by
-[`.github/workflows/release.yml`](../.github/workflows/release.yml). A manual
-run performs the complete verification and uploads a `.crate` artifact but
-cannot publish. Only an exact stable-version tag such as `v3.0.0` enables the
-protected publish job.
+The [Release workflow](https://github.com/LineGM/xui-rs/blob/main/.github/workflows/release.yml)
+publishes only on a push of an annotated stable tag. A manual run on `main`
+verifies the package without publishing. Rust 1.88.0 is the SDK MSRV. Use
+the pinned development toolchain, Python 3.11 or newer and the repository's
+[API generator](../api/README.md) for release checks.
 
 ## One-time repository setup
 
@@ -28,61 +28,54 @@ must retain the full SHA and its human-readable release comment.
 
 ## Preparing a release
 
-1. Update `Cargo.toml` and `Cargo.lock` to the intended version.
-2. Move the relevant `CHANGELOG.md` entries from `Unreleased` into a dated
-   version section and review the complete public API diff.
-3. Run the local release gates:
+1. Set the package version in `Cargo.toml` to match the exact
+   [panel tag](../spec/README.md). Update only the affected lockfile entries.
+   Verify the independent upstream commit, OpenAPI bytes, domain inventories,
+   WebSocket contract, SHA-256 manifest and container image digest.
+2. Update both READMEs with the exact dependency and the dated CHANGELOG
+   section. Run `python3 scripts/check-release.py --tag v3.12.0` and
+   `python3 scripts/test-release.py`. The notes file is the reviewed body
+   of this section through the end of the file.
+3. Review both API diffs, dependency reports, package contents, live results
+   and all [quality gates](../CONTRIBUTING.md). Require a current PR base
+   comparison and any approvals mandated by repository rules. Merge only the
+   tested revision, then check `main` CI on the actual merge commit.
+4. Confirm the intended tag, GitHub Release and registry version (including
+   yanked versions) are free. Check out the verified main commit by SHA for
+   reference. If a rehearsal is needed, run Release on the `main` branch.
+5. Create one annotated tag on the verified SHA, check its type and peeled
+   commit, then push only that tag.
 
-   ```console
-   cargo fmt --all -- --check
-   cargo clippy --locked --all-targets --all-features -- -D warnings
-   cargo test --locked --all-targets --all-features
-   cargo test --locked --doc --all-features
-   RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
-   actionlint
-   cargo deny check
-   scripts/public-api.sh check
-   scripts/package-check.sh --allow-dirty
-   scripts/live-test.sh
+   ```bash
+   git tag -a v3.12.0 "$verified_main_sha" -m "xui-rs 3.12.0"
+   test "$(git cat-file -t refs/tags/v3.12.0)" = tag
+   test "$(git rev-parse 'v3.12.0^{commit}')" = "$verified_main_sha"
+   git push origin refs/tags/v3.12.0
    ```
 
-4. Merge the release-preparation commit and wait for all required `main` CI
-   checks.
-5. A separate manual `Release` rehearsal is optional. After successful CI on
-   the release commit in `main`, proceed directly to the tag. Use the manual
-   workflow only when a non-publishing rehearsal is explicitly needed.
-6. Create and push the exact annotated tag, for example:
-
-   ```console
-   git tag -a v3.0.0 -m "xui-rs 3.0.0"
-   git push origin v3.0.0
-   ```
-
-7. Review and approve the protected `release` deployment. The workflow checks
-   that the tag equals the Cargo package version, proves the annotated tag is
-   reachable from `main`, tests the extracted `.crate` with its packaged tests,
-   examples, doctests, and documentation, repeats MSRV and macOS/Windows
-   portability checks, exercises the official 3x-ui container, reproduces the
-   verified package across jobs, records signed SLSA provenance, publishes
-   through crates.io trusted publishing, and finally creates the GitHub release.
-
-The publish job is safe to rerun after a partial external failure. If the
-version already exists on crates.io, the workflow continues only when its
-published SHA-256 exactly matches the independently verified artifact; it can
-then repair a missing GitHub release or replace its attached copy.
+6. Release checks provenance against `origin/main`, builds and tests the
+   unpacked archive, runs isolated panel tests and waits for environment
+   approval where configured. The publishing job reproduces the crate,
+   compares it byte for byte, attests it and uses OIDC for crates.io.
+   GitHub receives the same file and the checked CHANGELOG notes.
 
 ## Verification and recovery
 
-Download the `.crate` file from the GitHub release and verify its provenance:
+Verify the Git tag, GitHub assets and notes, registry checksum, attestation,
+read-only registry Quick Start job and [docs.rs](https://docs.rs/xui-rs/3.12.0/).
+Documentation indexing is independent of package publication.
 
 ```console
-gh attestation verify xui-rs-3.0.0.crate --repo LineGM/xui-rs
-cargo info xui-rs@3.0.0
+gh attestation verify xui-rs-3.12.0.crate --repo LineGM/xui-rs
 ```
 
-Published crates.io versions are immutable. If a release is defective, yank
-that exact version, document the reason, and publish a new patch version; never
-attempt to replace an existing archive or move its tag.
+If a job fails, inventory what already exists before retrying. On the same
+tag the publisher skips an identical, non-yanked registry version. It checks
+existing release notes and asset bytes before adding a missing asset.
+Retry only failed jobs. Retry registry resolution separately if indexing
+lags. Never move a tag, overwrite a published file or reuse a registry
+version. A conflicting checksum or a need for a second release for the same
+panel tag requires a separate owner decision.
 
 The policy enforced by `deny.toml` covers all enabled features and Linux,
 macOS, and Windows dependency graphs. RustSec advisories, yanked packages,

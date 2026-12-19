@@ -486,3 +486,39 @@ fn proxy_config_is_cheap_to_share_across_builders() {
         .proxy_url("https://proxy.example:8443")
         .unwrap();
 }
+
+#[tokio::test]
+async fn untrusted_https_proxy_fails_before_connect_without_falling_back() {
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+
+    let identity = include_bytes!("fixtures/websocket-test-identity.pem");
+    let tls = rustls::ServerConfig::builder()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from_pem_slice(identity).unwrap()],
+            PrivateKeyDer::from_pem_slice(identity).unwrap(),
+        )
+        .unwrap();
+    let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(tls));
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        assert!(acceptor.accept(tcp).await.is_err());
+    });
+
+    let client = Client::builder("https://panel.invalid/nested/")
+        .unwrap()
+        .proxy_url(format!("https://{address}"))
+        .unwrap()
+        .build()
+        .unwrap();
+    assert!(matches!(
+        client.events().connect().await,
+        Err(Error::Proxy {
+            scheme: ProxyScheme::Https,
+            ..
+        })
+    ));
+    server.await.unwrap();
+}

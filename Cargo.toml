@@ -1,6 +1,6 @@
 [package]
 name = "xui-rs"
-version = "3.0.0"
+version = "3.12.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Gleb Gudkov <GudkovGO@tutamail.com>"]
@@ -24,34 +24,75 @@ include = [
     "Cargo.toml",
     "CHANGELOG.md",
     "README.md",
+    "README.ru.md",
+    ".env.example",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
     "LICENSE",
 ]
 
+[features]
+default = ["events", "proxy", "node-zstd"]
+events = [
+    "dep:futures-util",
+    "dep:httparse",
+    "dep:rustls-native-certs",
+    "dep:tokio-rustls",
+    "dep:tokio-tungstenite",
+    "tokio/io-util",
+    "tokio/net",
+    "tokio/time",
+]
+proxy = ["dep:tokio-socks", "reqwest/socks"]
+node-zstd = ["dep:zstd"]
+
 [dependencies]
 base64 = "0.23.1"
-futures-util = "0.3.34"
-httparse = "1.10.1"
+futures-util = { version = "0.3.34", optional = true, default-features = false, features = ["std", "sink"] }
+httparse = { version = "1.10.1", optional = true }
 percent-encoding = "2.3.2"
-reqwest = { version = "0.13.5", features = ["cookies", "form", "json", "multipart", "query", "socks"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "cookies", "form", "json", "multipart", "query"] }
 rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
-rustls-native-certs = "0.8.5"
+rustls-native-certs = { version = "0.8.5", optional = true }
 secrecy = "0.10.3"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-sha2 = "0.11.3"
+sha2 = { version = "0.11.3", default-features = false }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["io-util", "net", "sync", "time"] }
-tokio-rustls = "0.26.6"
-tokio-socks = "0.5.3"
-tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect", "rustls-tls-native-roots"] }
-tracing = "0.1.44"
+tokio = { version = "1.54.1", default-features = false, features = ["sync"] }
+tokio-rustls = { version = "0.26.6", optional = true, default-features = false, features = ["aws_lc_rs", "tls12", "logging"] }
+tokio-socks = { version = "0.5.3", optional = true }
+tokio-tungstenite = { version = "0.30.0", optional = true, default-features = false, features = ["handshake", "rustls-tls-native-roots"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
 url = "2.5.9"
-zstd = { version = "0.14.5", default-features = false }
+zstd = { version = "0.14.5", optional = true, default-features = false }
 
 [dev-dependencies]
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 tracing-subscriber = { version = "0.3.23", features = ["fmt"] }
 wiremock = "0.6.5"
+
+[[example]]
+name = "events"
+required-features = ["events"]
+
+[[example]]
+name = "proxy"
+required-features = ["proxy"]
+
+[[test]]
+name = "events"
+required-features = ["events"]
+
+[[test]]
+name = "proxy"
+required-features = ["events", "proxy"]
+
+[[test]]
+name = "live"
+required-features = ["events", "node-zstd"]
 
 [package.metadata.docs.rs]
 all-features = true

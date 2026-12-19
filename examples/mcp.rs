@@ -1,12 +1,12 @@
 //! Discovers the optional stateless MCP tool inventory.
 
-use xui_rs::{Client, McpImplementation, McpResponse, McpToolset};
+mod common;
+
+use xui_rs::{McpImplementation, McpResponse, McpToolset};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder(std::env::var("XUI_URL")?)?
-        .bearer_token(std::env::var("XUI_API_TOKEN")?)
-        .build()?;
+async fn main() -> common::Result<()> {
+    let client = common::panel()?;
     let mcp = client.mcp().with_toolsets(&[McpToolset::Server]);
     let implementation = McpImplementation {
         name: "xui-rs-example".into(),
@@ -14,30 +14,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         title: None,
     };
     match mcp.initialize(&implementation).await? {
-        McpResponse::Success { result } => {
-            println!(
-                "{} speaking MCP {}",
-                result.server_info.name, result.protocol_version
-            );
-        }
-        McpResponse::Failure { error } => return Err(std::io::Error::other(error.message).into()),
+        McpResponse::Success { .. } => println!("MCP initialized"),
+        McpResponse::Failure { .. } => return Err("MCP initialization failed".into()),
     }
     mcp.initialized().await?;
     let mut cursor = None;
     loop {
         match mcp.list_tools(cursor.as_deref()).await? {
             McpResponse::Success { result } => {
-                for tool in result.tools {
-                    println!("{}", tool.name);
-                }
+                println!("{} tools on this page", result.tools.len());
                 cursor = result.next_cursor;
                 if cursor.is_none() {
                     break;
                 }
             }
-            McpResponse::Failure { error } => {
-                return Err(std::io::Error::other(error.message).into());
-            }
+            McpResponse::Failure { .. } => return Err("Tool discovery failed".into()),
         }
     }
     Ok(())

@@ -1,12 +1,12 @@
 #![allow(missing_docs)]
 
-use xui_rs::{Client, ClientPageRequest, ClientSort, ClientStatusFilter, SortOrder};
+mod common;
+
+use xui_rs::{ClientPageRequest, ClientSort, ClientStatusFilter, SortOrder};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder(std::env::var("XUI_URL")?)?
-        .bearer_token(std::env::var("XUI_API_TOKEN")?)
-        .build()?;
+async fn main() -> common::Result<()> {
+    let client = common::panel()?;
 
     let page = client
         .clients()
@@ -24,18 +24,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         page.filtered,
         page.summary.online_count
     );
-    for row in page.items {
-        println!(
-            "{}: {} bytes used",
-            row.email,
-            row.traffic.map_or(0, |t| t.up + t.down)
-        );
-    }
-
-    if let Some(email) = std::env::var_os("XUI_CLIENT_EMAIL") {
-        let email = email
-            .into_string()
-            .map_err(|_| std::io::Error::other("XUI_CLIENT_EMAIL must be UTF-8"))?;
+    if std::env::var_os("XUI_CLIENT_EMAIL").is_some() {
+        let email = common::required("XUI_CLIENT_EMAIL")?;
         let usage = client.clients().usage_history(&email).await?;
         println!("{} closed accounting windows", usage.windows.len());
     }
