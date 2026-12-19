@@ -346,29 +346,27 @@ fn typed_transport_edits_preserve_open_json_and_explicit_empty_values() {
     });
     config.sniffing = json!({"routeOnly":true, "future":{}, "domainsExcluded":["private"]});
     config
-        .set_tcp(TcpSettings {
-            accept_proxy_protocol: Some(false),
-        })
+        .set_tcp(TcpSettings::new().with_accept_proxy_protocol(false))
         .unwrap();
     assert_eq!(config.stream_settings["network"], "tcp");
     config
-        .set_websocket(&WebSocketSettings {
-            path: Some("/private".into()),
-            heartbeat_period: Some(0),
-            ..Default::default()
-        })
+        .set_websocket(
+            &WebSocketSettings::new()
+                .with_path("/private")
+                .with_heartbeat_period(0),
+        )
         .unwrap();
     config
-        .set_sniffing(&SniffingSettings {
-            enabled: Some(false),
-            dest_override: Some(vec![
-                SniffingDestination::Http,
-                SniffingDestination::Tls,
-                SniffingDestination::Quic,
-                SniffingDestination::FakeDns,
-            ]),
-            ..Default::default()
-        })
+        .set_sniffing(
+            &SniffingSettings::new()
+                .with_enabled(false)
+                .with_dest_override(vec![
+                    SniffingDestination::Http,
+                    SniffingDestination::Tls,
+                    SniffingDestination::Quic,
+                    SniffingDestination::FakeDns,
+                ]),
+        )
         .unwrap();
 
     let value = serde_json::to_value(&config).unwrap();
@@ -393,16 +391,10 @@ fn typed_transport_edits_preserve_open_json_and_explicit_empty_values() {
     assert_eq!(decoded, config);
     assert!(!format!("{decoded:?}").contains("private"));
     decoded
-        .set_websocket(&WebSocketSettings {
-            host: Some(String::new()),
-            ..Default::default()
-        })
+        .set_websocket(&WebSocketSettings::new().with_host(""))
         .unwrap();
     decoded
-        .set_sniffing(&SniffingSettings {
-            dest_override: Some(vec![]),
-            ..Default::default()
-        })
+        .set_sniffing(&SniffingSettings::new().with_dest_override(vec![]))
         .unwrap();
     assert_eq!(decoded.stream_settings["wsSettings"]["host"], "");
     assert_eq!(decoded.stream_settings["wsSettings"]["path"], "/private");
@@ -437,4 +429,26 @@ fn transport_edits_create_objects_and_reject_malformed_fragments_without_data_lo
         assert!(!error.to_string().contains("private"));
         assert_eq!(config, before);
     }
+}
+
+#[test]
+fn xray_builders_distinguish_omission_and_redact_private_values() {
+    use xui_rs::{SniffingSettings, TcpSettings, WebSocketSettings};
+
+    assert_eq!(json!(TcpSettings::new()), json!({}));
+    assert_eq!(json!(WebSocketSettings::new()), json!({}));
+    assert_eq!(json!(SniffingSettings::new()), json!({}));
+    let websocket = WebSocketSettings::new()
+        .with_path("/private")
+        .with_host("private.example")
+        .with_accept_proxy_protocol(false);
+    assert!(!format!("{websocket:?}").contains("private"));
+    assert_eq!(
+        json!(websocket),
+        json!({"path":"/private","host":"private.example","acceptProxyProtocol":false})
+    );
+    let sniffing = SniffingSettings::new()
+        .with_metadata_only(false)
+        .with_route_only(false);
+    assert_eq!(json!(sniffing), json!({"metadataOnly":false,"routeOnly":false}));
 }

@@ -7,15 +7,31 @@ use crate::{Error, Result};
 /// Edits to Xray's `tcpSettings`. Omitted fields and custom headers survive.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct TcpSettings {
     /// Accept the PROXY protocol from a trusted upstream.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accept_proxy_protocol: Option<bool>,
 }
 
+impl TcpSettings {
+    /// Start with no field edits.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Set whether the TCP listener accepts the PROXY protocol.
+    #[must_use]
+    pub const fn with_accept_proxy_protocol(mut self, value: bool) -> Self {
+        self.accept_proxy_protocol = Some(value);
+        self
+    }
+}
+
 /// Edits to `wsSettings`. Paths and host overrides may contain private data.
 #[derive(Clone, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct WebSocketSettings {
     /// Accept the PROXY protocol from a trusted upstream.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -29,6 +45,53 @@ pub struct WebSocketSettings {
     /// Heartbeat interval in seconds. Zero disables heartbeats.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub heartbeat_period: Option<u32>,
+}
+
+impl WebSocketSettings {
+    /// Start with no field edits.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Set whether the listener accepts the PROXY protocol.
+    #[must_use]
+    pub const fn with_accept_proxy_protocol(mut self, value: bool) -> Self {
+        self.accept_proxy_protocol = Some(value);
+        self
+    }
+
+    /// Set the request path, including an explicit empty path.
+    #[must_use]
+    pub fn with_path(mut self, value: impl Into<String>) -> Self {
+        self.path = Some(value.into());
+        self
+    }
+
+    /// Set the HTTP Host override.
+    #[must_use]
+    pub fn with_host(mut self, value: impl Into<String>) -> Self {
+        self.host = Some(value.into());
+        self
+    }
+
+    /// Set heartbeat seconds. Zero disables heartbeats.
+    #[must_use]
+    pub const fn with_heartbeat_period(mut self, value: u32) -> Self {
+        self.heartbeat_period = Some(value);
+        self
+    }
+}
+
+impl std::fmt::Debug for WebSocketSettings {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("WebSocketSettings")
+            .field("accept_proxy_protocol", &self.accept_proxy_protocol)
+            .field("path", &self.path.as_ref().map(|_| "[REDACTED]"))
+            .field("host", &self.host.as_ref().map(|_| "[REDACTED]"))
+            .field("heartbeat_period", &self.heartbeat_period)
+            .finish()
+    }
 }
 
 /// Destination protocols supported by the panel's sniffing form.
@@ -49,6 +112,7 @@ pub enum SniffingDestination {
 /// Edits to Xray sniffing. Omitted values leave the original keys untouched.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct SniffingSettings {
     /// Enable or disable sniffing.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -62,6 +126,41 @@ pub struct SniffingSettings {
     /// Use the detected destination only for routing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub route_only: Option<bool>,
+}
+
+impl SniffingSettings {
+    /// Start with no field edits.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Enable or disable sniffing.
+    #[must_use]
+    pub const fn with_enabled(mut self, value: bool) -> Self {
+        self.enabled = Some(value);
+        self
+    }
+
+    /// Replace destination overrides. An empty list clears them.
+    #[must_use]
+    pub fn with_dest_override(mut self, value: Vec<SniffingDestination>) -> Self {
+        self.dest_override = Some(value);
+        self
+    }
+
+    /// Set whether to inspect only metadata.
+    #[must_use]
+    pub const fn with_metadata_only(mut self, value: bool) -> Self {
+        self.metadata_only = Some(value);
+        self
+    }
+
+    /// Set whether detected destinations affect routing only.
+    #[must_use]
+    pub const fn with_route_only(mut self, value: bool) -> Self {
+        self.route_only = Some(value);
+        self
+    }
 }
 
 fn fields(settings: &impl Serialize) -> Result<Map<String, Value>> {

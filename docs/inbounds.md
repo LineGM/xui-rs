@@ -44,6 +44,9 @@ async fn example(client: &Client, id: i64) -> xui_rs::Result<()> {
 For enable switches, prefer `set_enabled`; the dedicated upstream endpoint
 does not resend potentially thousands of client settings.
 
+Subscription sort indices can be negative. Creation normalizes omitted
+and zero indices to one. The dedicated setter rejects zero.
+
 ## Xray JSON
 
 `settings`, `stream_settings`, and `sniffing` remain `serde_json::Value` on
@@ -51,6 +54,11 @@ purpose. Their shape depends on the selected Xray protocol, transport,
 security layer, and installed Xray version; pretending they have one closed
 schema would reject valid panel configurations. All surrounding panel models
 and response envelopes are strongly typed.
+
+Start with `TcpSettings::new()`, `WebSocketSettings::new()` or
+`SniffingSettings::new()`. These non-exhaustive types expose chainable
+setters. For example, `WebSocketSettings::new().with_path("").with_heartbeat_period(0)`
+clears the path and disables heartbeats while leaving the host unchanged.
 
 For common changes use `set_tcp`, `set_websocket` and `set_sniffing` on
 `InboundConfig`. See [the example](../examples/inbounds.rs). The transport

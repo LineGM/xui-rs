@@ -17,18 +17,15 @@ async fn main() -> common::Result<()> {
     let mut config = InboundConfig::new(InboundProtocol::Vless, 443);
     "managed-by-xui-rs".clone_into(&mut config.remark);
     config.settings = serde_json::json!({ "clients": [] });
-    config.set_tcp(TcpSettings::default())?;
-    config.set_sniffing(&SniffingSettings {
-        enabled: Some(true),
-        dest_override: Some(vec![SniffingDestination::Http, SniffingDestination::Tls]),
-        ..Default::default()
-    })?;
+    config.set_tcp(TcpSettings::new().with_accept_proxy_protocol(false))?;
+    config.set_sniffing(
+        &SniffingSettings::new()
+            .with_enabled(true)
+            .with_dest_override(vec![SniffingDestination::Http, SniffingDestination::Tls]),
+    )?;
 
     // To switch to WebSocket, keep sibling settings and edit only this transport.
-    config.set_websocket(&WebSocketSettings {
-        path: Some("/stream".into()),
-        ..Default::default()
-    })?;
+    config.set_websocket(&WebSocketSettings::new().with_path("/stream"))?;
     println!("Prepared a local inbound configuration");
     Ok(())
 }
