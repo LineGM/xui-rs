@@ -111,7 +111,9 @@ mod tests {
                 }))
             };
             fixtures::endpoint("POST", "clients/bulkAdjust")
-                .and(matchers::body_partial_json(json!({"emails":["sample"],"addDays":30})))
+                .and(matchers::body_partial_json(
+                    json!({"emails":["sample"],"addDays":30}),
+                ))
                 .respond_with(response)
                 .expect(1)
                 .mount(&server)

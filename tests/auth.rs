@@ -227,9 +227,11 @@ async fn session_write_replays_only_with_a_fresh_token_and_stops_at_two_attempts
         Mock::given(matchers::method("POST"))
             .and(matchers::path(ADJUST))
             .and(matchers::header("x-csrf-token", "fresh"))
-            .respond_with(ResponseTemplate::new(second_status).set_body_json(serde_json::json!({
-                "success": true, "obj": {"adjusted": 1}
-            })))
+            .respond_with(
+                ResponseTemplate::new(second_status).set_body_json(serde_json::json!({
+                    "success": true, "obj": {"adjusted": 1}
+                })),
+            )
             .expect(u64::from(replay))
             .mount(&server)
             .await;
