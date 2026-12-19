@@ -13,8 +13,10 @@ use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::Mutex;
 use url::Url;
 
+#[cfg(feature = "proxy")]
+use crate::ProxyConfig;
 use crate::{
-    AuthApi, Error, NodeConfigEncoding, ProxyConfig, Result,
+    AuthApi, Error, NodeConfigEncoding, Result,
     nodes::wire::{MASTER_PUSH_HEADER, NodeEnvelope},
     response::ApiResponse,
     transport::{self, ErrorUrlPolicy},
@@ -65,6 +67,7 @@ pub struct ClientBuilder {
     connect_timeout: Duration,
     user_agent: String,
     accept_invalid_certs: bool,
+    #[cfg(feature = "proxy")]
     proxy: Option<ProxyConfig>,
     response_body_limit: usize,
     download_body_limit: usize,
@@ -72,8 +75,8 @@ pub struct ClientBuilder {
 
 impl std::fmt::Debug for ClientBuilder {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("ClientBuilder")
+        let mut debug = formatter.debug_struct("ClientBuilder");
+        debug
             .field("server_origin", &origin(&self.base_url))
             .field(
                 "authentication",
@@ -87,8 +90,10 @@ impl std::fmt::Debug for ClientBuilder {
             .field("user_agent", &self.user_agent)
             .field("accept_invalid_certs", &self.accept_invalid_certs)
             .field("node_tls_identity", &self.node_tls_identity.is_some())
-            .field("node_push", &self.node_push)
-            .field("proxy", &self.proxy.as_ref().map(ProxyConfig::scheme))
+            .field("node_push", &self.node_push);
+        #[cfg(feature = "proxy")]
+        debug.field("proxy", &self.proxy.as_ref().map(ProxyConfig::scheme));
+        debug
             .field("response_body_limit", &self.response_body_limit)
             .field("download_body_limit", &self.download_body_limit)
             .finish()
@@ -106,6 +111,7 @@ impl ClientBuilder {
             connect_timeout: DEFAULT_CONNECT_TIMEOUT,
             user_agent: DEFAULT_USER_AGENT.to_owned(),
             accept_invalid_certs: false,
+            #[cfg(feature = "proxy")]
             proxy: None,
             response_body_limit: DEFAULT_API_RESPONSE_BODY_LIMIT,
             download_body_limit: DEFAULT_DOWNLOAD_RESPONSE_BODY_LIMIT,
@@ -198,6 +204,7 @@ impl ClientBuilder {
         self
     }
 
+    #[cfg(feature = "proxy")]
     /// Routes panel HTTP requests and WebSocket connections through an
     /// explicit proxy.
     ///
@@ -209,6 +216,7 @@ impl ClientBuilder {
         self
     }
 
+    #[cfg(feature = "proxy")]
     /// Parses and configures a credential-free proxy URL.
     ///
     /// # Errors
@@ -219,6 +227,7 @@ impl ClientBuilder {
         Ok(self.proxy(ProxyConfig::new(proxy_url)?))
     }
 
+    #[cfg(feature = "proxy")]
     /// Removes a previously configured explicit proxy.
     pub fn no_proxy(mut self) -> Self {
         self.proxy = None;
@@ -262,6 +271,7 @@ impl ClientBuilder {
                 "bearer token must not be empty".to_owned(),
             ));
         }
+        #[cfg(feature = "proxy")]
         if self.node_tls_identity.is_some()
             && self
                 .proxy
@@ -288,7 +298,9 @@ impl ClientBuilder {
             .user_agent(self.user_agent.clone())
             .danger_accept_invalid_certs(self.accept_invalid_certs);
         let uses_mutual_tls = self.node_tls_identity.is_some();
-        let server_roots = if let Some(identity) = self.node_tls_identity {
+        #[cfg(feature = "events")]
+        let mut server_roots = Vec::new();
+        if let Some(identity) = self.node_tls_identity {
             let http_roots = identity
                 .server_roots
                 .iter()
@@ -301,10 +313,12 @@ impl ClientBuilder {
                 .identity(identity.identity)
                 .tls_certs_merge(http_roots)
                 .redirect(reqwest::redirect::Policy::none());
-            identity.server_roots
-        } else {
-            Vec::new()
-        };
+            #[cfg(feature = "events")]
+            {
+                server_roots = identity.server_roots;
+            }
+        }
+        #[cfg(feature = "proxy")]
         if let Some(proxy) = &self.proxy {
             http_builder = http_builder.proxy(proxy.reqwest_proxy()?);
         }
@@ -318,14 +332,19 @@ impl ClientBuilder {
                 base_url: self.base_url,
                 bearer_token: self.bearer_token,
                 uses_mutual_tls,
+                #[cfg(feature = "events")]
                 server_roots,
                 node_push: self.node_push,
                 cookie_jar,
                 csrf_token: Mutex::new(None),
                 session_writes: Mutex::new(()),
+                #[cfg(feature = "events")]
                 connect_timeout: self.connect_timeout,
+                #[cfg(feature = "events")]
                 user_agent: self.user_agent,
+                #[cfg(feature = "events")]
                 accept_invalid_certs: self.accept_invalid_certs,
+                #[cfg(feature = "proxy")]
                 proxy: self.proxy,
                 response_body_limit: self.response_body_limit,
                 download_body_limit: self.download_body_limit,
@@ -350,11 +369,13 @@ pub struct Client {
 
 impl std::fmt::Debug for Client {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("Client")
+        let mut debug = formatter.debug_struct("Client");
+        debug
             .field("server_origin", &origin(&self.inner.base_url))
-            .field("authentication", &self.authentication_kind())
-            .field("proxy", &self.inner.proxy.as_ref().map(ProxyConfig::scheme))
+            .field("authentication", &self.authentication_kind());
+        #[cfg(feature = "proxy")]
+        debug.field("proxy", &self.inner.proxy.as_ref().map(ProxyConfig::scheme));
+        debug
             .field("response_body_limit", &self.inner.response_body_limit)
             .field("download_body_limit", &self.inner.download_body_limit)
             .finish_non_exhaustive()
@@ -366,14 +387,19 @@ struct Inner {
     base_url: Url,
     bearer_token: Option<SecretString>,
     uses_mutual_tls: bool,
+    #[cfg(feature = "events")]
     server_roots: Vec<CertificateDer<'static>>,
     node_push: Option<NodeConfigEncoding>,
     cookie_jar: Arc<Jar>,
     csrf_token: Mutex<Option<CachedCsrfToken>>,
     session_writes: Mutex<()>,
+    #[cfg(feature = "events")]
     connect_timeout: Duration,
+    #[cfg(feature = "events")]
     user_agent: String,
+    #[cfg(feature = "events")]
     accept_invalid_certs: bool,
+    #[cfg(feature = "proxy")]
     proxy: Option<ProxyConfig>,
     response_body_limit: usize,
     download_body_limit: usize,
@@ -485,6 +511,7 @@ impl Client {
         crate::RealityWatchApi::new(self)
     }
 
+    #[cfg(feature = "events")]
     /// Accesses the authenticated real-time event stream.
     pub const fn events(&self) -> crate::EventsApi<'_> {
         crate::EventsApi::new(self)
@@ -506,22 +533,27 @@ impl Client {
         self.inner.cookie_jar.cookies(url)
     }
 
+    #[cfg(feature = "events")]
     pub(crate) fn connect_timeout(&self) -> Duration {
         self.inner.connect_timeout
     }
 
+    #[cfg(feature = "events")]
     pub(crate) fn user_agent(&self) -> &str {
         &self.inner.user_agent
     }
 
+    #[cfg(feature = "events")]
     pub(crate) fn accepts_invalid_certs(&self) -> bool {
         self.inner.accept_invalid_certs
     }
 
+    #[cfg(feature = "events")]
     pub(crate) fn server_roots(&self) -> &[CertificateDer<'static>] {
         &self.inner.server_roots
     }
 
+    #[cfg(all(feature = "events", feature = "proxy"))]
     pub(crate) fn proxy(&self) -> Option<&ProxyConfig> {
         self.inner.proxy.as_ref()
     }

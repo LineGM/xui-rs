@@ -128,8 +128,11 @@ intentional use.
 
 `nodes().capabilities()` reads `X-3x-Node-Caps` from the connected panel.
 A managing client can set `ClientBuilder::node_push` to match the upstream
-master-push header and checksum. Use `NodeConfigEncoding::Zstd` after the node
-advertises Zstandard support, or `Identity` for an uncompressed JSON envelope.
+master-push header and checksum. Use `NodeConfigEncoding::Identity` for an
+uncompressed JSON envelope. The [`node-zstd` feature](cargo-features.md)
+adds `NodeConfigEncoding::Zstd` for peers advertising Zstandard support.
+Capabilities are readable in either build. Concurrent node operations can
+succeed on only a subset of targets. Reconcile each node before retrying.
 
 Fetch `inbounds().traffic_snapshot(None)` for the current topology and counters.
 Keep the validated topology and attachments together with the returned revision.

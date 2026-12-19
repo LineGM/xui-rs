@@ -2,7 +2,7 @@
 //!
 //! API tokens are the preferred authentication mechanism for automation.
 //! Cookie sessions remain available for username/password and 2FA login flows,
-//! and are required by the authenticated [`events`] stream.
+//! and are required by the authenticated WebSocket stream (`events` feature).
 //!
 //! # Quick start
 //!
@@ -22,19 +22,26 @@
 //!
 //! Types are available both from the crate root for concise imports and from
 //! domain modules such as [`inbounds`], [`clients`], [`server`], [`settings`],
-//! [`hosts`], [`nodes`], [`panel`], [`events`], and [`subscription`] for
+//! [`hosts`], [`nodes`], [`panel`], and [`subscription`] for
 //! discoverable API documentation.
+//!
+//! The default features are `events` (authenticated WebSocket), `proxy`
+//! (explicit proxy routing), and `node-zstd` (compressed node pushes).
+//! Without defaults, panel and subscription HTTP, cookie and token auth,
+//! mutual TLS and identity-encoded node pushes remain available.
 
 pub mod auth;
 pub mod client;
 pub mod clients;
 pub mod error;
+#[cfg(feature = "events")]
 pub mod events;
 pub mod hosts;
 pub mod inbounds;
 pub mod mcp;
 pub mod nodes;
 pub mod panel;
+#[cfg(feature = "proxy")]
 pub mod proxy;
 pub mod reality_watch;
 mod response;
@@ -72,6 +79,7 @@ pub use clients::{
     WireGuardInboundDevices,
 };
 pub use error::{Error, ErrorKind, Result};
+#[cfg(feature = "events")]
 pub use events::{
     ClientStatsUpdate, ClientTrafficSource, EventMessageType, EventStream, EventsApi,
     InboundTrafficSummary, Invalidation, NotificationLevel, PanelEvent, PanelEventKind,
@@ -105,6 +113,7 @@ pub use nodes::{
     NodeUpdateResult, NodeView, NodesApi, RemoteInboundOption, RemoteInboundProtocol,
 };
 pub use panel::{OpenApiDocument, PanelApi, Sponsor, SponsorList, SponsorLogo};
+#[cfg(feature = "proxy")]
 pub use proxy::{ProxyConfig, ProxyError, ProxyScheme};
 pub use reality_watch::{
     RealityWatchApi, RealityWatchConfig, RealityWatchEvent, RealityWatchStatus,

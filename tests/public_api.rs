@@ -1,15 +1,15 @@
 #![allow(missing_docs)]
 
-use std::{fmt::Debug, time::Duration};
+use std::fmt::Debug;
+#[cfg(feature = "events")]
+use std::time::Duration;
 
 use reqwest::{Method, StatusCode};
 use url::Url;
 use xui_rs::{
-    Client, ClientBuilder, Error, ErrorKind, EventStream, PanelEvent, ProxyConfig, ProxyError,
-    ProxyScheme, SubscriptionClient, SubscriptionClientBuilder, WebSocketClose,
+    Client, ClientBuilder, Error, ErrorKind, SubscriptionClient, SubscriptionClientBuilder,
     auth::{AuthApi, LoginRequest},
     clients::ClientsApi,
-    events::EventsApi,
     hosts::HostsApi,
     inbounds::InboundsApi,
     nodes::NodesApi,
@@ -20,6 +20,11 @@ use xui_rs::{
     subscription_balancers::SubscriptionBalancersApi,
 };
 
+#[cfg(feature = "events")]
+use xui_rs::{EventStream, PanelEvent, WebSocketClose, events::EventsApi};
+#[cfg(feature = "proxy")]
+use xui_rs::{ProxyConfig, ProxyError, ProxyScheme};
+
 macro_rules! assert_root_reexports {
     ($module:ident => $($name:ident),+ $(,)?) => {
         $(let _: Option<xui_rs::$name> = None::<xui_rs::$module::$name>;)+
@@ -27,6 +32,7 @@ macro_rules! assert_root_reexports {
 }
 
 fn assert_send_sync<T: Send + Sync>() {}
+#[cfg(feature = "events")]
 fn assert_send_unpin<T: Send + Unpin>() {}
 fn assert_send_value<T: Send>(_: T) {}
 fn assert_copy<T: Copy>() {}
@@ -39,9 +45,12 @@ fn core_and_accessor_types_keep_their_async_trait_contracts() {
     assert_send_sync::<ClientBuilder>();
     assert_send_sync::<SubscriptionClient>();
     assert_send_sync::<SubscriptionClientBuilder>();
+    #[cfg(feature = "proxy")]
     assert_send_sync::<ProxyConfig>();
+    #[cfg(feature = "events")]
     assert_send_unpin::<EventStream>();
     assert_error::<Error>();
+    #[cfg(feature = "proxy")]
     assert_error::<ProxyError>();
 
     assert_copy::<AuthApi<'static>>();
@@ -53,14 +62,19 @@ fn core_and_accessor_types_keep_their_async_trait_contracts() {
     assert_copy::<HostsApi<'static>>();
     assert_copy::<NodesApi<'static>>();
     assert_copy::<PanelApi<'static>>();
+    #[cfg(feature = "events")]
     assert_copy::<EventsApi<'static>>();
     assert_copy::<SubscriptionBalancersApi<'static>>();
 
     assert_debug::<LoginRequest>();
+    #[cfg(feature = "events")]
     assert_debug::<PanelEvent>();
+    #[cfg(feature = "events")]
     assert_debug::<WebSocketClose>();
     assert_debug::<SubscriptionMetadata>();
+    #[cfg(feature = "proxy")]
     assert_debug::<ProxyConfig>();
+    #[cfg(feature = "proxy")]
     assert_copy::<ProxyScheme>();
     assert_copy::<xui_rs::TrafficPolicy>();
 }
@@ -81,6 +95,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
         ClientsByGuid, DeletedCount, GroupName, GroupSummary, LastOnlineByEmail, SortOrder, TrafficPolicy,
     );
     assert_root_reexports!(error => Error, ErrorKind);
+    #[cfg(feature = "events")]
     assert_root_reexports!(events =>
         ClientStatsUpdate, EventMessageType, EventStream, InboundTrafficSummary, Invalidation,
         NotificationLevel, PanelEvent, PanelEventKind, PanelNotification, TrafficDelta,
@@ -102,6 +117,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
         RemoteInboundOption, RemoteInboundProtocol,
     );
     assert_root_reexports!(panel => OpenApiDocument);
+    #[cfg(feature = "proxy")]
     assert_root_reexports!(proxy => ProxyConfig, ProxyError, ProxyScheme);
     assert_root_reexports!(server =>
         AmneziaWgLogs, AmneziaWgPeerActivity, AmneziaWgStatus, AppStats, ClientIpObservation, ClientIpRecord, DatabaseFile, DiskIo, EchKeyPair,
@@ -135,6 +151,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
 
     let _: Option<xui_rs::AuthApi<'static>> = None::<xui_rs::auth::AuthApi<'static>>;
     let _: Option<xui_rs::ClientsApi<'static>> = None::<xui_rs::clients::ClientsApi<'static>>;
+    #[cfg(feature = "events")]
     let _: Option<xui_rs::EventsApi<'static>> = None::<xui_rs::events::EventsApi<'static>>;
     let _: Option<xui_rs::HostsApi<'static>> = None::<xui_rs::hosts::HostsApi<'static>>;
     let _: Option<xui_rs::InboundsApi<'static>> = None::<xui_rs::inbounds::InboundsApi<'static>>;
@@ -174,6 +191,7 @@ fn v312_reexports_name_the_same_domain_types() {
         KeepAlive, KeepAliveRange, TrafficWindowReason, WireGuardDevice, WireGuardDevicePatch,
         WireGuardDevices, WireGuardInboundDevices,
     );
+    #[cfg(feature = "events")]
     assert_root_reexports!(events => ClientTrafficSource);
     assert_root_reexports!(inbounds =>
         AmneziaWgKernelBlocker, AmneziaWgKernelBlockerCode, AmneziaWgKernelReadiness,
@@ -218,6 +236,7 @@ fn representative_endpoint_futures_remain_send_for_multithreaded_runtimes() {
     assert_send_value(client.hosts().list());
     assert_send_value(client.nodes().list());
     assert_send_value(client.panel().openapi());
+    #[cfg(feature = "events")]
     assert_send_value(client.events().connect());
     assert_send_value(client.subscription_balancers().list());
 
@@ -271,8 +290,13 @@ fn error_introspection_does_not_require_destructuring_variants() {
     assert_eq!(oversized.method(), Some(&Method::GET));
     assert_eq!(oversized.url(), Some(&url));
 
+}
+
+#[cfg(feature = "events")]
+#[test]
+fn event_connect_timeout_preserves_its_kind() {
     let timeout = Error::WebSocketConnectTimeout {
-        url: Box::new(url),
+        url: Box::new(Url::parse("wss://panel.example/ws").unwrap()),
         timeout: Duration::from_secs(10),
     };
     assert_eq!(timeout.kind(), ErrorKind::WebSocketConnectTimeout);

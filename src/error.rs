@@ -1,10 +1,13 @@
 //! Typed SDK errors and transport-independent error introspection.
 
 use reqwest::{Method, StatusCode};
-use std::{fmt, string::FromUtf8Error, time::Duration};
+#[cfg(feature = "events")]
+use std::time::Duration;
+use std::{fmt, string::FromUtf8Error};
 use thiserror::Error;
 use url::Url;
 
+#[cfg(feature = "proxy")]
 use crate::{ProxyError, ProxyScheme};
 
 /// Stable category for an [`enum@Error`] without exposing its variant fields.
@@ -39,14 +42,19 @@ pub enum ErrorKind {
     Decode,
     /// Invalid UTF-8 response body.
     Utf8,
+    #[cfg(feature = "events")]
     /// WebSocket connection timeout.
     WebSocketConnectTimeout,
+    #[cfg(feature = "events")]
     /// WebSocket handshake, transport, or protocol failure.
     WebSocket,
+    #[cfg(feature = "proxy")]
     /// Explicit outbound proxy connection or negotiation failure.
     Proxy,
+    #[cfg(feature = "events")]
     /// WebSocket event JSON decoding failure.
     EventDecode,
+    #[cfg(feature = "events")]
     /// Unsupported WebSocket application frame.
     UnexpectedWebSocketFrame,
     /// Successful response missing its required object.
@@ -69,10 +77,15 @@ impl ErrorKind {
             Self::PrivateTarget => "private_target",
             Self::Decode => "decode",
             Self::Utf8 => "utf8",
+            #[cfg(feature = "events")]
             Self::WebSocketConnectTimeout => "websocket_connect_timeout",
+            #[cfg(feature = "events")]
             Self::WebSocket => "websocket",
+            #[cfg(feature = "proxy")]
             Self::Proxy => "proxy",
+            #[cfg(feature = "events")]
             Self::EventDecode => "event_decode",
+            #[cfg(feature = "events")]
             Self::UnexpectedWebSocketFrame => "unexpected_websocket_frame",
             Self::MissingObject => "missing_object",
         }
@@ -214,6 +227,7 @@ pub enum Error {
         source: FromUtf8Error,
     },
 
+    #[cfg(feature = "events")]
     /// Establishing the authenticated WebSocket exceeded the configured
     /// connection timeout.
     #[error("WebSocket connection to {url} timed out after {timeout:?}")]
@@ -224,6 +238,7 @@ pub enum Error {
         timeout: Duration,
     },
 
+    #[cfg(feature = "events")]
     /// A WebSocket handshake or frame operation failed.
     #[error("WebSocket operation on {url} failed: {source}")]
     WebSocket {
@@ -234,6 +249,7 @@ pub enum Error {
         source: Box<tokio_tungstenite::tungstenite::Error>,
     },
 
+    #[cfg(feature = "proxy")]
     /// An explicit proxy could not establish a WebSocket tunnel.
     #[error("{scheme} proxy could not connect WebSocket to {url}: {source}")]
     Proxy {
@@ -246,6 +262,7 @@ pub enum Error {
         source: Box<ProxyError>,
     },
 
+    #[cfg(feature = "events")]
     /// A WebSocket text message did not match its source-defined JSON shape.
     #[error("could not decode WebSocket {message_type:?} event: {source}")]
     EventDecode {
@@ -256,6 +273,7 @@ pub enum Error {
         source: serde_json::Error,
     },
 
+    #[cfg(feature = "events")]
     /// The panel sent a data-frame format not used by the v3.12.0 protocol.
     #[error("unexpected WebSocket {kind} frame from {url}")]
     UnexpectedWebSocketFrame {
@@ -291,10 +309,15 @@ impl Error {
             Self::PrivateTarget { .. } => ErrorKind::PrivateTarget,
             Self::Decode { .. } => ErrorKind::Decode,
             Self::Utf8 { .. } => ErrorKind::Utf8,
+            #[cfg(feature = "events")]
             Self::WebSocketConnectTimeout { .. } => ErrorKind::WebSocketConnectTimeout,
+            #[cfg(feature = "events")]
             Self::WebSocket { .. } => ErrorKind::WebSocket,
+            #[cfg(feature = "proxy")]
             Self::Proxy { .. } => ErrorKind::Proxy,
+            #[cfg(feature = "events")]
             Self::EventDecode { .. } => ErrorKind::EventDecode,
+            #[cfg(feature = "events")]
             Self::UnexpectedWebSocketFrame { .. } => ErrorKind::UnexpectedWebSocketFrame,
             Self::MissingObject { .. } => ErrorKind::MissingObject,
         }
@@ -346,12 +369,16 @@ impl Error {
             | Self::PrivateTarget { url, .. }
             | Self::Decode { url, .. }
             | Self::Utf8 { url, .. }
-            | Self::WebSocketConnectTimeout { url, .. }
-            | Self::WebSocket { url, .. }
-            | Self::Proxy { url, .. }
-            | Self::UnexpectedWebSocketFrame { url, .. }
             | Self::MissingObject { url, .. } => Some(url),
-            Self::Configuration(_) | Self::Encode { .. } | Self::EventDecode { .. } => None,
+            #[cfg(feature = "events")]
+            Self::WebSocketConnectTimeout { url, .. }
+            | Self::WebSocket { url, .. }
+            | Self::UnexpectedWebSocketFrame { url, .. } => Some(url),
+            #[cfg(feature = "proxy")]
+            Self::Proxy { url, .. } => Some(url),
+            #[cfg(feature = "events")]
+            Self::EventDecode { .. } => None,
+            Self::Configuration(_) | Self::Encode { .. } => None,
         }
     }
 
@@ -400,12 +427,15 @@ impl Error {
     pub fn is_timeout(&self) -> bool {
         match self {
             Self::Transport { source, .. } => source.is_timeout(),
+            #[cfg(feature = "events")]
             Self::WebSocketConnectTimeout { .. } => true,
+            #[cfg(feature = "events")]
             Self::WebSocket { source, .. } => matches!(
                 source.as_ref(),
                 tokio_tungstenite::tungstenite::Error::Io(error)
                     if error.kind() == std::io::ErrorKind::TimedOut
             ),
+            #[cfg(feature = "proxy")]
             Self::Proxy { source, .. } => source.is_timeout(),
             _ => false,
         }
@@ -418,6 +448,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(any(feature = "events", feature = "proxy"))]
     use std::io;
 
     fn endpoint() -> Url {
@@ -442,13 +473,18 @@ mod tests {
             (ErrorKind::PrivateTarget, "private_target"),
             (ErrorKind::Decode, "decode"),
             (ErrorKind::Utf8, "utf8"),
+            #[cfg(feature = "events")]
             (
                 ErrorKind::WebSocketConnectTimeout,
                 "websocket_connect_timeout",
             ),
+            #[cfg(feature = "events")]
             (ErrorKind::WebSocket, "websocket"),
+            #[cfg(feature = "proxy")]
             (ErrorKind::Proxy, "proxy"),
+            #[cfg(feature = "events")]
             (ErrorKind::EventDecode, "event_decode"),
+            #[cfg(feature = "events")]
             (
                 ErrorKind::UnexpectedWebSocketFrame,
                 "unexpected_websocket_frame",
@@ -555,6 +591,7 @@ mod tests {
                 ErrorKind::Utf8,
                 true,
             ),
+            #[cfg(feature = "events")]
             (
                 Error::WebSocketConnectTimeout {
                     url: Box::new(endpoint()),
@@ -563,6 +600,7 @@ mod tests {
                 ErrorKind::WebSocketConnectTimeout,
                 true,
             ),
+            #[cfg(feature = "events")]
             (
                 Error::WebSocket {
                     url: Box::new(endpoint()),
@@ -574,6 +612,7 @@ mod tests {
                 ErrorKind::WebSocket,
                 true,
             ),
+            #[cfg(feature = "proxy")]
             (
                 Error::Proxy {
                     scheme: ProxyScheme::Http,
@@ -586,6 +625,7 @@ mod tests {
                 ErrorKind::Proxy,
                 true,
             ),
+            #[cfg(feature = "events")]
             (
                 Error::EventDecode {
                     message_type: Some("status".into()),
@@ -594,6 +634,7 @@ mod tests {
                 ErrorKind::EventDecode,
                 false,
             ),
+            #[cfg(feature = "events")]
             (
                 Error::UnexpectedWebSocketFrame {
                     url: Box::new(endpoint()),

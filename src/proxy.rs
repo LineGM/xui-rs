@@ -34,6 +34,7 @@ impl ProxyScheme {
         }
     }
 
+    #[cfg(any(feature = "events", test))]
     pub(crate) const fn default_port(self) -> u16 {
         match self {
             Self::Http => 80,
@@ -42,6 +43,7 @@ impl ProxyScheme {
         }
     }
 
+    #[cfg(any(feature = "events", test))]
     pub(crate) const fn resolves_remotely(self) -> bool {
         matches!(self, Self::Socks5h)
     }
@@ -167,12 +169,14 @@ impl ProxyConfig {
         self.credentials.is_some()
     }
 
+    #[cfg(any(feature = "events", test))]
     pub(crate) fn host(&self) -> &str {
         self.url
             .host_str()
             .expect("ProxyConfig construction requires a host")
     }
 
+    #[cfg(any(feature = "events", test))]
     pub(crate) fn port(&self) -> u16 {
         self.url
             .port()

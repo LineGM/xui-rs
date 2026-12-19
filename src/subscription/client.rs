@@ -8,8 +8,10 @@ use super::{
     HwidRejection, SubscriptionDevice, SubscriptionDocument, SubscriptionInfo, SubscriptionJson,
     SubscriptionMetadata, SubscriptionResponse,
 };
+#[cfg(feature = "proxy")]
+use crate::ProxyConfig;
 use crate::{
-    Error, ProxyConfig, Result, SubscriptionSettings,
+    Error, Result, SubscriptionSettings,
     transport::{self, ErrorUrlPolicy},
 };
 
@@ -30,6 +32,7 @@ pub struct SubscriptionClientBuilder {
     timeout: Duration,
     connect_timeout: Duration,
     accept_invalid_certs: bool,
+    #[cfg(feature = "proxy")]
     proxy: Option<ProxyConfig>,
     response_body_limit: usize,
     device: Option<SubscriptionDevice>,
@@ -45,6 +48,7 @@ impl SubscriptionClientBuilder {
             timeout: DEFAULT_TIMEOUT,
             connect_timeout: DEFAULT_CONNECT_TIMEOUT,
             accept_invalid_certs: false,
+            #[cfg(feature = "proxy")]
             proxy: None,
             response_body_limit: DEFAULT_SUBSCRIPTION_RESPONSE_BODY_LIMIT,
             device: None,
@@ -90,6 +94,7 @@ impl SubscriptionClientBuilder {
         self
     }
 
+    #[cfg(feature = "proxy")]
     /// Routes subscription HTTP requests through an explicit proxy.
     ///
     /// Environment proxy variables are never consulted.
@@ -98,6 +103,7 @@ impl SubscriptionClientBuilder {
         self
     }
 
+    #[cfg(feature = "proxy")]
     /// Parses and configures a credential-free proxy URL.
     ///
     /// # Errors
@@ -107,6 +113,7 @@ impl SubscriptionClientBuilder {
         Ok(self.proxy(ProxyConfig::new(proxy_url)?))
     }
 
+    #[cfg(feature = "proxy")]
     /// Removes a previously configured explicit proxy.
     pub fn no_proxy(mut self) -> Self {
         self.proxy = None;
@@ -154,6 +161,7 @@ impl SubscriptionClientBuilder {
                 timeout: self.timeout,
                 connect_timeout: self.connect_timeout,
                 accept_invalid_certs: self.accept_invalid_certs,
+                #[cfg(feature = "proxy")]
                 proxy: self.proxy.as_ref(),
                 response_body_limit: self.response_body_limit,
                 device: self.device.as_ref(),
@@ -164,16 +172,18 @@ impl SubscriptionClientBuilder {
 
 impl std::fmt::Debug for SubscriptionClientBuilder {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("SubscriptionClientBuilder")
+        let mut debug = formatter.debug_struct("SubscriptionClientBuilder");
+        debug
             .field("server_origin", &origin(&self.base_url))
             .field("raw_path", &"[REDACTED]")
             .field("json_path", &"[REDACTED]")
             .field("clash_path", &"[REDACTED]")
             .field("timeout", &self.timeout)
             .field("connect_timeout", &self.connect_timeout)
-            .field("accept_invalid_certs", &self.accept_invalid_certs)
-            .field("proxy", &self.proxy.as_ref().map(ProxyConfig::scheme))
+            .field("accept_invalid_certs", &self.accept_invalid_certs);
+        #[cfg(feature = "proxy")]
+        debug.field("proxy", &self.proxy.as_ref().map(ProxyConfig::scheme));
+        debug
             .field("response_body_limit", &self.response_body_limit)
             .field("device", &self.device)
             .finish()
@@ -299,16 +309,18 @@ impl SubscriptionClient {
         } else {
             DEFAULT_USER_AGENT
         };
-        let mut http_builder = reqwest::Client::builder()
+        let http_builder = reqwest::Client::builder()
             .no_proxy()
             .default_headers(default_headers)
             .timeout(transport.timeout)
             .connect_timeout(transport.connect_timeout)
             .user_agent(user_agent)
             .danger_accept_invalid_certs(transport.accept_invalid_certs);
-        if let Some(proxy) = transport.proxy {
-            http_builder = http_builder.proxy(proxy.reqwest_proxy()?);
-        }
+        #[cfg(feature = "proxy")]
+        let http_builder = match transport.proxy {
+            Some(proxy) => http_builder.proxy(proxy.reqwest_proxy()?),
+            None => http_builder,
+        };
         let http = http_builder
             .build()
             .map_err(|error| Error::Configuration(error.to_string()))?;
@@ -710,6 +722,7 @@ struct SubscriptionTransportConfig<'proxy> {
     timeout: Duration,
     connect_timeout: Duration,
     accept_invalid_certs: bool,
+    #[cfg(feature = "proxy")]
     proxy: Option<&'proxy ProxyConfig>,
     response_body_limit: usize,
     device: Option<&'proxy SubscriptionDevice>,
@@ -721,6 +734,7 @@ impl Default for SubscriptionTransportConfig<'_> {
             timeout: DEFAULT_TIMEOUT,
             connect_timeout: DEFAULT_CONNECT_TIMEOUT,
             accept_invalid_certs: false,
+            #[cfg(feature = "proxy")]
             proxy: None,
             response_body_limit: DEFAULT_SUBSCRIPTION_RESPONSE_BODY_LIMIT,
             device: None,
@@ -874,7 +888,6 @@ mod tests {
 
     #[test]
     fn builder_options_are_composable_and_debug_safe() {
-        let proxy = ProxyConfig::new("http://proxy.example:8080").unwrap();
         let device = SubscriptionDevice::new("device-secret", "test-agent");
         let builder = SubscriptionClient::builder("https://sub.example/root?ignored=yes#fragment")
             .unwrap()
@@ -885,8 +898,6 @@ mod tests {
             .connect_timeout(Duration::from_secs(3))
             .danger_accept_invalid_certs(true)
             .response_body_limit(1234)
-            .proxy(proxy)
-            .no_proxy()
             .device(device)
             .no_device();
 
@@ -894,7 +905,6 @@ mod tests {
         assert_eq!(builder.connect_timeout, Duration::from_secs(3));
         assert!(builder.accept_invalid_certs);
         assert_eq!(builder.response_body_limit, 1234);
-        assert!(builder.proxy.is_none());
         assert!(builder.device.is_none());
         assert!(builder.base_url.query().is_none());
         assert!(builder.base_url.fragment().is_none());
@@ -910,8 +920,9 @@ mod tests {
         assert!(!format!("{client:?}").contains("private/raw"));
     }
 
+    #[cfg(feature = "proxy")]
     #[test]
-    fn proxy_url_and_device_headers_validate_early() {
+    fn proxy_url_validates_early() {
         let builder = SubscriptionClient::builder("https://sub.example")
             .unwrap()
             .proxy_url("socks5h://proxy.example:1080")
@@ -928,6 +939,10 @@ mod tests {
             .unwrap_err();
         assert!(configuration_message(error).contains("invalid proxy URL"));
 
+    }
+
+    #[test]
+    fn device_headers_validate_early() {
         let short = SubscriptionDevice::new("short", "agent");
         let error = SubscriptionClient::builder("https://sub.example")
             .unwrap()

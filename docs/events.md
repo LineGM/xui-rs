@@ -1,5 +1,7 @@
 # Real-time WebSocket events
 
+Enable the [`events` feature](cargo-features.md), included by default.
+
 `Client::events()` covers the complete real-time protocol registered by 3x-ui
 v3.12.0. The endpoint is the panel base path plus `/ws`, so custom secret paths
 are handled in the same way as HTTP API routes.
