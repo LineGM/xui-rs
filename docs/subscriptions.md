@@ -21,8 +21,9 @@ credential-bearing body.
 ## Constructing the public client
 
 Fresh panels randomize subscription paths. Read them from panel settings.
-The default `subProfileMode=none` can omit `profile-web-page-url`. Choose
-`builtin` or `custom` to enable a profile page.
+The default `subProfileMode=none` omits `profile-web-page-url`. In `builtin`
+mode the panel generates a link to its HTML profile page. In `custom` mode
+configure a nonblank `subProfileUrl` or the header remains absent.
 
 The defaults are `/sub/`, `/json/`, and `/clash/` below the supplied server
 origin. Deployments with custom paths can configure each prefix explicitly.
@@ -149,6 +150,3 @@ opt-in (`subProfileMode` is `none`, `builtin`, or `custom`).
 
 Incy management headers are exposed through `SubscriptionMetadata::incy`.
 Happ metadata includes the local SOCKS and HTTP authentication directives.
-For an HWID-specific HTTP 404, inspect `Error::SubscriptionDeviceRejected`.
-When replacement configurations are enabled, the server instead returns a
-successful body and an announcement describing the rejected request.
