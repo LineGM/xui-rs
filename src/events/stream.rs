@@ -676,7 +676,5 @@ mod tests {
             .unwrap();
         assert_eq!(verifier.supported_verify_schemes().len(), 13);
         assert!(matches!(insecure_rustls_connector(), Connector::Rustls(_)));
-        assert!(proxy_tls_config(true).is_ok());
-        assert!(proxy_tls_config(false).is_ok());
     }
 }

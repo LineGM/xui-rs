@@ -123,3 +123,43 @@ impl NodeEnvelope {
             .body(self.bytes.clone())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn oversized_json_is_rejected_before_encoding() {
+        // The surrounding JSON quotes put this one byte past the wire limit.
+        let body = "a".repeat(MAX_BODY_BYTES - 1);
+        assert!(matches!(
+            NodeEnvelope::json(&body, NodeConfigEncoding::Identity),
+            Err(Error::Configuration(_))
+        ));
+        #[cfg(feature = "node-zstd")]
+        assert!(matches!(
+            NodeEnvelope::json(&body, NodeConfigEncoding::Zstd),
+            Err(Error::Configuration(_))
+        ));
+    }
+
+    #[cfg(feature = "node-zstd")]
+    #[test]
+    fn compression_threshold_counts_json_bytes_and_keeps_the_original_hash() {
+        for size in [ZSTD_MIN_BYTES - 1, ZSTD_MIN_BYTES] {
+            let body = "a".repeat(size - 2);
+            let plain = NodeEnvelope::json(&body, NodeConfigEncoding::Identity).unwrap();
+            let encoded = NodeEnvelope::json(&body, NodeConfigEncoding::Zstd).unwrap();
+            assert_eq!(plain.bytes.len(), size);
+            assert!(!plain.compressed);
+            assert_eq!(encoded.hash, plain.hash);
+            assert_eq!(encoded.compressed, size >= ZSTD_MIN_BYTES);
+            if encoded.compressed {
+                let restored = zstd::bulk::decompress(&encoded.bytes, size).unwrap();
+                assert_eq!(restored, plain.bytes);
+            } else {
+                assert_eq!(encoded.bytes, plain.bytes);
+            }
+        }
+    }
+}

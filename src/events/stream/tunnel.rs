@@ -229,6 +229,12 @@ mod tests {
     }
 
     #[test]
+    fn proxy_tls_supports_verified_and_explicitly_insecure_connectors() {
+        assert!(proxy_tls_config(true).is_ok());
+        assert!(proxy_tls_config(false).is_ok());
+    }
+
+    #[test]
     fn connect_uses_a_port_and_brackets_ipv6() {
         let domain = Url::parse("wss://panel.example.com/ws").unwrap();
         let ipv4 = Url::parse("ws://127.0.0.1:8080/ws").unwrap();
