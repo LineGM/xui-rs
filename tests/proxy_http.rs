@@ -10,10 +10,10 @@ async fn panel_and_subscription_http_use_the_explicit_proxy() {
     let proxy = MockServer::start().await;
     Mock::given(matchers::method("GET"))
         .and(matchers::header("host", "panel.invalid"))
-        .respond_with(ResponseTemplate::new(200).set_body_raw(
-            r#"{"success":true,"obj":{"cpu":12.5}}"#,
-            "application/json",
-        ))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_raw(r#"{"success":true,"obj":{"cpu":12.5}}"#, "application/json"),
+        )
         .expect(1)
         .mount(&proxy)
         .await;

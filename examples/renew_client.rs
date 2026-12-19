@@ -138,7 +138,11 @@ mod tests {
         ] {
             let server = MockServer::start().await;
             let client = fixtures::panel(&server);
-            let after = if committed { extended(before).unwrap() } else { before };
+            let after = if committed {
+                extended(before).unwrap()
+            } else {
+                before
+            };
             for (priority, expiry) in [(1, before), (2, after)] {
                 fixtures::endpoint("GET", "clients/get/sample")
                     .respond_with(fixtures::success(json!({
@@ -158,7 +162,10 @@ mod tests {
                 .expect(1)
                 .mount(&server)
                 .await;
-            assert_eq!(renew(&client, "sample", true).await.is_ok(), acknowledged && committed);
+            assert_eq!(
+                renew(&client, "sample", true).await.is_ok(),
+                acknowledged && committed
+            );
             assert_eq!(server.received_requests().await.unwrap().len(), 3);
         }
     }

@@ -450,5 +450,8 @@ fn xray_builders_distinguish_omission_and_redact_private_values() {
     let sniffing = SniffingSettings::new()
         .with_metadata_only(false)
         .with_route_only(false);
-    assert_eq!(json!(sniffing), json!({"metadataOnly":false,"routeOnly":false}));
+    assert_eq!(
+        json!(sniffing),
+        json!({"metadataOnly":false,"routeOnly":false})
+    );
 }

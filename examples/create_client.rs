@@ -118,7 +118,17 @@ mod tests {
 
     #[test]
     fn normalize_ids_before_sending() {
-        for invalid in ["", " ", "0", "-1", "+1", "2,", "2,,3", "x", "9223372036854775808"] {
+        for invalid in [
+            "",
+            " ",
+            "0",
+            "-1",
+            "+1",
+            "2,",
+            "2,,3",
+            "x",
+            "9223372036854775808",
+        ] {
             assert!(inbound_ids(invalid).is_err());
         }
         assert_eq!(inbound_ids("9, 7, 09, 7").unwrap(), [9, 7]);

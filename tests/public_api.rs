@@ -289,7 +289,6 @@ fn error_introspection_does_not_require_destructuring_variants() {
     assert_eq!(oversized.advertised_content_length(), Some(2048));
     assert_eq!(oversized.method(), Some(&Method::GET));
     assert_eq!(oversized.url(), Some(&url));
-
 }
 
 #[cfg(feature = "events")]

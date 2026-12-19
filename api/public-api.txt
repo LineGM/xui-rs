@@ -1267,13 +1267,22 @@ pub xui_rs::inbounds::SkippedClient::reason: alloc::string::String
 pub struct xui_rs::inbounds::SkippedInbound
 pub xui_rs::inbounds::SkippedInbound::id: i64
 pub xui_rs::inbounds::SkippedInbound::reason: alloc::string::String
-pub struct xui_rs::inbounds::SniffingSettings
+#[non_exhaustive] pub struct xui_rs::inbounds::SniffingSettings
 pub xui_rs::inbounds::SniffingSettings::dest_override: core::option::Option<alloc::vec::Vec<xui_rs::SniffingDestination>>
 pub xui_rs::inbounds::SniffingSettings::enabled: core::option::Option<bool>
 pub xui_rs::inbounds::SniffingSettings::metadata_only: core::option::Option<bool>
 pub xui_rs::inbounds::SniffingSettings::route_only: core::option::Option<bool>
-pub struct xui_rs::inbounds::TcpSettings
+impl xui_rs::SniffingSettings
+pub fn xui_rs::SniffingSettings::new() -> Self
+pub fn xui_rs::SniffingSettings::with_dest_override(self, alloc::vec::Vec<xui_rs::SniffingDestination>) -> Self
+pub const fn xui_rs::SniffingSettings::with_enabled(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_metadata_only(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_route_only(self, bool) -> Self
+#[non_exhaustive] pub struct xui_rs::inbounds::TcpSettings
 pub xui_rs::inbounds::TcpSettings::accept_proxy_protocol: core::option::Option<bool>
+impl xui_rs::TcpSettings
+pub fn xui_rs::TcpSettings::new() -> Self
+pub const fn xui_rs::TcpSettings::with_accept_proxy_protocol(self, bool) -> Self
 pub struct xui_rs::inbounds::TrafficPushRequest
 pub xui_rs::inbounds::TrafficPushRequest::master_guid: alloc::string::String
 pub xui_rs::inbounds::TrafficPushRequest::traffics: alloc::vec::Vec<xui_rs::inbounds::ClientTrafficUsage>
@@ -1306,11 +1315,19 @@ pub xui_rs::inbounds::TunInboundSettings::name: alloc::string::String
 pub xui_rs::inbounds::TunInboundSettings::user_level: u32
 impl core::default::Default for xui_rs::inbounds::TunInboundSettings
 pub fn xui_rs::inbounds::TunInboundSettings::default() -> Self
-pub struct xui_rs::inbounds::WebSocketSettings
+#[non_exhaustive] pub struct xui_rs::inbounds::WebSocketSettings
 pub xui_rs::inbounds::WebSocketSettings::accept_proxy_protocol: core::option::Option<bool>
 pub xui_rs::inbounds::WebSocketSettings::heartbeat_period: core::option::Option<u32>
 pub xui_rs::inbounds::WebSocketSettings::host: core::option::Option<alloc::string::String>
 pub xui_rs::inbounds::WebSocketSettings::path: core::option::Option<alloc::string::String>
+impl xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::new() -> Self
+pub const fn xui_rs::WebSocketSettings::with_accept_proxy_protocol(self, bool) -> Self
+pub const fn xui_rs::WebSocketSettings::with_heartbeat_period(self, u32) -> Self
+pub fn xui_rs::WebSocketSettings::with_host(self, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn xui_rs::WebSocketSettings::with_path(self, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::fmt::Debug for xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub mod xui_rs::mcp
 #[non_exhaustive] pub enum xui_rs::mcp::McpContent
 pub xui_rs::mcp::McpContent::Text
@@ -5167,11 +5184,17 @@ pub struct xui_rs::SmtpTestResult
 pub xui_rs::SmtpTestResult::message: alloc::string::String
 pub xui_rs::SmtpTestResult::stage: alloc::string::String
 pub xui_rs::SmtpTestResult::success: bool
-pub struct xui_rs::SniffingSettings
+#[non_exhaustive] pub struct xui_rs::SniffingSettings
 pub xui_rs::SniffingSettings::dest_override: core::option::Option<alloc::vec::Vec<xui_rs::SniffingDestination>>
 pub xui_rs::SniffingSettings::enabled: core::option::Option<bool>
 pub xui_rs::SniffingSettings::metadata_only: core::option::Option<bool>
 pub xui_rs::SniffingSettings::route_only: core::option::Option<bool>
+impl xui_rs::SniffingSettings
+pub fn xui_rs::SniffingSettings::new() -> Self
+pub fn xui_rs::SniffingSettings::with_dest_override(self, alloc::vec::Vec<xui_rs::SniffingDestination>) -> Self
+pub const fn xui_rs::SniffingSettings::with_enabled(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_metadata_only(self, bool) -> Self
+pub const fn xui_rs::SniffingSettings::with_route_only(self, bool) -> Self
 pub struct xui_rs::Sponsor
 pub xui_rs::Sponsor::enable: core::option::Option<bool>
 pub xui_rs::Sponsor::from: core::option::Option<alloc::string::String>
@@ -5400,8 +5423,11 @@ pub xui_rs::SubscriptionTraffic::download: i64
 pub xui_rs::SubscriptionTraffic::expire: i64
 pub xui_rs::SubscriptionTraffic::total: i64
 pub xui_rs::SubscriptionTraffic::upload: i64
-pub struct xui_rs::TcpSettings
+#[non_exhaustive] pub struct xui_rs::TcpSettings
 pub xui_rs::TcpSettings::accept_proxy_protocol: core::option::Option<bool>
+impl xui_rs::TcpSettings
+pub fn xui_rs::TcpSettings::new() -> Self
+pub const fn xui_rs::TcpSettings::with_accept_proxy_protocol(self, bool) -> Self
 pub struct xui_rs::TelegramSettings
 pub xui_rs::TelegramSettings::tg_bot_api_server: alloc::string::String
 pub xui_rs::TelegramSettings::tg_bot_backup: bool
@@ -5544,11 +5570,19 @@ pub fn xui_rs::WebSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::f
 pub struct xui_rs::WebSocketClose
 pub xui_rs::WebSocketClose::code: u16
 pub xui_rs::WebSocketClose::reason: alloc::string::String
-pub struct xui_rs::WebSocketSettings
+#[non_exhaustive] pub struct xui_rs::WebSocketSettings
 pub xui_rs::WebSocketSettings::accept_proxy_protocol: core::option::Option<bool>
 pub xui_rs::WebSocketSettings::heartbeat_period: core::option::Option<u32>
 pub xui_rs::WebSocketSettings::host: core::option::Option<alloc::string::String>
 pub xui_rs::WebSocketSettings::path: core::option::Option<alloc::string::String>
+impl xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::new() -> Self
+pub const fn xui_rs::WebSocketSettings::with_accept_proxy_protocol(self, bool) -> Self
+pub const fn xui_rs::WebSocketSettings::with_heartbeat_period(self, u32) -> Self
+pub fn xui_rs::WebSocketSettings::with_host(self, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn xui_rs::WebSocketSettings::with_path(self, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::fmt::Debug for xui_rs::WebSocketSettings
+pub fn xui_rs::WebSocketSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::WechatSettings
 pub xui_rs::WechatSettings::wechat_cpu: u8
 pub xui_rs::WechatSettings::wechat_enable: bool

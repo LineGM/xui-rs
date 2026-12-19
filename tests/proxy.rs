@@ -515,7 +515,10 @@ async fn untrusted_https_proxy_fails_before_connect_without_falling_back() {
         .unwrap();
     assert!(matches!(
         client.events().connect().await,
-        Err(Error::Proxy { scheme: ProxyScheme::Https, .. })
+        Err(Error::Proxy {
+            scheme: ProxyScheme::Https,
+            ..
+        })
     ));
     server.await.unwrap();
 }

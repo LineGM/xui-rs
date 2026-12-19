@@ -938,7 +938,6 @@ mod tests {
             .proxy_url("not a proxy")
             .unwrap_err();
         assert!(configuration_message(error).contains("invalid proxy URL"));
-
     }
 
     #[test]
