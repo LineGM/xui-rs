@@ -78,6 +78,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         env:
+          # Last verified SDK graph before feature separation. SemVer uses the PR base.
           BASELINE: d66db491ade6c85242b92adaddf2ee19d8d8d462
         run: |
           report="$RUNNER_TEMP/dependencies"

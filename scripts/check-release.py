@@ -29,12 +29,13 @@ def one(pattern, text, label):
 
 
 def notes(changelog, version):
-    heading = one(r"^## \[([^\]]+)\] - (\d{4}-\d{2}-\d{2})$", changelog, "dated heading")
-    exact("CHANGELOG", heading[0], version)
-    datetime.date.fromisoformat(heading[1])
-    sections = re.split(r"^## .+$", changelog, flags=re.MULTILINE)
-    require(len(sections) == 2 and sections[1].strip(), "Expected one nonempty release section")
-    return sections[1].strip() + "\n"
+    heading = rf"^## \[{re.escape(version)}\] - (\d{{4}}-\d{{2}}-\d{{2}})$"
+    date = one(heading, changelog, f"dated section for {version}")
+    datetime.date.fromisoformat(date)
+    start = re.search(heading, changelog, re.MULTILINE).end()
+    body = re.split(r"^## ", changelog[start:], maxsplit=1, flags=re.MULTILINE)[0].strip()
+    require(body, f"Empty release notes for {version}")
+    return body + "\n"
 
 
 def readme(text, version, name):

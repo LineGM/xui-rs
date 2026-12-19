@@ -33,8 +33,11 @@ class ReleaseTests(unittest.TestCase):
     def test_last_section_includes_final_line_without_newline(self):
         text = "# Changelog\n\n## [3.12.0] - 2026-12-19\n\nFirst\n\n### API\nLast"
         self.assertEqual(CHECK["notes"](text, "3.12.0"), "First\n\n### API\nLast\n")
+        other = "## [1.2.3] - 2025-01-01\n\nOther\n"
+        self.assertEqual(CHECK["notes"](other + text, "3.12.0"), "First\n\n### API\nLast\n")
+        self.assertEqual(CHECK["notes"](text + "\n" + other, "3.12.0"), "First\n\n### API\nLast\n")
         for broken in (text.replace("3.12.0", "3.12.01"), text.replace("12-19", "02-31"),
-                       text.split("First")[0], text + "\n## [other] - 2026-01-01\n"):
+                       text.split("First")[0], text + "\n" + text):
             with self.assertRaises(ValueError):
                 CHECK["notes"](broken, "3.12.0")
 
