@@ -368,11 +368,19 @@ impl<'client> ClientsApi<'client> {
         Ok(())
     }
 
-    /// Creates and attaches a client.
+    /// Creates a client and attaches it to the selected inbounds.
+    ///
+    /// The panel can commit a subset of attachments before returning an
+    /// error. If the reply is lost or the write fails, use [`Self::get`]
+    /// with read access to compare [`ClientDetails::inbound_ids`] with the
+    /// requested IDs. A match describes current state, not who wrote it.
+    /// Avoid blind retries and rollback. On success, `node_pending` means
+    /// node synchronization is still outstanding.
     ///
     /// # Errors
     ///
-    /// Returns an error when validation, transport, or decoding fails.
+    /// Returns an error on validation, transport, panel or decoding failure.
+    /// A timeout does not establish whether the panel committed changes.
     pub async fn create(self, request: &ClientCreateRequest) -> Result<ClientMutationStatus> {
         validate_keep_alive_for_write(request.client.keep_alive)?;
         self.post_status("add", request).await

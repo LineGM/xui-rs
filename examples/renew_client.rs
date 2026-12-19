@@ -19,7 +19,8 @@ fn extended(expiry: i64) -> common::Result<i64> {
 
 async fn renew(client: &Client, email: &str, apply: bool) -> common::Result<()> {
     let api = client.clients();
-    let before = api.get(email).await?.client;
+    let original = api.get(email).await?;
+    let before = original.client;
     let target = extended(before.expiry_time)?;
     if !apply {
         println!("Dry run. Pass --apply to extend the stored term by 30 days.");
@@ -33,29 +34,46 @@ async fn renew(client: &Client, email: &str, apply: bool) -> common::Result<()> 
             ..Default::default()
         })
         .await;
-    match result {
-        Ok(report) if report.adjusted == 1 && report.skipped.is_empty() => {}
+    let complete = match result {
+        Ok(report) if report.adjusted == 1 && report.skipped.is_empty() => true,
         Ok(report) => {
             println!(
                 "Adjusted {}, skipped {}",
                 report.adjusted,
                 report.skipped.len()
             );
+            false
         }
-        Err(error) if error.is_timeout() => println!("Timed out. The write may have committed."),
-        Err(error) => println!("Adjustment failed ({}). Checking state.", error.kind()),
-    }
+        Err(error) => {
+            if error.is_timeout() {
+                println!("Timed out. The write may have committed.");
+            } else {
+                println!("Adjustment failed ({}). Checking state.", error.kind());
+            }
+            false
+        }
+    };
 
     // Reconcile even if the same client was both adjusted and skipped.
     let after = api
         .get(email)
         .await
-        .map_err(|_| "Cannot verify the outcome. Reconcile before retrying.")?
-        .client;
-    if after.id != before.id || after.expiry_time != target || after.total_gb != before.total_gb {
+        .map_err(|_| "Cannot verify the outcome. Reconcile before retrying.")?;
+    let mut previous_ids = original.inbound_ids;
+    let mut current_ids = after.inbound_ids;
+    previous_ids.sort_unstable();
+    current_ids.sort_unstable();
+    if after.client.id != before.id
+        || after.client.expiry_time != target
+        || after.client.total_gb != before.total_gb
+        || previous_ids != current_ids
+    {
         return Err("Unexpected state. Investigate before any further adjustment.".into());
     }
-    println!("Expected expiry observed on the panel. Verify attachments before proceeding.");
+    println!("Expected stored expiry observed. An expired term may still be in the past.");
+    if !complete {
+        return Err("The write was not fully acknowledged. Reconcile before acting.".into());
+    }
     Ok(())
 }
 
@@ -87,12 +105,41 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn partial_or_timed_out_write_is_read_back_without_replay() {
-        for timed_out in [false, true] {
+    async fn unlimited_expiry_and_dry_run_never_write() {
+        for (expiry, apply) in [(0, true), (10, false)] {
+            let server = MockServer::start().await;
+            fixtures::endpoint("GET", "clients/get/sample")
+                .respond_with(fixtures::success(json!({
+                    "client":{"id":7,"email":"sample","expiryTime":expiry}, "usedTraffic":0
+                })))
+                .expect(1)
+                .mount(&server)
+                .await;
+            let result = renew(&fixtures::panel(&server), "sample", apply).await;
+            assert_eq!(result.is_err(), expiry == 0);
+            assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn renewal_uses_the_stored_basis_and_reconciles_without_replay() {
+        let complete = fixtures::success(json!({"adjusted":1}));
+        let partial = fixtures::success(json!({
+            "adjusted":1,"skipped":[{"email":"sample","reason":"unlimited quota"}]
+        }));
+        let late = ResponseTemplate::new(200).set_delay(Duration::from_secs(3));
+        for (before, response, acknowledged, committed) in [
+            (4_102_444_800_000_i64, complete.clone(), true, true),
+            (-86_400_000, complete.clone(), true, true),
+            (10, complete.clone(), true, true),
+            (10, complete, true, false),
+            (10, partial, false, true),
+            (10, late, false, true),
+        ] {
             let server = MockServer::start().await;
             let client = fixtures::panel(&server);
-            let after = if timed_out { 10 } else { extended(10).unwrap() };
-            for (priority, expiry) in [(1, 10), (2, after)] {
+            let after = if committed { extended(before).unwrap() } else { before };
+            for (priority, expiry) in [(1, before), (2, after)] {
                 fixtures::endpoint("GET", "clients/get/sample")
                     .respond_with(fixtures::success(json!({
                         "client":{"id":7,"email":"sample","expiryTime":expiry}, "usedTraffic":0
@@ -103,13 +150,6 @@ mod tests {
                     .mount(&server)
                     .await;
             }
-            let response = if timed_out {
-                ResponseTemplate::new(200).set_delay(Duration::from_secs(3))
-            } else {
-                fixtures::success(json!({
-                    "adjusted":1,"skipped":[{"email":"sample","reason":"unlimited quota"}]
-                }))
-            };
             fixtures::endpoint("POST", "clients/bulkAdjust")
                 .and(matchers::body_partial_json(
                     json!({"emails":["sample"],"addDays":30}),
@@ -118,7 +158,8 @@ mod tests {
                 .expect(1)
                 .mount(&server)
                 .await;
-            assert_eq!(renew(&client, "sample", true).await.is_err(), timed_out);
+            assert_eq!(renew(&client, "sample", true).await.is_ok(), acknowledged && committed);
+            assert_eq!(server.received_requests().await.unwrap().len(), 3);
         }
     }
 }

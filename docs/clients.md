@@ -55,9 +55,30 @@ active. Do not infer this from the adjustment count.
 
 Use `client.clients().delete_with_policy(email, TrafficPolicy::Keep).await?`
 to preserve the traffic row for recreation. `TrafficPolicy::Delete` removes
-it. The original `delete(email, true)` and `delete(email, false)` send the
-same requests respectively. A failed deletion can leave some attachments
-already removed.
+it. A failed deletion can leave some attachments already removed. Manual
+disable or delete can also restart Xray if the panel is configured to do so.
+
+## Creating on multiple inbounds
+
+The [create recipe](../examples/create_client.rs) requires positive decimal
+inbound IDs. It trims entries, rejects empty or invalid IDs and keeps the
+first occurrence of each ID. Without `--apply` it sends no requests. With a
+bearer token it sends one create. A successful `node_pending` response means
+the panel saved the change. Wait for node synchronization.
+
+The [tagged controller](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/controller/client.go#L265-L287)
+can return a failure after committing a subset of attachments. A timeout or
+lost response also leaves the outcome uncertain. Read `clients().get(email)`
+and compare `ClientDetails.inbound_ids` as a set with the requested IDs.
+All, some or none may be visible. A record can predate the attempt and a
+delayed write can finish after the read.
+
+A NodeSync token can create clients but lacks this lookup. Obtain a separate
+authorized observation if access is denied. A failed read or a bare 404
+does not establish absence. The tagged lookup wraps GORM's `record not found`
+in an API error. Even this describes only the instant of the read. The
+example exits with an error after a failed create and never retries, attaches
+or deletes automatically.
 
 ## Full configurations and replacement updates
 
@@ -82,6 +103,13 @@ attachment filter.
 selected attachments should have their settings JSON rewritten. Canonical
 record fields such as group and enabled state remain global; an empty filter
 has the server's ordinary unfiltered-update meaning.
+
+On a selected attachment, omit `ClientPatch::flow` to preserve its value or
+supply an empty string to clear it. Omit `forwarded_ports` to preserve the
+setting and send an empty string to withdraw it. `KeepAlive::Seconds` and
+`KeepAlive::Range` distinguish single values from checked AmneziaWG ranges.
+Stored out-of-range scalars decode as `KeepAlive::LegacySeconds`. Preserve
+usage and renewal counters with `ClientCreateRequest::traffic` on import.
 
 ## Server-side paging
 
@@ -224,6 +252,8 @@ through Sunday as 1–7.
 Use `wireguard_devices` and its mutation methods to edit the peers sharing a
 client's quota and lifecycle. Each response groups devices by inbound, since a
 device can have different assigned addresses on different inbounds.
+Device writes take an `email` query parameter. Results include the primary
+peer and the device limit.
 `set_hwid_blocked` changes the state of a subscription device registration.
 
 Use `bulk_append_external_links` for the external-link variant of bulk
