@@ -80,6 +80,8 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - name: Check library on the MSRV
         run: cargo check --locked --lib
+      - name: Compare feature trees and check the README consumer
+        run: python3 scripts/check-consumer.py
 
   contracts:
     name: API and package contracts
@@ -101,7 +103,30 @@ jobs:
         with:
           tool: cargo-public-api@0.52.0
       - name: Check public API snapshot
+        id: snapshot
         run: scripts/public-api.sh check
+      - name: Generate review candidate outside the checkout
+        if: failure() && steps.snapshot.outcome == 'failure'
+        id: candidate
+        shell: bash
+        run: |
+          source_dir="$(mktemp -d)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git archive "$GITHUB_SHA" | tar -x -C "$source_dir"
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" "$source_dir/scripts/public-api.sh" update
+          mkdir "$RUNNER_TEMP/api-review"
+          cp "$source_dir/api/public-api.txt" "$RUNNER_TEMP/api-review/"
+          cd "$RUNNER_TEMP/api-review"
+          printf '%s\n' "$GITHUB_SHA" > source-sha.txt
+          sha256sum public-api.txt | tee SHA256SUMS
+      - name: Retain public API candidate for manual review
+        if: failure() && steps.candidate.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: public-api-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api-review
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify publishable package
         run: scripts/package-check.sh "$RUNNER_TEMP/package-target"
 

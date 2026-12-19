@@ -1,6 +1,7 @@
 //! Client lifecycle, traffic, bulk operations, grouping, and attachment APIs.
 
 mod api;
+mod limits;
 mod models;
 mod operations;
 
@@ -16,7 +17,7 @@ pub use models::{
     ClientIpsByGuid, ClientMutationStatus, ClientPage, ClientPageRequest, ClientRecord,
     ClientReverse, ClientSlim, ClientSort, ClientStatusFilter, ClientSummary,
     ClientWithAttachments, ClientsByGuid, DeletedCount, GroupName, GroupSummary, HappLink,
-    LastOnlineByEmail, SortOrder,
+    LastOnlineByEmail, SortOrder, TrafficPolicy,
 };
 pub use models::{BulkExternalLinksResult, ClientPatch, ClientPortableTraffic};
 pub use operations::{

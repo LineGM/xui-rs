@@ -50,6 +50,6 @@ scripts/public-api.sh check
 
 The repository pins both the snapshot tool and its rustdoc nightly. See
 [`api/README.md`](../api/README.md) before deliberately updating the baseline.
-CI SemVer comparison against the latest release is an additional
-guard; the snapshot remains useful for human review of additions as well as
-breakage.
+On pull requests CI also checks SemVer against the base SHA. Review the
+snapshot for additions as well as breakage. The same 3.x guarantees apply
+to consumers using `default-features = false` (see [Cargo features](cargo-features.md)).

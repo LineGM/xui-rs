@@ -52,6 +52,23 @@ security layer, and installed Xray version; pretending they have one closed
 schema would reject valid panel configurations. All surrounding panel models
 and response envelopes are strongly typed.
 
+For common changes use `set_tcp`, `set_websocket` and `set_sniffing` on
+`InboundConfig`. See [the example](../examples/inbounds.rs). The transport
+methods select `network` and merge supplied keys into `tcpSettings` or
+`wsSettings`, creating an object when absent. Existing security options,
+headers, inactive transport fragments and unknown keys survive. Sniffing
+edits work the same way. `None` omits a field. `Some(false)`, an empty path
+or an empty destination list explicitly replaces the old value.
+
+The helpers reject non-object containers without changing the configuration.
+Keep using raw JSON for protocol settings, custom headers and extensions.
+Pass objects directly to create and update. The SDK handles the separate
+import form encoding. The field names follow the tagged panel's
+[TCP](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/src/schemas/protocols/stream/tcp.ts),
+[WebSocket](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/src/schemas/protocols/stream/ws.ts)
+and [sniffing](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/src/schemas/primitives/sniffing.ts)
+schemas.
+
 These fragments can contain client credentials and private keys. Their values,
 along with client UUID and subscription IDs, are redacted from `Debug` output.
 

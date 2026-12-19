@@ -1,5 +1,9 @@
 //! Inbound configuration, traffic, fallback, import, and lifecycle APIs.
 
+mod xray;
+
+pub use xray::{SniffingDestination, SniffingSettings, TcpSettings, WebSocketSettings};
+
 use std::fmt;
 
 use reqwest::Method;

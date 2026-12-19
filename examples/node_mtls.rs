@@ -1,14 +1,18 @@
 //! Reads a node's revisioned snapshot using a client TLS identity.
 
+mod common;
+
 use xui_rs::{Client, NodeCapability};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let identity = std::fs::read(std::env::var("XUI_NODE_IDENTITY_PEM")?)?;
+async fn main() -> common::Result<()> {
+    let identity = std::fs::read(common::required("XUI_NODE_IDENTITY_PEM")?)
+        .map_err(|_| "Cannot read XUI_NODE_IDENTITY_PEM")?;
     let server_ca = std::env::var_os("XUI_NODE_SERVER_CA_PEM")
         .map(std::fs::read)
-        .transpose()?;
-    let client = Client::builder(std::env::var("XUI_URL")?)?
+        .transpose()
+        .map_err(|_| "Cannot read XUI_NODE_SERVER_CA_PEM")?;
+    let client = Client::builder(common::panel_url()?)?
         .node_tls_identity(&identity, server_ca.as_deref())?
         .build()?;
 

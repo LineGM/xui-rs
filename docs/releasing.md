@@ -1,7 +1,7 @@
 # Release engineering
 
 Releases are built and published only by
-[`.github/workflows/release.yml`](../.github/workflows/release.yml). A manual
+[`.github/workflows/release.yml`](https://github.com/LineGM/xui-rs/blob/main/.github/workflows/release.yml). A manual
 run performs the complete verification and uploads a `.crate` artifact but
 cannot publish. Only an exact stable-version tag such as `v3.0.0` enables the
 protected publish job.

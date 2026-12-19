@@ -62,6 +62,7 @@ fn core_and_accessor_types_keep_their_async_trait_contracts() {
     assert_debug::<SubscriptionMetadata>();
     assert_debug::<ProxyConfig>();
     assert_copy::<ProxyScheme>();
+    assert_copy::<xui_rs::TrafficPolicy>();
 }
 
 /// Uses compile-time assignments to guard the identity of crate-root and domain-module reexports.
@@ -77,7 +78,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
         ClientExternalLinkKind, ClientIpEntry, ClientIpInfo, ClientIpsByGuid,
         ClientHwidDevice, ClientMutationStatus, ClientPage, ClientPageRequest, ClientRecord, ClientReverse,
         ClientSlim, ClientSort, ClientStatusFilter, ClientSummary, ClientWithAttachments,
-        ClientsByGuid, DeletedCount, GroupName, GroupSummary, LastOnlineByEmail, SortOrder,
+        ClientsByGuid, DeletedCount, GroupName, GroupSummary, LastOnlineByEmail, SortOrder, TrafficPolicy,
     );
     assert_root_reexports!(error => Error, ErrorKind);
     assert_root_reexports!(events =>
@@ -93,7 +94,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
         AmneziaWgServerSettings, BulkDeleteClientsResult, BulkDeleteInboundsResult, ClientTraffic, ClientTrafficUsage,
         FallbackInput, FallbackParent, Inbound, InboundConfig, InboundFallback, InboundOption,
         InboundProtocol, ShareAddressStrategy, SkippedClient, SkippedInbound, TrafficPushRequest,
-        TrafficReset,
+        TrafficReset, SniffingDestination, SniffingSettings, TcpSettings, WebSocketSettings,
     );
     assert_root_reexports!(nodes =>
         NodeInboundSyncMode, NodeMetric, NodeMtlsCa, NodeProbeResult, NodeRequest, NodeScheme,
@@ -205,6 +206,12 @@ fn representative_endpoint_futures_remain_send_for_multithreaded_runtimes() {
     assert_send_value(client.auth().csrf_token());
     assert_send_value(client.inbounds().list());
     assert_send_value(client.clients().list());
+    assert_send_value(client.clients().delete("sample", false));
+    assert_send_value(
+        client
+            .clients()
+            .delete_with_policy("sample", xui_rs::TrafficPolicy::Keep),
+    );
     assert_send_value(client.server().status());
     assert_send_value(client.settings().all());
     assert_send_value(client.xray_settings().settings());

@@ -18,6 +18,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
    RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
    actionlint
    cargo deny check
+   python3 scripts/check-consumer.py
    scripts/package-check.sh --allow-dirty
    ```
 
@@ -64,8 +65,21 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 - Preserve custom panel base paths and percent-encode user-controlled path
   segments.
 - Mutating endpoints require both success and error contract tests.
-- Do not add automatic retries to non-idempotent operations. The one CSRF retry
-  is safe because 3x-ui rejects the original request before handler execution.
+- Preserve the [dispatcher retry policy](docs/errors.md#retry-deliberately).
+  Only a CSRF-bearing session request receiving HTTP 403 triggers a token
+  refresh and at most one replay. The dispatcher cannot identify the cause.
+  The stock CSRF middleware runs before handlers. A proxy may return 403
+  after a write. Never assume exactly-once delivery.
+
+## Coverage reporting
+
+The line threshold is enforced by cargo-llvm-cov. If Coveralls saves the
+report but warns that the owner's GitHub connection needs renewal, the
+owner should sign in to [Coveralls](https://coveralls.io/) with GitHub
+again and authorize the connection. For an organization, check the
+Coveralls GitHub App installation. Verify the next Coverage upload response,
+commit status and any configured PR comment. Do not add a personal token
+to the workflow.
 
 ## Reporting bugs
 

@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Checked whole-GiB and expiry-day helpers and Telegram ID setters on
+  `ClientConfig` and `ClientPatch`. Choose `TrafficPolicy` with
+  `ClientsApi::delete_with_policy` or keep using the boolean method.
+- Optional TCP, WebSocket and sniffing edits that preserve open Xray JSON.
+- A Russian guide, a downstream Quick Start check, consumer feature-tree
+  comparison and five recipes with explicit opt-in for client writes.
+
+### Changed
+
+- Document the existing cookie-session 403 replay boundary and recovery from
+  partial bulk adjustments. Examples share environment handling and avoid
+  printing sensitive request details.
+- Use version-neutral integration check names and retain a review candidate
+  on public API snapshot failure.
+
 ## [3.0.0] - 2026-12-11
 
 ### Added

@@ -183,3 +183,150 @@ async fn forbidden_session_request_refreshes_csrf_and_retries_once() {
     assert!(client.auth().is_two_factor_enabled().await.unwrap());
     assert_eq!(calls.load(Ordering::SeqCst), 2);
 }
+
+const ADJUST: &str = "/secret/panel/api/clients/bulkAdjust";
+
+async fn adjust(client: &Client) -> xui_rs::Result<xui_rs::BulkAdjustResult> {
+    client
+        .clients()
+        .bulk_adjust(&xui_rs::BulkAdjustRequest {
+            emails: vec!["sample".into()],
+            add_days: 30,
+            ..Default::default()
+        })
+        .await
+}
+
+#[tokio::test]
+async fn session_write_replays_only_with_a_fresh_token_and_stops_at_two_attempts() {
+    for second_status in [200, 403, 503] {
+        let server = MockServer::start().await;
+        for (token, priority) in [("initial", 1), ("fresh", 2)] {
+            let response = if priority == 2 && second_status == 503 {
+                ResponseTemplate::new(503)
+            } else {
+                json_response(serde_json::json!({"success": true, "obj": token}))
+            };
+            Mock::given(matchers::method("GET"))
+                .and(matchers::path("/secret/csrf-token"))
+                .respond_with(response)
+                .with_priority(priority)
+                .up_to_n_times(1)
+                .expect(1)
+                .mount(&server)
+                .await;
+        }
+        Mock::given(matchers::method("POST"))
+            .and(matchers::path(ADJUST))
+            .and(matchers::header("x-csrf-token", "initial"))
+            .respond_with(ResponseTemplate::new(403))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let replay = second_status != 503;
+        Mock::given(matchers::method("POST"))
+            .and(matchers::path(ADJUST))
+            .and(matchers::header("x-csrf-token", "fresh"))
+            .respond_with(ResponseTemplate::new(second_status).set_body_json(serde_json::json!({
+                "success": true, "obj": {"adjusted": 1}
+            })))
+            .expect(u64::from(replay))
+            .mount(&server)
+            .await;
+
+        let client = Client::new(format!("{}/secret", server.uri())).unwrap();
+        let result = adjust(&client).await;
+        match second_status {
+            200 => assert_eq!(result.unwrap().adjusted, 1),
+            403 => assert!(result.unwrap_err().is_forbidden()),
+            _ => assert!(result.unwrap_err().is_server_error()),
+        }
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 3 + usize::from(replay));
+        if replay {
+            assert_eq!(requests[1].body, requests[3].body);
+        }
+    }
+}
+
+#[tokio::test]
+async fn bearer_forbidden_does_not_fetch_csrf_or_repeat_a_write() {
+    let server = MockServer::start().await;
+    Mock::given(matchers::method("POST"))
+        .and(matchers::path(ADJUST))
+        .and(matchers::header("authorization", "Bearer fixture"))
+        .respond_with(ResponseTemplate::new(403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = Client::builder(format!("{}/secret", server.uri()))
+        .unwrap()
+        .bearer_token("fixture")
+        .build()
+        .unwrap();
+    assert!(adjust(&client).await.unwrap_err().is_forbidden());
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1);
+    assert!(!requests[0].headers.contains_key("x-csrf-token"));
+}
+
+#[tokio::test]
+async fn other_session_write_errors_do_not_refresh_or_repeat() {
+    use std::time::Duration;
+
+    use xui_rs::ErrorKind;
+
+    let rejected = json_response(serde_json::json!({"success":false,"msg":"403"}));
+    let invalid = ResponseTemplate::new(200).set_body_string("{");
+    let large = ResponseTemplate::new(200).set_body_bytes(vec![0; 257]);
+    let delayed = ResponseTemplate::new(200).set_delay(Duration::from_secs(3));
+    for (response, kind) in [
+        (ResponseTemplate::new(401), ErrorKind::Unauthorized),
+        (ResponseTemplate::new(429), ErrorKind::HttpStatus),
+        (ResponseTemplate::new(500), ErrorKind::HttpStatus),
+        (invalid, ErrorKind::Decode),
+        (large, ErrorKind::ResponseTooLarge),
+        (rejected, ErrorKind::Api),
+        (delayed, ErrorKind::Transport),
+    ] {
+        let server = MockServer::start().await;
+        mount_csrf(&server, 1).await;
+        Mock::given(matchers::method("POST"))
+            .and(matchers::path(ADJUST))
+            .and(matchers::header("x-csrf-token", "csrf-value"))
+            .respond_with(response)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = Client::builder(format!("{}/secret", server.uri()))
+            .unwrap()
+            .response_body_limit(256)
+            .timeout(Duration::from_secs(1))
+            .build()
+            .unwrap();
+        let error = adjust(&client).await.unwrap_err();
+        assert_eq!(error.kind(), kind);
+        assert_eq!(error.is_timeout(), kind == ErrorKind::Transport);
+        assert_eq!(server.received_requests().await.unwrap().len(), 2);
+    }
+}
+
+#[tokio::test]
+async fn connection_loss_after_a_write_does_not_trigger_replay() {
+    let server = MockServer::start().await;
+    mount_csrf(&server, 1).await;
+    Mock::given(matchers::method("POST"))
+        .and(matchers::path(ADJUST))
+        .and(matchers::header("x-csrf-token", "csrf-value"))
+        .respond_with_err(|_: &wiremock::Request| {
+            std::io::Error::from(std::io::ErrorKind::ConnectionReset)
+        })
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = Client::new(format!("{}/secret", server.uri())).unwrap();
+    let error = adjust(&client).await.unwrap_err();
+    assert_eq!(error.kind(), xui_rs::ErrorKind::Transport);
+    assert!(!error.is_timeout());
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
+}

@@ -10,7 +10,7 @@ use super::models::{
     BulkCreateResult, BulkDeleteResult, BulkDetachResult, BulkSetEnabledResult, ClientConfig,
     ClientCreateRequest, ClientDetails, ClientExternalLinkInput, ClientHwidDevice, ClientIpInfo,
     ClientIpsByGuid, ClientMutationStatus, ClientPage, ClientPageRequest, ClientWithAttachments,
-    ClientsByGuid, DeletedCount, GroupName, GroupSummary, LastOnlineByEmail,
+    ClientsByGuid, DeletedCount, GroupName, GroupSummary, LastOnlineByEmail, TrafficPolicy,
 };
 use super::operations::{
     AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus, AttachSelection,
@@ -472,7 +472,33 @@ impl<'client> ClientsApi<'client> {
     /// # Errors
     /// Returns an error when the panel cannot complete the deletion.
     pub async fn delete(self, email: &str, keep_traffic: bool) -> Result<()> {
-        let mut query = vec![("keepTraffic", if keep_traffic { "1" } else { "0" })];
+        let policy = if keep_traffic {
+            TrafficPolicy::Keep
+        } else {
+            TrafficPolicy::Delete
+        };
+        self.delete_with_policy(email, policy).await
+    }
+
+    /// Deletes a client from every inbound with an explicit traffic policy.
+    ///
+    /// ```no_run
+    /// use xui_rs::{Client, TrafficPolicy};
+    ///
+    /// # async fn remove(client: &Client, email: &str) -> xui_rs::Result<()> {
+    /// client.clients().delete_with_policy(email, TrafficPolicy::Keep).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// # Errors
+    /// Returns an error when the panel cannot complete the deletion.
+    pub async fn delete_with_policy(self, email: &str, policy: TrafficPolicy) -> Result<()> {
+        let keep = match policy {
+            TrafficPolicy::Keep => "1",
+            TrafficPolicy::Delete => "0",
+        };
+        let mut query = vec![("keepTraffic", keep)];
         let path = if matches!(email, "." | "..") {
             query.push(("email", email));
             format!("{ROOT}/del")

@@ -7,19 +7,15 @@
 //! # Quick start
 //!
 //! ```no_run
-//! use xui_rs::{Client, LoginRequest};
+//! use xui_rs::Client;
 //!
-//! # async fn run() -> xui_rs::Result<()> {
-//! let client = Client::new("https://panel.example.com/secret/")?;
-//! client
-//!     .auth()
-//!     .login(LoginRequest::new("admin", "password"))
-//!     .await?;
-//!
+//! # async fn run() -> Result<(), Box<dyn std::error::Error>> {
+//! // A Monitor token is enough for status.
+//! let client = Client::builder(std::env::var("XUI_URL")?)?
+//!     .bearer_token(std::env::var("XUI_API_TOKEN")?)
+//!     .build()?;
 //! let status = client.server().status().await?;
-//! println!("CPU: {:.1}%; Xray: {:?}", status.cpu, status.xray.state);
-//!
-//! client.auth().logout().await?;
+//! println!("Panel reachable. CPU {:.1}%", status.cpu);
 //! # Ok(())
 //! # }
 //! ```
@@ -65,7 +61,7 @@ pub use clients::{
     ClientIpsByGuid, ClientMutationStatus, ClientPage, ClientPageRequest, ClientRecord,
     ClientReverse, ClientSlim, ClientSort, ClientStatusFilter, ClientSummary,
     ClientWithAttachments, ClientsApi, ClientsByGuid, DeletedCount, GroupName, GroupSummary,
-    HappLink, LastOnlineByEmail, SortOrder,
+    HappLink, LastOnlineByEmail, SortOrder, TrafficPolicy,
 };
 pub use clients::{
     AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
@@ -97,6 +93,7 @@ pub use inbounds::{
     InboundOption, InboundProtocol, InboundsApi, ShareAddressStrategy, SkippedClient,
     SkippedInbound, TrafficPushRequest, TrafficReset, TuicServerSettings,
 };
+pub use inbounds::{SniffingDestination, SniffingSettings, TcpSettings, WebSocketSettings};
 pub use mcp::{
     McpApi, McpContent, McpImplementation, McpInitialization, McpResponse, McpRpcError,
     McpServerCapabilities, McpTool, McpToolAnnotations, McpToolPage, McpToolResult,

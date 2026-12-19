@@ -68,6 +68,16 @@ for required in \
     Cargo.lock \
     LICENSE \
     README.md \
+    README.ru.md \
+    .env.example \
+    CONTRIBUTING.md \
+    CODE_OF_CONDUCT.md \
+    SECURITY.md \
+    examples/common/mod.rs \
+    examples/fixtures/mod.rs \
+    examples/api_token.rs \
+    docs/cargo-features.md \
+    scripts/check-consumer.py \
     src/lib.rs \
     tests/public_api.rs \
     tests/live.rs \

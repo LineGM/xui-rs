@@ -5,8 +5,8 @@ v3.12.0 client and group controllers.
 
 | Area | SDK methods |
 |---|---|
-| Lookup | `list`, `list_paged`, `get`, `get_by_telegram_id`, `traffic` |
-| Lifecycle | `create`, `update`, `update_on_inbounds`, `delete` |
+| Lookup | `list`, `list_paged`, `get`, `get_by_telegram_id`, `get_by_subscription_id`, `traffic` |
+| Lifecycle | `create`, `patch`, `patch_on_inbounds`, `update`, `update_on_inbounds`, `delete_with_policy`, `delete` |
 | Attachments | `attach`, `detach`, `bulk_attach`, `bulk_detach` |
 | Links | `links`, `subscription_links`, `set_external_links` |
 | Portability | `export`, `import`, `bulk_create` |
@@ -14,7 +14,52 @@ v3.12.0 client and group controllers.
 | Traffic, IPs, and devices | reset/update methods, IP/GUID maps, and HWID list/clear/delete |
 | Groups | list/create/rename/delete/reset and bulk membership methods |
 
-## Client types and replacement updates
+## Change only the fields you intend
+
+Use `ClientPatch` for routine edits. Here the server keeps the existing
+credentials, expiry, enabled state and attachments.
+
+```rust
+use xui_rs::{Client, ClientPatch};
+
+async fn set_quota(client: &Client, email: &str) -> xui_rs::Result<()> {
+    let patch = ClientPatch::default().try_with_quota_gib(100)?;
+    let status = client.clients().patch(email, &patch).await?;
+    if status.node_pending {
+        println!("Saved. Waiting for node synchronization.");
+    }
+    Ok(())
+}
+```
+
+| Input | Meaning |
+|---|---|
+| `total_gb` (wire `totalGB`) | Bytes. 100 GiB is exactly 107374182400 bytes. Zero means unlimited. |
+| `expiry_time` (wire `expiryTime`) | Positive Unix milliseconds, zero for no expiry, negative for a delay until first use. |
+| `tg_id` (wire `tgId`) | A Telegram ID. Use `with_telegram_id(0)` to clear it. |
+| Patch `None` | Omit the field. For the limits above, `Some(0)` explicitly removes the limit. |
+| Patch `group: Some(String::new())` | Leave the group. `traffic_reset: Some(None)` sends JSON null for the independent reset policy. |
+
+Both `ClientConfig` and `ClientPatch` accept positive whole GiB and days.
+The helpers reject zero, negative values and overflow. Set zero directly
+when unlimited is intentional. `try_with_expiry_days(30)` replaces the
+expiry with the caller's current time, rounded up to a whole Unix
+millisecond, plus 30 periods of 86,400,000 ms. It does not consult the
+old expiry or local calendar. See [create_client](../examples/create_client.rs).
+
+Use [renew_client](../examples/renew_client.rs) to extend a stored term.
+For `add_days: 30`, v3.12.0 adds 2,592,000,000 to a positive timestamp
+(even an expired one), subtracts that amount from a negative delay, and
+skips unlimited expiry. Check whether a formerly expired client is now
+active. Do not infer this from the adjustment count.
+
+Use `client.clients().delete_with_policy(email, TrafficPolicy::Keep).await?`
+to preserve the traffic row for recreation. `TrafficPolicy::Delete` removes
+it. The original `delete(email, true)` and `delete(email, false)` send the
+same requests respectively. A failed deletion can leave some attachments
+already removed.
+
+## Full configurations and replacement updates
 
 `ClientConfig` is the writable protocol model. `ClientConfig::new(email)`
 creates an enabled client with unlimited quota and lets the server generate the
@@ -27,22 +72,11 @@ v3.12.0 traffic-reset policy.
 are deliberate: for example, writable WireGuard `allowedIPs` is an array while
 the record endpoint exposes the database's comma-separated string.
 
-Update replaces the supplied client fields rather than patching them. Fetch
-the client and convert its record before editing:
-
-```rust
-use xui_rs::Client;
-async fn example(client: &Client) -> xui_rs::Result<()> {
-    let details = client.clients().get("alice@example.com").await?;
-    let mut config = details.client.to_config();
-    config.total_gb += 50 * 1024 * 1024 * 1024;
-    client
-        .clients()
-        .update("alice@example.com", &config)
-        .await?;
-    Ok(())
-}
-```
+For a full `update`, fetch the current record, call `details.client.to_config()`,
+edit that configuration and inspect the serialized fields before sending it.
+A newly constructed configuration includes defaults that can overwrite
+stored values. Both `patch_on_inbounds` and `update_on_inbounds` support an
+attachment filter.
 
 `update_on_inbounds` sends the v3.12.0 `inboundIds` query filter when only
 selected attachments should have their settings JSON rewritten. Canonical
@@ -109,9 +143,34 @@ After a timeout, connection loss, unreadable response, or partial result:
    atomic compare-and-set. If the result remains ambiguous, resolve it before
    applying another additive adjustment.
 
-The SDK dispatcher does not retry returned transport or decoding errors.
-Its one automatic mutation replay is cookie-session recovery after HTTP 403;
-see the [authentication guide](authentication.md) for its scope and assumptions.
+For example, suppose a client's expiry is 1,800,000,000,000 and quota is
+unlimited. Requesting both 30 days and 1 GiB can yield `adjusted: 1` and a
+skip for unlimited quota. Read the record again. An expiry of
+1,802,592,000,000 and `totalGB: 0` means the term already changed. Check the
+traffic row and affected attachments, leave the unlimited quota intact and
+do not replay the days. If the goal was a finite quota, confirm that policy
+separately before sending an absolute `ClientPatch`.
+
+The dispatcher only replays a CSRF-bearing cookie-session write after the
+first HTTP 403, once and only after refreshing the token. It cannot tell
+why the 403 occurred. Stock CSRF middleware runs before handlers, but a proxy
+may respond after a write. There is no exactly-once guarantee. Bearer calls
+skip recovery. Transport errors, timeouts, 429, 5xx, read and decode errors
+and API-envelope failures do not trigger this replay. See the
+[authentication guide](authentication.md).
+
+## Subscription links and remaining quota
+
+Use the subscription ID for `get_by_subscription_id` and `subscription_links`.
+Use an email for `links`. The [link count recipe](../examples/subscription_links.rs)
+stops on multiple owners and reports zero for an empty list. The tagged
+controller can return an API error for a missing ID. Treat it as a failed
+lookup rather than assuming every API error means zero matches.
+
+The [traffic recipe](../examples/remaining_traffic.rs) uses the shared
+`traffic(email)` row's `total`, `up` and `down` for the open period. It clamps
+overspend to zero. Historical totals from `usage_history` include closed
+windows and must not be subtracted from the current allowance.
 
 ## HWID devices
 

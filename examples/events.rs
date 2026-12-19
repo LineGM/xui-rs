@@ -1,15 +1,17 @@
 //! Receives a bounded number of typed real-time events from a cookie session.
 
+mod common;
+
 use xui_rs::{Client, LoginRequest, PanelEventKind};
 
 #[tokio::main]
-async fn main() -> xui_rs::Result<()> {
-    let client = Client::new(std::env::var("XUI_PANEL_URL").expect("XUI_PANEL_URL must be set"))?;
+async fn main() -> common::Result<()> {
+    let client = Client::new(common::panel_url()?)?;
     client
         .auth()
         .login(LoginRequest::new(
-            std::env::var("XUI_USERNAME").expect("XUI_USERNAME must be set"),
-            std::env::var("XUI_PASSWORD").expect("XUI_PASSWORD must be set"),
+            common::required("XUI_USERNAME")?,
+            common::required("XUI_PASSWORD")?,
         ))
         .await?;
 
@@ -22,11 +24,10 @@ async fn main() -> xui_rs::Result<()> {
         let Some(event) = events.next_event().await? else {
             break;
         };
-        match &event.kind {
-            PanelEventKind::Status(status) => {
-                println!("CPU {:.1}%; Xray {:?}", status.cpu, status.xray.state);
-            }
-            kind => println!("{} event", kind.message_type().as_str()),
+        if let PanelEventKind::Status(status) = &event.kind {
+            println!("CPU {:.1}%", status.cpu);
+        } else {
+            println!("Received a panel event");
         }
     }
 

@@ -140,7 +140,7 @@ jobs:
         run: cargo test --locked --all-targets --all-features
 
   live:
-    name: Verify against 3x-ui v3.8.5
+    name: Verify against isolated 3x-ui
     uses: ./.github/workflows/live.yml
 
   publish:

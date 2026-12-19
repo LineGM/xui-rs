@@ -739,3 +739,110 @@ async fn client_mutation_failures_keep_operation_context() {
                 && message == "email already in use"
     ));
 }
+
+#[test]
+fn client_builders_preserve_wire_units_and_explicit_clears() {
+    use xui_rs::ClientPatch;
+
+    let config = ClientConfig::new("sample")
+        .try_with_quota_gib(100)
+        .unwrap()
+        .with_telegram_id(123);
+    assert_eq!(
+        serde_json::to_value(&config).unwrap(),
+        json!({
+            "email": "sample", "security": "auto", "enable": true,
+            "limitIp": 0, "limitHwid": 0, "totalGB": 107_374_182_400_i64,
+            "expiryTime": 0, "tgId": 123, "subId": "", "comment": "",
+            "reset": 0, "resetDay": 0, "resetWeekday": 0, "resetMax": 0
+        })
+    );
+    let patch = ClientPatch::default();
+    assert_eq!(serde_json::to_value(&patch).unwrap(), json!({}));
+    let clear = ClientPatch {
+        total_gb: Some(0),
+        expiry_time: Some(0),
+        group: Some(String::new()),
+        traffic_reset: Some(None),
+        ..ClientPatch::default()
+    }
+    .with_telegram_id(0);
+    assert_eq!(
+        serde_json::to_value(clear).unwrap(),
+        json!({"totalGB":0, "expiryTime":0, "tgId":0, "group":"", "trafficReset":null})
+    );
+    for invalid in [i64::MIN, -1, 0, i64::MAX] {
+        assert!(patch.clone().try_with_quota_gib(invalid).is_err());
+        assert!(patch.clone().try_with_expiry_days(invalid).is_err());
+        assert!(config.clone().try_with_quota_gib(invalid).is_err());
+        assert!(config.clone().try_with_expiry_days(invalid).is_err());
+    }
+    let largest = i64::MAX >> 30;
+    assert_eq!(
+        config.clone().try_with_quota_gib(largest).unwrap().total_gb,
+        largest << 30
+    );
+    assert!(config.clone().try_with_quota_gib(largest + 1).is_err());
+    let expiry = config.try_with_expiry_days(30).unwrap().expiry_time;
+    assert!(expiry > 0);
+    let patch = patch
+        .with_telegram_id(123)
+        .try_with_quota_gib(100)
+        .unwrap()
+        .try_with_expiry_days(30)
+        .unwrap();
+    let timestamp = patch.expiry_time.unwrap();
+    assert!(timestamp > 0);
+    assert_eq!(
+        serde_json::to_value(patch).unwrap(),
+        json!({"totalGB":107_374_182_400_i64,"expiryTime":timestamp,"tgId":123})
+    );
+}
+
+#[tokio::test]
+async fn deletion_policies_share_the_legacy_route_and_errors() {
+    use xui_rs::TrafficPolicy;
+
+    let server = MockServer::start().await;
+    let client = Client::builder(format!("{}/nested/path/", server.uri()))
+        .unwrap()
+        .bearer_token("fixture")
+        .build()
+        .unwrap();
+    let api = client.clients();
+    for (name, policy, keep) in [
+        ("a/b+c@d", TrafficPolicy::Keep, "1"),
+        (".", TrafficPolicy::Delete, "0"),
+        ("..", TrafficPolicy::Keep, "1"),
+        ("a/b+c@d", TrafficPolicy::Delete, "0"),
+    ] {
+        let mut endpoint = Mock::given(matchers::method("POST"))
+            .and(matchers::query_param("keepTraffic", keep))
+            .and(matchers::header("authorization", "Bearer fixture"));
+        let root = "/nested/path/panel/api/clients/del";
+        endpoint = if name.starts_with('.') {
+            endpoint
+                .and(matchers::path(root))
+                .and(matchers::query_param("email", name))
+        } else {
+            endpoint.and(matchers::path(format!("{root}/a%2Fb%2Bc%40d")))
+        };
+        endpoint
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"success": true})))
+            .expect(2)
+            .mount(&server)
+            .await;
+        api.delete_with_policy(name, policy).await.unwrap();
+        api.delete(name, keep == "1").await.unwrap();
+    }
+    Mock::given(matchers::path("/nested/path/panel/api/clients/del/denied"))
+        .respond_with(ResponseTemplate::new(403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let error = api
+        .delete_with_policy("denied", TrafficPolicy::Delete)
+        .await
+        .unwrap_err();
+    assert!(error.is_forbidden());
+}

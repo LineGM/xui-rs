@@ -335,6 +335,14 @@ impl ClientBuilder {
 }
 
 /// A cheap-to-clone, concurrency-safe client for a 3x-ui panel.
+///
+/// On the first HTTP 403 from a CSRF-bearing session request, the dispatcher
+/// drops the cached token, obtains a fresh one and resends once if that
+/// succeeds. It cannot tell why the request was forbidden. The stock panel's
+/// CSRF middleware runs before handlers, but a proxy could return 403 after a
+/// write. There is no exactly-once guarantee. Bearer and mTLS panel API calls
+/// skip this recovery. Transport errors, timeouts, 429, 5xx, body read or
+/// decoding failures and API errors do not trigger a dispatcher retry.
 #[derive(Clone)]
 pub struct Client {
     inner: Arc<Inner>,

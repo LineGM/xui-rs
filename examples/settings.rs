@@ -1,12 +1,10 @@
 //! Reads panel and Xray settings without printing secret-bearing documents.
 
-use xui_rs::Client;
+mod common;
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder(std::env::var("XUI_URL")?)?
-        .bearer_token(std::env::var("XUI_API_TOKEN")?)
-        .build()?;
+async fn main() -> common::Result<()> {
+    let client = common::panel()?;
 
     let panel = client.settings().all().await?;
     let xray = client.xray_settings().settings().await?;
