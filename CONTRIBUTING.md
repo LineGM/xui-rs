@@ -12,12 +12,16 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 
    ```console
    cargo fmt --all -- --check
-   cargo clippy --all-targets --all-features -- -D warnings
-   cargo test --all-targets --all-features
-   cargo test --doc --all-features
-   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+   cargo clippy --locked --all-targets --all-features -- -D warnings
+   cargo test --locked --all-targets --all-features
+   cargo test --locked --all-targets --no-default-features
+   cargo test --locked --doc --all-features
+   RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
    actionlint
    cargo deny check
+   python3 scripts/check-release.py
+   python3 scripts/test-release.py
+   python3 scripts/dependency-graph.py
    python3 scripts/check-consumer.py
    scripts/package-check.sh --allow-dirty
    ```
@@ -26,7 +30,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
    endpoint behavior still requires focused success and failure assertions;
    aggregate coverage is a regression floor, not a substitute for contracts.
 
-5. Check the stable major-version public contract when changing any public item:
+5. Check both [public contracts](api/README.md) when changing a public item.
 
    ```console
    cargo +1.98.0 install cargo-public-api --version 0.52.0 --locked
@@ -35,7 +39,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
    ```
 
    Only run `scripts/public-api.sh update` after reviewing the complete diff
-   and deciding that the change belongs in the next compatible release.
+   and deciding that the change belongs in the targeted panel release.
 
 6. Changes to authentication, transport, endpoint paths, or wire models should
    also pass the disposable real-panel harness:
@@ -49,6 +53,8 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 
 ## API implementation rules
 
+- Keep the Cargo version aligned with the independent [panel pin](spec/README.md).
+  Review the [feature matrix](docs/cargo-features.md) for all transport changes.
 - Treat the pinned 3x-ui OpenAPI document and v3.12.0 source as the contract.
 - Use explicit domain re-exports; a glob can accidentally make a helper part of
   the permanent public API.

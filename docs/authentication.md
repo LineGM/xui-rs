@@ -21,7 +21,14 @@ the configured endpoint by rejecting redirects. Upstream treats a verified
 certificate as node-sync unless it also verifies a node-admin bearer token.
 [3x-ui API authentication and scope allowlists](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/controller/api.go)
 
+Invalid or disabled bearer tokens can produce HTTP 401. Missing credentials
+and wrong base paths can also surface as HTTP 404. The NodeSync scope allows
+client creation but does not permit reading the client back by email.
+
 ## Cookie sessions
+
+The tagged panel rotates the signing key during installation of the release.
+Log in again after rotation, including before opening WebSocket streams.
 
 Cookie authentication follows the same sequence as the 3x-ui web client:
 

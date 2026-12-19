@@ -20,6 +20,10 @@ credential-bearing body.
 
 ## Constructing the public client
 
+Fresh panels randomize subscription paths. Read them from panel settings.
+The default `subProfileMode=none` can omit `profile-web-page-url`. Choose
+`builtin` or `custom` to enable a profile page.
+
 The defaults are `/sub/`, `/json/`, and `/clash/` below the supplied server
 origin. Deployments with custom paths can configure each prefix explicitly.
 
@@ -104,6 +108,11 @@ bodies, parsed JSON, profile URLs, routing rules, generated links, and client
 emails are also redacted from `Debug`; explicit accessors and public fields are
 available when an application intentionally needs them. Applications should
 apply the same care when logging returned documents themselves.
+
+With replacement responses enabled, an HWID denial can return HTTP success
+with a substitute configuration and an announcement. A device-specific 404
+maps to `Error::SubscriptionDeviceRejected` with a redacted URL and reason.
+A plain 404 remains an HTTP status error.
 
 ## Panel-wide routes
 

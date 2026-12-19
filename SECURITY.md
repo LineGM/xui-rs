@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest `1.x` release and the development
-branch on `main`. Pre-1.0 releases are no longer supported.
+Report issues in xui-rs 3.12.0 for 3x-ui v3.12.0 and in the development
+branch on `main`. Include the enabled [Cargo features](docs/cargo-features.md)
+and redact any credentials or identifying paths.
 
 ## Reporting a vulnerability
 

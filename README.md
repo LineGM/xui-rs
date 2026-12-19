@@ -15,12 +15,14 @@
 
 </div>
 
-[Русское руководство](README.ru.md) · [API reference](https://docs.rs/xui-rs) · [Upgrading from 2.x](docs/upgrading-3.12.0.md)
+[Русское руководство](README.ru.md) · [API reference](https://docs.rs/xui-rs)
 
 ## Installation
 
-Use Rust 1.88 or newer with 3x-ui v3.12.0. In an existing async project,
-run `cargo add xui-rs@3`.
+Use Rust 1.88.0 or newer. The SDK version **3.12.0** matches the supported
+[3x-ui v3.12.0](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0) tag.
+Pin the dependency exactly for reproducible builds. In an existing project,
+run `cargo add xui-rs@=3.12.0`.
 
 ## Quick Start
 
@@ -29,7 +31,7 @@ empty dependencies section in `Cargo.toml` with this one.
 
 ```toml
 [dependencies]
-xui-rs = "3"
+xui-rs = "=3.12.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -104,18 +106,20 @@ placeholders for local configuration. Keep any local `.env` out of Git.
 
 Use a Monitor token per independent panel for status. Use an Admin token
 for the client recipes that read client records or adjust expiry. The create
-route also accepts NodeSync. Review the selected panel and targets before
+route also accepts NodeSync, which cannot read client details. Review targets before
 adding `-- --apply` to **create_client** or **renew_client**. Without this
 flag neither writes. A pending node means the panel already committed the
-change. Do not create the client again. For nodes managed by one panel use
+change. A failed create can still attach some inbounds. [Check current
+attachments](docs/clients.md#creating-on-multiple-inbounds) before taking
+further action. For nodes managed by one panel use
 [`client.nodes()`](docs/nodes.md).
 
 ## Edit a client
 
 Prefer `ClientPatch` for individual changes. A full `update` sends every
 serialized field, including defaults. Start a replacement from the fetched
-record's `to_config()`. The new helpers in this checkout are available
-after release in the corresponding 3.x version.
+record's `to_config()`. For deletion choose `TrafficPolicy::Keep` or
+`TrafficPolicy::Delete` explicitly with `delete_with_policy`.
 
 ```rust
 use xui_rs::{Client, ClientPatch};
@@ -151,16 +155,12 @@ before trying again.
   [node mTLS](examples/node_mtls.rs). The API also includes
   `subscription_balancers()` and `reality_watch()`.
 
-## Compatibility
+## Cargo features
 
-| xui-rs | 3x-ui | Status |
-|---|---|---|
-| `3.0.x` | `3.12.0` | Current tagged HTTP, subscription, WebSocket, and MCP contracts |
-| `2.0.x` | `3.8.5` | Previous compatibility line |
-| `1.0.x` | `3.7.0` | Previous compatibility line |
-
-Rust 1.88.0 is the minimum supported compiler. Development and CI use the
-pinned Rust 1.98.0 toolchain.
+Defaults include `events`, `proxy` and `node-zstd`. With `default-features = false`
+you get the panel and subscription HTTP APIs, cookie sessions, bearer auth,
+mTLS and uncompressed node pushes. Enable each optional stack you use.
+See [Cargo features](docs/cargo-features.md) for exact dependency examples.
 
 ## Development
 
