@@ -156,8 +156,6 @@ jobs:
           persist-credentials: false
       - name: Install Rust 1.98.0
         uses: dtolnay/rust-toolchain@f8be11a05b1d4f3fcebe6410cc16743212b999b0 # 1.98.0
-        with:
-          components: rustfmt
       - name: Install pinned nightly
         run: rustup toolchain install nightly-2026-08-31 --profile minimal
       - name: Cache Rust build data
@@ -166,27 +164,6 @@ jobs:
         uses: taiki-e/install-action@4cef1412cce204788f482e778a0b9187f9626a29 # v2.87.21
         with:
           tool: cargo-public-api@0.52.0
-      - name: Prepare isolated lockfile and formatting candidates
-        shell: bash
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          source_dir="$RUNNER_TEMP/review-source"
-          review="$RUNNER_TEMP/generated-review"
-          mkdir "$source_dir" "$review"
-          git archive "$GITHUB_SHA" | tar -x -C "$source_dir"
-          (cd "$source_dir" && cargo tree -e normal,build > /dev/null && cargo fmt --all)
-          cp "$source_dir/Cargo.lock" "$review/"
-          git --work-tree="$source_dir" diff --no-color -- src tests examples > "$review/rustfmt.patch"
-          cd "$review"
-          printf '%s\n' "$GITHUB_SHA" > source-sha.txt
-          sha256sum Cargo.lock rustfmt.patch | tee SHA256SUMS
-      - name: Retain isolated generator results for review
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: generated-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/generated-review
-          if-no-files-found: error
-          retention-days: 7
       - name: Check public API snapshot
         id: snapshot
         run: scripts/public-api.sh check
@@ -198,7 +175,6 @@ jobs:
           source_dir="$(mktemp -d)"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git archive "$GITHUB_SHA" | tar -x -C "$source_dir"
-          cp "$RUNNER_TEMP/generated-review/Cargo.lock" "$source_dir/"
           CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" "$source_dir/scripts/public-api.sh" update
           mkdir "$RUNNER_TEMP/api-review"
           cp "$source_dir/api/"{public-api,minimal-api}.txt "$RUNNER_TEMP/api-review/"
@@ -249,6 +225,9 @@ jobs:
         run: actionlint
       - name: Check advisories, licenses, bans, and sources
         uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          rust-version: "1.98.0"
+          arguments: --all-features --locked
 
   coverage:
     name: Coverage

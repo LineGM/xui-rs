@@ -38,7 +38,6 @@ skip = [
     { crate = "syn@2.0.119", reason = "some transitive derive crates have not adopted syn 3 yet" },
     { crate = "thiserror@1.0.69", reason = "tokio-socks 0.5 has not adopted thiserror 2 yet" },
     { crate = "thiserror-impl@1.0.69", reason = "required by the allowed thiserror 1 dependency" },
-    { crate = "windows-link@0.2.1", reason = "windows-sys 0.61 and windows-registry 0.101 require different windows-link series" },
 ]
 
 [sources]
