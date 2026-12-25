@@ -38,6 +38,22 @@ pub enum NodeCapability {
     WireGuardDevices,
     /// Revisioned node traffic snapshot format v1.
     TrafficSnapshotV1,
+    /// Node support for `master-routing-v1`.
+    MasterRoutingV1,
+    /// Node support for `scoped-inbound-remark-v1`.
+    ScopedInboundRemarkV1,
+    /// Node support for `conditional-replica-retire-v1`.
+    ConditionalReplicaRetireV1,
+    /// Node support for `bound-client-delete-v1`.
+    BoundClientDeleteV1,
+    /// Node support for `depletion-cutoff-v1`.
+    DepletionCutoffV1,
+    /// Node support for `client-delete-outcome-v1`.
+    ClientDeleteOutcomeV1,
+    /// Node support for `traffic-snapshot-structure-parts-v1`.
+    TrafficSnapshotStructurePartsV1,
+    /// Node support for `protobuf-v1`.
+    ProtobufV1,
     /// An additional capability token from the node.
     Other(String),
 }
@@ -53,6 +69,14 @@ impl NodeCapability {
                 "awg-kernel" => Self::AmneziaWgKernel,
                 "preserve-client-traffic" => Self::PreserveClientTraffic,
                 "wg-devices" => Self::WireGuardDevices,
+                "protobuf-v1" => Self::ProtobufV1,
+                "traffic-snapshot-structure-parts-v1" => Self::TrafficSnapshotStructurePartsV1,
+                "client-delete-outcome-v1" => Self::ClientDeleteOutcomeV1,
+                "depletion-cutoff-v1" => Self::DepletionCutoffV1,
+                "bound-client-delete-v1" => Self::BoundClientDeleteV1,
+                "conditional-replica-retire-v1" => Self::ConditionalReplicaRetireV1,
+                "scoped-inbound-remark-v1" => Self::ScopedInboundRemarkV1,
+                "master-routing-v1" => Self::MasterRoutingV1,
                 "traffic-snapshot-v1" => Self::TrafficSnapshotV1,
                 other => Self::Other(other.to_owned()),
             })

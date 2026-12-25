@@ -553,7 +553,7 @@ impl<'client> ServerApi<'client> {
     /// Refreshes one named Xray geo file.
     ///
     /// The filename is encoded as one path segment; the server additionally
-    /// enforces its v3.12.0 safe-filename allowlist.
+    /// enforces its v3.13.0 safe-filename allowlist.
     ///
     /// # Errors
     ///
@@ -778,6 +778,34 @@ fn attachment_filename(headers: &header::HeaderMap) -> Option<String> {
         name.eq_ignore_ascii_case("filename")
             .then(|| value.trim().trim_matches('"').to_owned())
     })
+}
+
+impl ServerApi<'_> {
+    /// Read the status together with the telemetry sample age.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn sample(self) -> Result<crate::ServerSample> {
+        self.get_object("status").await
+    }
+
+    /// Query the remote certificate using an explicit TLS server name.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn remote_certificate_hashes_with_sni(self,server:&str,sni:&str,allow_private:bool) -> Result<Vec<String>> {
+        self.post_form_object("getRemoteCertHash",&[("server",server),("sni",sni),("allowPrivate",if allow_private {"true"}else{"false"})]).await
+    }
+
+    /// Cut off depleted clients on the named receiver. Never retries a transport failure.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn drop_depleted_sessions(self,guid:&str,emails:&[String]) -> Result<()> {
+        if guid.trim().is_empty() || emails.is_empty() || emails.iter().any(|e|e.trim().is_empty()){return Err(Error::Configuration("receiver and client names are required".into()));}
+self.client.execute::<Value,_>(Method::POST,"panel/api/server/dropDepletedSessions",Some(&serde_json::json!({"guid":guid,"emails":emails})),AuthenticationScope::PanelApi).await?; Ok(())
+    }
+
 }
 
 #[cfg(test)]

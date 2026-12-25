@@ -832,3 +832,94 @@ fn encode_optional_json<T: Serialize + ?Sized>(
 fn segment(value: &str) -> String {
     utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
 }
+
+impl XraySettingsApi<'_> {
+    /// Read routing layers applied by managing panels.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn master_routing(self) -> Result<Vec<crate::MasterRouting>> {
+        self.get_object("masterRouting").await
+    }
+
+    /// Apply the routing layer for one master on a managed node.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn apply_master_routing(self,master_guid:&str,rules:&[Value]) -> Result<crate::MasterRoutingAck> {
+        let path="panel/api/xray/masterRouting";
+let response=self.client.execute_master(path,master_guid,&serde_json::json!({"masterGuid":master_guid,"rules":rules})).await?;
+required_object(self.client,Method::POST,path,response)
+    }
+
+    /// Remove one stored master routing layer.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn remove_master_routing(self,master_guid:&str) -> Result<()> {
+        self.client.execute_form::<Value,_>(Method::POST,"panel/api/xray/masterRouting/remove",&[("masterGuid",master_guid)],AuthenticationScope::PanelApi).await?;Ok(())
+    }
+
+    /// Inspect the profile on a panel with experimental OpenVPN support enabled.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn openvpn_preflight(self,profile:&crate::OpenVpnProfile) -> Result<crate::OpenVpnPreflightReport> {
+        let path="panel/api/xray/openvpnPreflight";
+let response=self.client.execute(Method::POST,path,Some(profile),AuthenticationScope::PanelApi).await?;
+required_object(self.client,Method::POST,path,response)
+    }
+
+    /// Read OpenVPN states by outbound tag.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn openvpn_status(self) -> Result<BTreeMap<String,crate::OpenVpnStatus>> {
+        self.get_object("openvpnStatus").await
+    }
+
+    /// Explicitly reconnect the selected OpenVPN outbound.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn reconnect_openvpn(self,tag:&str) -> Result<()> {
+        self.client.execute_form::<Value,_>(Method::POST,"panel/api/xray/reconnectOpenVPN",&[("tag",tag)],AuthenticationScope::PanelApi).await?;Ok(())
+    }
+
+    /// Parse a sensitive outbound link, optionally accepting proxy imports.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn parse_outbound_link(self,link:&str,include_proxy:bool) -> Result<XrayConfig> {
+        self.post_form_object("parseOutboundLink",&[("link",link),("includeProxy",if include_proxy {"true"}else{"false"})]).await
+    }
+
+    /// Register PIA credentials and explicitly choose automatic renewal.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn register_pia_with_renewal(self,username:&str,password:&str,auto_renew:bool) -> Result<PiaAccount> {
+        self.integration("pia","reg",Some(&[("username",username),("password",password),("autoRenew",if auto_renew {"true"}else{"false"})])).await
+    }
+
+}
+
+impl SettingsApi<'_> {
+    /// Read the panel settings and the additional alert, ordering and HWID options.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn all_detailed(self) -> Result<crate::PanelSettingsDetails> {
+        self.post_object("all",None::<&()>).await
+    }
+
+    /// Submit a full replacement with the additional settings and any explicitly preserved extension fields.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn update_detailed(self,update:&PanelSettingsUpdate,extra:&crate::PanelOptions) -> Result<()> {
+        #[derive(Serialize)] struct Body<'a>{#[serde(flatten)] base:&'a PanelSettingsUpdate,#[serde(flatten)] extra:&'a crate::PanelOptions}
+self.post_empty("update",Some(&Body{base:update,extra})).await
+    }
+
+}

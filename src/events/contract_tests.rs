@@ -22,7 +22,7 @@ const SDK_MESSAGE_TYPES: &[EventMessageType] = &[
 #[test]
 fn sdk_covers_websocket_route_and_every_source_message_type() {
     let source: Value = serde_json::from_str(include_str!(
-        "../../spec/3x-ui-v3.12.0.websocket-contract.json"
+        "../../spec/3x-ui-v3.13.0.websocket-contract.json"
     ))
     .unwrap();
     assert_eq!(source["route"]["method"], "get");
@@ -49,7 +49,7 @@ fn sdk_covers_websocket_route_and_every_source_message_type() {
     assert_eq!(source_types, sdk_types);
 
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     assert_eq!(openapi["paths"]["/ws"]["get"]["operationId"], "get_ws");
     assert!(
         openapi["paths"]
@@ -76,9 +76,9 @@ fn sdk_covers_websocket_route_and_every_source_message_type() {
 
 /// Decodes the tagged examples and tests the provenance of a managed-node sample.
 #[test]
-fn tagged_event_examples_decode_with_v312_models() {
+fn tagged_event_examples_decode_with_v313_models() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let events = openapi["paths"]["/ws"]["get"]["x-websocket-events"]
         .as_array()
         .unwrap();

@@ -100,7 +100,7 @@ async fn happ_link_requires_an_object_and_preserves_http_auth_failures() {
 #[tokio::test]
 async fn settings_round_trip_preserves_every_tagged_field_and_redacts_new_secrets() {
     let spec: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let props = spec["components"]["schemas"]["AllSetting"]["properties"]
         .as_object()
         .unwrap();

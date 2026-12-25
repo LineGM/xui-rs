@@ -3,6 +3,16 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
+    ("get", "/panel/api/clients/bulkDetach/{id}", Some("get_panel_api_clients_bulkDetach_id")),
+    ("delete", "/panel/api/clients/del", Some("delete_panel_api_clients_del")),
+    ("get", "/panel/api/clients/detachCandidates", Some("get_panel_api_clients_detachCandidates")),
+    ("post", "/panel/api/clients/detachCandidates/freeze", Some("post_panel_api_clients_detachCandidates_freeze")),
+    ("get", "/panel/api/clients/groups/clientPage", Some("get_panel_api_clients_groups_clientPage")),
+    ("get", "/panel/api/clients/groups/subLinks/export", Some("get_panel_api_clients_groups_subLinks_export")),
+    ("post", "/panel/api/clients/retireReplica", Some("post_panel_api_clients_retireReplica")),
+    ("post", "/panel/api/clients/subLinks/lookup", Some("post_panel_api_clients_subLinks_lookup")),
+    ("get", "/panel/api/clients/unattachedAudit", Some("get_panel_api_clients_unattachedAudit")),
+    ("get", "/panel/api/clients/userSuggestions", Some("get_panel_api_clients_userSuggestions")),
     (
         "post",
         "/panel/api/clients/happLink/{id}",
@@ -320,7 +330,7 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
 #[test]
 fn sdk_covers_openapi_and_source_routes() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let paths = openapi["paths"].as_object().unwrap();
     let documented = paths
         .iter()
@@ -349,11 +359,11 @@ fn sdk_covers_openapi_and_source_routes() {
             operation.map(|operation| (*method, *path, operation))
         })
         .collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 62);
+    assert_eq!(documented.len(), 72);
     assert_eq!(documented, implemented_openapi);
 
     let source: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.clients-routes.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.clients-routes.json")).unwrap();
     let source_routes = source["routes"]
         .as_array()
         .unwrap()
@@ -369,6 +379,6 @@ fn sdk_covers_openapi_and_source_routes() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source_routes.len(), 62);
+    assert_eq!(source_routes.len(), 72);
     assert_eq!(source_routes, implemented_routes);
 }

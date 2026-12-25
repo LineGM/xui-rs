@@ -371,7 +371,7 @@ fn node_credentials_are_explicit_mutually_exclusive_and_redacted() {
 
 /// Checks that the public node view covers the upstream response fields without exposing API tokens.
 #[test]
-fn node_view_matches_every_v312_source_field_and_never_api_token() {
+fn node_view_matches_every_v313_source_field_and_never_api_token() {
     let object = serde_json::to_value(NodeView::default())
         .unwrap()
         .as_object()

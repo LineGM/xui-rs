@@ -208,7 +208,7 @@ impl_string_enum!(RemoteInboundProtocol {
 
 /// One browser-safe view of a direct or transitive node.
 ///
-/// The tagged v3.12.0 read contract exposes `hasApiToken`; the token itself
+/// The tagged v3.13.0 read contract exposes `hasApiToken`; the token itself
 /// is write-only and is never included in node views.
 #[derive(Clone, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]

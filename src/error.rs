@@ -274,7 +274,7 @@ pub enum Error {
     },
 
     #[cfg(feature = "events")]
-    /// The panel sent a data-frame format not used by the v3.12.0 protocol.
+    /// The panel sent a data-frame format not used by the v3.13.0 protocol.
     #[error("unexpected WebSocket {kind} frame from {url}")]
     UnexpectedWebSocketFrame {
         /// WebSocket endpoint.

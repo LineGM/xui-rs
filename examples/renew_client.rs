@@ -28,19 +28,21 @@ async fn renew(client: &Client, email: &str, apply: bool) -> common::Result<()> 
     }
 
     let result = api
-        .bulk_adjust(&BulkAdjustRequest {
+        .bulk_adjust_detailed(&BulkAdjustRequest {
             emails: vec![email.to_owned()],
             add_days: DAYS,
             ..Default::default()
         })
         .await;
     let complete = match result {
-        Ok(report) if report.adjusted == 1 && report.skipped.is_empty() => true,
+        Ok(report) if report.local.adjusted == 1 && report.local.skipped.is_empty()
+            && report.skipped_count.unwrap_or_default()==0
+            && !report.propagation.needs_reconciliation()=> true,
         Ok(report) => {
             println!(
-                "Adjusted {}, skipped {}",
-                report.adjusted,
-                report.skipped.len()
+                "Incomplete confirmation. Adjusted {}, skipped {}",
+                report.local.adjusted,
+                report.skipped_count.unwrap_or(report.local.skipped.len() as u64)
             );
             false
         }

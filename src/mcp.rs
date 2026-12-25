@@ -364,3 +364,18 @@ struct RpcRequest<P> {
     #[serde(skip_serializing_if = "Option::is_none")]
     params: Option<P>,
 }
+
+impl McpApi<'_> {
+    /// Probe the stateless MCP transport. The tagged panel returns HTTP 405 when enabled and 404 when disabled. No SSE stream is opened.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn probe_get(&self) -> Result<reqwest::StatusCode> {
+        match self.client.execute_configured(Method::GET,PATH,AuthenticationScope::PanelApi,|r|r).await{
+ Err(Error::HttpStatus{status,..}) if matches!(status,reqwest::StatusCode::METHOD_NOT_ALLOWED|reqwest::StatusCode::NOT_FOUND)=>Ok(status),
+ Err(error)=>Err(error),
+ Ok(_)=>Err(Error::Configuration("unexpected successful MCP GET response".into())),
+}
+    }
+
+}

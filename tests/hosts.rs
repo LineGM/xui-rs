@@ -301,7 +301,7 @@ fn typed_host_values_round_trip_and_json_debug_is_redacted() {
 
 /// Checks serialized host-group field names against the upstream response model.
 #[test]
-fn host_group_matches_every_v312_source_field() {
+fn host_group_matches_every_v313_source_field() {
     let object = serde_json::to_value(HostGroup::default())
         .unwrap()
         .as_object()

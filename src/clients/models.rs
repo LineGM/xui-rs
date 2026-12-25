@@ -348,7 +348,7 @@ pub struct ClientRecord {
     pub flow: String,
     /// Protocol security method.
     pub security: String,
-    /// VLESS reverse-proxy settings, serialized as a nested object by v3.12.0.
+    /// VLESS reverse-proxy settings, serialized as a nested object by v3.13.0.
     pub reverse: Option<ClientReverse>,
     /// Host override row IDs, when the client has a binding.
     pub client_host_rule_ids: Option<Vec<i64>>,

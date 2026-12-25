@@ -331,3 +331,46 @@ impl<'client> NodesApi<'client> {
         })
     }
 }
+
+impl NodesApi<'_> {
+    /// Return fleet counts, master status and node telemetry.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn overview(self) -> Result<crate::NodeOverview> {
+        self.get_object("overview").await
+    }
+
+    /// Fetch the shared routing document including its current hash.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn routing(self) -> Result<crate::SharedRouting> {
+        self.get_object("routing").await
+    }
+
+    /// List nodes with routing and online observations.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn list_detailed(self) -> Result<Vec<crate::NodeDetails>> {
+        self.get_object("list").await
+    }
+
+    /// Read a single node including its observations.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn get_detailed(self,id:i64) -> Result<crate::NodeDetails> {
+        self.get_object(&format!("get/{id}")).await
+    }
+
+    /// Persist the supplied rules for the exact target set. Rule objects preserve unknown Xray keys.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn set_routing(self,rules:&[serde_json::Value],node_ids:&[i64]) -> Result<crate::SharedRouting> {
+        self.post_object("routing",&serde_json::json!({"rules":rules,"nodeIds":node_ids})).await
+    }
+
+}

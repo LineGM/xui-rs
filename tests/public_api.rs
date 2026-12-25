@@ -182,7 +182,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
 }
 
 #[test]
-fn v312_reexports_name_the_same_domain_types() {
+fn v313_reexports_name_the_same_domain_types() {
     assert_root_reexports!(clients =>
         AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
         AttachSelection, AttachSelectionResult, BulkExternalLinksResult, ClientChangeLog,

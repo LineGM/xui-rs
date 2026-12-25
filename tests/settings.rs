@@ -567,7 +567,7 @@ fn exact_acronym_wire_names_and_sensitive_wrappers_are_safe() {
 /// Compares serialized settings keys with the persisted upstream field inventory to catch omissions.
 #[test]
 #[allow(clippy::too_many_lines)]
-fn panel_settings_cover_every_v312_all_setting_field() {
+fn panel_settings_cover_every_v313_all_setting_field() {
     let mut settings = PanelSettings::default();
     settings.subscriptions.restart_xray_on_client_depleted = Some(false);
     let actual = serde_json::to_value(settings).unwrap();
@@ -578,7 +578,7 @@ fn panel_settings_cover_every_v312_all_setting_field() {
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
     let spec: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let expected = spec["components"]["schemas"]["AllSetting"]["properties"]
         .as_object()
         .unwrap()
