@@ -833,13 +833,31 @@ impl Client {
                     }
                     if url.path().contains("/panel/api/clients/")
                         && let Some(obj) = failure.obj
-                        && ["nodeResults","nodePending","deleteOutcome","deleteBindingState","retireOutcome","adjusted","deleted","created","detached","attached","skipped","changed"]
-                            .iter().any(|key|obj.get(key).is_some())
+                        && [
+                            "nodeResults",
+                            "nodePending",
+                            "deleteOutcome",
+                            "deleteBindingState",
+                            "retireOutcome",
+                            "adjusted",
+                            "deleted",
+                            "created",
+                            "detached",
+                            "attached",
+                            "skipped",
+                            "changed",
+                        ]
+                        .iter()
+                        .any(|key| obj.get(key).is_some())
                         && let Ok(report) = serde_json::from_value::<crate::ClientWriteFailure>(obj)
                     {
                         let mut origin = url;
                         origin.set_path("/");
-                        return Err(Error::ClientWrite {method,url:Box::new(origin),report:Box::new(report)});
+                        return Err(Error::ClientWrite {
+                            method,
+                            url: Box::new(origin),
+                            report: Box::new(report),
+                        });
                     }
                     return Err(Error::Api {
                         method,

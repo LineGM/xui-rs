@@ -503,6 +503,7 @@ pub xui_rs::clients::ClientWithAttachments::inbound_ids: alloc::vec::Vec<i64>
 pub xui_rs::clients::ClientWithAttachments::traffic: core::option::Option<xui_rs::inbounds::ClientTraffic>
 pub struct xui_rs::clients::ClientsApi<'client>
 impl xui_rs::ClientsApi<'_>
+pub async fn xui_rs::ClientsApi<'_>::adjust_group(self, &str, &str, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
 pub async fn xui_rs::ClientsApi<'_>::attach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
 pub async fn xui_rs::ClientsApi<'_>::bulk_adjust_detailed(self, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
 pub async fn xui_rs::ClientsApi<'_>::bulk_append_external_links_detailed(self, &[impl core::convert::AsRef<str>], &[xui_rs::ClientExternalLinkInput]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
@@ -517,6 +518,7 @@ pub async fn xui_rs::ClientsApi<'_>::create_detailed(self, &xui_rs::ClientCreate
 pub async fn xui_rs::ClientsApi<'_>::delete_binding(self, &str, &str) -> xui_rs::error::Result<xui_rs::operations::DeleteBinding>
 pub async fn xui_rs::ClientsApi<'_>::delete_bound(self, &str, &str, i64) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
 pub async fn xui_rs::ClientsApi<'_>::delete_detailed(self, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_group_members(self, &str, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDeleteResult>>
 pub async fn xui_rs::ClientsApi<'_>::detach_candidates(self, i64, u32, &str, core::option::Option<&str>) -> xui_rs::error::Result<xui_rs::operations::DetachCandidatePage>
 pub async fn xui_rs::ClientsApi<'_>::detach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
 pub async fn xui_rs::ClientsApi<'_>::freeze_detach(self, i64) -> xui_rs::error::Result<xui_rs::operations::DetachScopeSummary>
@@ -651,6 +653,10 @@ pub xui_rs::error::Error::Api
 pub xui_rs::error::Error::Api::message: alloc::string::String
 pub xui_rs::error::Error::Api::method: http::method::Method
 pub xui_rs::error::Error::Api::url: alloc::boxed::Box<url::Url>
+pub xui_rs::error::Error::ClientWrite
+pub xui_rs::error::Error::ClientWrite::method: http::method::Method
+pub xui_rs::error::Error::ClientWrite::report: alloc::boxed::Box<xui_rs::operations::ClientWriteFailure>
+pub xui_rs::error::Error::ClientWrite::url: alloc::boxed::Box<url::Url>
 pub xui_rs::error::Error::Configuration(alloc::string::String)
 pub xui_rs::error::Error::Decode
 pub xui_rs::error::Error::Decode::method: http::method::Method
@@ -1581,6 +1587,11 @@ pub xui_rs::operations::ClientSubLinkIdentity::id: i64
 pub xui_rs::operations::ClientSubLinkIdentity::sub_id: alloc::string::String
 impl core::fmt::Debug for xui_rs::operations::ClientSubLinkIdentity
 pub fn xui_rs::operations::ClientSubLinkIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ClientWriteFailure
+pub xui_rs::operations::ClientWriteFailure::details: alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
+pub xui_rs::operations::ClientWriteFailure::propagation: xui_rs::operations::ClientNodeApplyResponse
+impl core::fmt::Debug for xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub struct xui_rs::operations::DeleteBinding
 pub xui_rs::operations::DeleteBinding::delete_binding_state: core::option::Option<alloc::string::String>
 pub xui_rs::operations::DeleteBinding::delete_record_id: i64
@@ -3393,6 +3404,10 @@ pub xui_rs::Error::Api
 pub xui_rs::Error::Api::message: alloc::string::String
 pub xui_rs::Error::Api::method: http::method::Method
 pub xui_rs::Error::Api::url: alloc::boxed::Box<url::Url>
+pub xui_rs::Error::ClientWrite
+pub xui_rs::Error::ClientWrite::method: http::method::Method
+pub xui_rs::Error::ClientWrite::report: alloc::boxed::Box<xui_rs::operations::ClientWriteFailure>
+pub xui_rs::Error::ClientWrite::url: alloc::boxed::Box<url::Url>
 pub xui_rs::Error::Configuration(alloc::string::String)
 pub xui_rs::Error::Decode
 pub xui_rs::Error::Decode::method: http::method::Method
@@ -4365,8 +4380,14 @@ pub struct xui_rs::ClientWithAttachments
 pub xui_rs::ClientWithAttachments::client: xui_rs::ClientRecord
 pub xui_rs::ClientWithAttachments::inbound_ids: alloc::vec::Vec<i64>
 pub xui_rs::ClientWithAttachments::traffic: core::option::Option<xui_rs::inbounds::ClientTraffic>
+#[non_exhaustive] pub struct xui_rs::ClientWriteFailure
+pub xui_rs::ClientWriteFailure::details: alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
+pub xui_rs::ClientWriteFailure::propagation: xui_rs::operations::ClientNodeApplyResponse
+impl core::fmt::Debug for xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientsApi<'client>
 impl xui_rs::ClientsApi<'_>
+pub async fn xui_rs::ClientsApi<'_>::adjust_group(self, &str, &str, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
 pub async fn xui_rs::ClientsApi<'_>::attach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
 pub async fn xui_rs::ClientsApi<'_>::bulk_adjust_detailed(self, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
 pub async fn xui_rs::ClientsApi<'_>::bulk_append_external_links_detailed(self, &[impl core::convert::AsRef<str>], &[xui_rs::ClientExternalLinkInput]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
@@ -4381,6 +4402,7 @@ pub async fn xui_rs::ClientsApi<'_>::create_detailed(self, &xui_rs::ClientCreate
 pub async fn xui_rs::ClientsApi<'_>::delete_binding(self, &str, &str) -> xui_rs::error::Result<xui_rs::operations::DeleteBinding>
 pub async fn xui_rs::ClientsApi<'_>::delete_bound(self, &str, &str, i64) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
 pub async fn xui_rs::ClientsApi<'_>::delete_detailed(self, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_group_members(self, &str, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDeleteResult>>
 pub async fn xui_rs::ClientsApi<'_>::detach_candidates(self, i64, u32, &str, core::option::Option<&str>) -> xui_rs::error::Result<xui_rs::operations::DetachCandidatePage>
 pub async fn xui_rs::ClientsApi<'_>::detach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
 pub async fn xui_rs::ClientsApi<'_>::freeze_detach(self, i64) -> xui_rs::error::Result<xui_rs::operations::DetachScopeSummary>

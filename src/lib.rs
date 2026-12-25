@@ -41,12 +41,12 @@ pub mod inbounds;
 pub mod mcp;
 pub mod nodes;
 pub mod operations;
-pub use operations::{ClientWriteFailure,
+pub use operations::{
     BalancerDetails, BulkReport, CatalogInbound, ClientEmailSuggestions, ClientNodeApplyOutcome,
-    ClientNodeApplyResponse, ClientSubLinkIdentity, DeleteBinding, DetachCandidate,
-    DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary, DetachSelection,
-    DetachSelectionResult, GroupClientPage, GroupClientRow, GroupPageQuery, GroupSelection,
-    InboundBadgeClient, InboundBadgePage, InboundClientQuery, InboundInfoPage,
+    ClientNodeApplyResponse, ClientSubLinkIdentity, ClientWriteFailure, DeleteBinding,
+    DetachCandidate, DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary,
+    DetachSelection, DetachSelectionResult, GroupClientPage, GroupClientRow, GroupPageQuery,
+    GroupSelection, InboundBadgeClient, InboundBadgePage, InboundClientQuery, InboundInfoPage,
     InboundMovePeerIdentity, InboundMovePeerRecoveryRequest, InboundMovePeerRecoveryStatus,
     InboundMovePeerRequest, InboundMovePeerStatus, InboundMovePreview, InboundMoveStatus,
     InboundOptionDetails, InboundSummaryCounts, InboundSummaryFallback, InboundSummaryRow,

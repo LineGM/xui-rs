@@ -1407,7 +1407,10 @@ impl ClientNodeApplyResponse {
     /// A null response carries no per-node evidence and must be handled separately.
     pub fn needs_reconciliation(&self) -> bool {
         self.node_pending == Some(true)
-            || self.delete_outcome.as_deref().is_some_and(|outcome| !matches!(outcome,"applied"|"verified_absent"))
+            || self
+                .delete_outcome
+                .as_deref()
+                .is_some_and(|outcome| !matches!(outcome, "applied" | "verified_absent"))
             || self
                 .delete_pending_reason
                 .as_deref()
