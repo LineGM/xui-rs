@@ -182,7 +182,7 @@ fn every_concise_root_reexport_names_the_same_domain_type() {
 }
 
 #[test]
-fn v312_reexports_name_the_same_domain_types() {
+fn v313_reexports_name_the_same_domain_types() {
     assert_root_reexports!(clients =>
         AttachCandidate, AttachCandidatePage, AttachCandidateRequest, AttachJob, AttachJobStatus,
         AttachSelection, AttachSelectionResult, BulkExternalLinksResult, ClientChangeLog,
@@ -301,4 +301,16 @@ fn event_connect_timeout_preserves_its_kind() {
     assert_eq!(timeout.kind(), ErrorKind::WebSocketConnectTimeout);
     assert_eq!(timeout.status(), None);
     assert!(timeout.is_timeout());
+}
+
+#[test]
+fn propagation_and_peer_types_preserve_thread_safety() {
+    fn require_copy<T: Copy>() {}
+    require_copy::<xui_rs::ClientMutationStatus>();
+    assert_send_sync::<xui_rs::ClientWriteFailure>();
+    assert_send_sync::<xui_rs::ClientNodeApplyResponse>();
+    assert_send_sync::<xui_rs::InboundMovePeerApi<'static>>();
+    assert_send_sync::<xui_rs::TrafficSnapshotParts>();
+    let status = xui_rs::ClientMutationStatus { node_pending: true };
+    assert!(status.node_pending);
 }

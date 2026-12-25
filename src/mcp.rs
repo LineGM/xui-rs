@@ -364,3 +364,36 @@ struct RpcRequest<P> {
     #[serde(skip_serializing_if = "Option::is_none")]
     params: Option<P>,
 }
+
+impl McpApi<'_> {
+    /// Observe the HTTP status of a stateless MCP GET without opening a stream.
+    ///
+    /// HTTP 405 means GET is unsupported. HTTP 404 is ambiguous. A disabled
+    /// endpoint, a wrong base path or a bare anonymous request can produce it.
+    /// The SDK sends the XHR header, so a missing session normally yields 401.
+    /// Verify the setting separately with an authenticated [`crate::SettingsApi::all`]
+    /// call before concluding that MCP is disabled.
+    ///
+    /// # Errors
+    /// Returns an error for any other status (including 401 and 403) or transport failure.
+    pub async fn probe_get(&self) -> Result<reqwest::StatusCode> {
+        match self
+            .client
+            .execute_configured(Method::GET, PATH, AuthenticationScope::PanelApi, |r| r)
+            .await
+        {
+            Err(Error::HttpStatus { status, .. })
+                if matches!(
+                    status,
+                    reqwest::StatusCode::METHOD_NOT_ALLOWED | reqwest::StatusCode::NOT_FOUND
+                ) =>
+            {
+                Ok(status)
+            }
+            Err(error) => Err(error),
+            Ok(_) => Err(Error::Configuration(
+                "unexpected successful MCP GET response".into(),
+            )),
+        }
+    }
+}

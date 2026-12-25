@@ -492,13 +492,17 @@ async fn untrusted_https_proxy_fails_before_connect_without_falling_back() {
     use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
 
     let identity = include_bytes!("fixtures/websocket-test-identity.pem");
-    let tls = rustls::ServerConfig::builder()
-        .with_no_client_auth()
-        .with_single_cert(
-            vec![CertificateDer::from_pem_slice(identity).unwrap()],
-            PrivateKeyDer::from_pem_slice(identity).unwrap(),
-        )
-        .unwrap();
+    let tls = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(
+        vec![CertificateDer::from_pem_slice(identity).unwrap()],
+        PrivateKeyDer::from_pem_slice(identity).unwrap(),
+    )
+    .unwrap();
     let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(tls));
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let address = listener.local_addr().unwrap();

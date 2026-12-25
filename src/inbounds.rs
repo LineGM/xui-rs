@@ -14,7 +14,7 @@ use crate::{Client, Error, Result, client::AuthenticationScope, response::ApiRes
 
 const ROOT: &str = "panel/api/inbounds";
 
-/// Xray protocols accepted by 3x-ui v3.12.0 inbound endpoints.
+/// Xray protocols accepted by 3x-ui v3.13.0 inbound endpoints.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
@@ -636,8 +636,8 @@ pub struct NodeTrafficSnapshot {
     /// Online clients keyed by their reporting panel GUID.
     #[serde(deserialize_with = "crate::response::null_default")]
     pub online_tree: crate::ClientsByGuid,
-    /// Inbound tags with active clients, keyed by their reporting panel GUID.
-    #[serde(deserialize_with = "crate::response::null_default")]
+    /// Observed tags by GUID. Unknown activity is absent. An empty list means idle.
+    #[serde(deserialize_with = "crate::response::observed_activity")]
     pub active_inbound_tree: crate::ActiveInboundsByGuid,
     /// Last seen timestamp by client email.
     #[serde(deserialize_with = "crate::response::null_default")]
@@ -774,7 +774,7 @@ impl<'client> InboundsApi<'client> {
     /// # Errors
     ///
     /// Returns an error when the request fails or the response violates the
-    /// v3.12.0 contract.
+    /// v3.13.0 contract.
     pub async fn list(self) -> Result<Vec<Inbound>> {
         self.get_object("list").await
     }
@@ -1287,6 +1287,536 @@ impl fmt::Debug for TuicServerSettings {
     }
 }
 
+impl InboundsApi<'_> {
+    /// Read aggregate traffic, attribution and client counts.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn summary(self) -> Result<Vec<crate::InboundSummaryRow>> {
+        self.get_object("summary").await
+    }
+
+    /// Read the compact remote catalog with local identifiers.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn catalog(self) -> Result<Vec<crate::CatalogInbound>> {
+        self.get_object("catalog").await
+    }
+
+    /// Read options including TLS names and allowed IPs.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn options_detailed(self) -> Result<Vec<crate::InboundOptionDetails>> {
+        self.get_object("options").await
+    }
+
+    /// Read sensitive mixed proxy credentials and links.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn mixed_links(self, id: i64) -> Result<crate::MixedProxyLinks> {
+        self.get_object(&format!("{id}/mixedLinks")).await
+    }
+
+    /// Read one detail page and the total peer count.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn info(self, id: i64, page: u32) -> Result<crate::InboundInfoPage> {
+        let path = format!("{ROOT}/{id}/info");
+        let response = self
+            .client
+            .execute_query(
+                Method::GET,
+                &path,
+                &[("page", page)],
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        self.required_object(Method::GET, &path, response)
+    }
+
+    /// Read category membership at a revision. Check the stale and available flags.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn clients(
+        self,
+        id: i64,
+        query: &crate::InboundClientQuery,
+    ) -> Result<crate::InboundBadgePage> {
+        let path = format!("{ROOT}/{id}/clients");
+        let response = self
+            .client
+            .execute_query(Method::GET, &path, query, AuthenticationScope::PanelApi)
+            .await?;
+        self.required_object(Method::GET, &path, response)
+    }
+
+    /// Read share links for a single inbound.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn links_for(self, id: i64) -> Result<Vec<String>> {
+        let path = format!("{ROOT}/allLinks");
+        let response = self
+            .client
+            .execute_query(
+                Method::GET,
+                &path,
+                &[("inboundId", id)],
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        Ok(response.obj.unwrap_or_default())
+    }
+
+    /// Request a split snapshot. Fetch only the referenced parts.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn traffic_snapshot_parts(
+        self,
+        revision: Option<&str>,
+        structure_revision: Option<&str>,
+        omit_last_online: bool,
+    ) -> Result<crate::TrafficSnapshotParts> {
+        let mut query = vec![("structureMode", "parts-v1")];
+        if let Some(token) = revision {
+            query.push(("revision", token));
+        }
+        if let Some(token) = structure_revision {
+            query.push(("structureRevision", token));
+        }
+        if omit_last_online {
+            query.push(("omitLastOnline", "1"));
+        }
+        let path = format!("{ROOT}/trafficSnapshot");
+        let response = self
+            .client
+            .execute_query(Method::GET, &path, &query, AuthenticationScope::PanelApi)
+            .await?;
+        self.required_object(Method::GET, &path, response)
+    }
+
+    /// Fetch one topology part and verify both its ID and echoed token.
+    /// On HTTP 409 (`SNAPSHOT_PART_STALE`) discard the stale references.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn traffic_snapshot_part(
+        self,
+        part: &crate::NodeSnapshotInboundRef,
+    ) -> Result<Inbound> {
+        let path = "panel/api/inbounds/trafficSnapshot";
+        let (headers, bytes) = self
+            .client
+            .read_bytes(
+                Method::GET,
+                path,
+                AuthenticationScope::PanelApi,
+                self.client.response_body_limit(),
+                crate::transport::ErrorUrlPolicy::Redact,
+                |r| {
+                    r.query(&[
+                        ("structurePart", part.id.to_string()),
+                        ("partToken", part.token.clone()),
+                    ])
+                },
+            )
+            .await?;
+        let response = Client::decode_envelope(Method::GET, self.client.endpoint(path)?, &bytes)?;
+        let inbound: Inbound = self.required_object(Method::GET, path, response)?;
+        if inbound.id != part.id
+            || part.token.is_empty()
+            || headers
+                .get("x-3x-snapshot-part-token")
+                .map(reqwest::header::HeaderValue::as_bytes)
+                != Some(part.token.as_bytes())
+        {
+            return Err(Error::Configuration(
+                "snapshot part does not match the requested reference".into(),
+            ));
+        }
+        Ok(inbound)
+    }
+
+    /// Download the complete bounded NDJSON peer export. Truncated or discontinuous pages fail as a unit.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn peer_export(self, id: i64) -> Result<Vec<crate::InboundInfoPage>> {
+        let (_, bytes) = self
+            .client
+            .execute_bytes(
+                Method::GET,
+                &format!("{ROOT}/{id}/peerExport"),
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        decode_peer_pages(id, &bytes)
+    }
+
+    /// Validate a proposed tag against routing and loopback references.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn check_tag(self, id: i64, new_tag: &str) -> Result<crate::InboundTagChangeCheck> {
+        self.post_object(
+            "checkTag",
+            Some(&serde_json::json!({"inboundId":id,"newTag":new_tag})),
+        )
+        .await
+    }
+
+    /// Update a node-owned remark only if the expected tag and membership fences still hold.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn guarded_remark(
+        self,
+        id: i64,
+        tag: &str,
+        remark: &str,
+        fences: &[String],
+    ) -> Result<()> {
+        self.client.require_node_push()?;
+        let mut form = vec![("tag", tag), ("remark", remark)];
+        form.extend(
+            fences
+                .iter()
+                .map(|email| ("deleteFenceEmail", email.as_str())),
+        );
+        self.client
+            .execute_form::<Value, _>(
+                Method::POST,
+                &format!("{ROOT}/{id}/guardedRemark"),
+                &form,
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// Replace an inbound and explicitly clear incompatible fallbacks. The panel ignores this flag for node synchronization.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn update_clearing_fallbacks(
+        self,
+        id: i64,
+        inbound: &InboundConfig,
+    ) -> Result<Inbound> {
+        let path = format!("{ROOT}/update/{id}");
+        let response = self
+            .client
+            .execute_query_json(
+                Method::POST,
+                &path,
+                &[("clearFallbacks", "true")],
+                inbound,
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        self.required_object(Method::POST, &path, response)
+    }
+
+    /// Preview a move without reserving or starting it.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn preview_move(
+        self,
+        id: i64,
+        destination_id: i64,
+    ) -> Result<crate::InboundMovePreview> {
+        self.post_object(
+            &format!("move/{id}/preview"),
+            Some(&serde_json::json!({"destinationId":destination_id})),
+        )
+        .await
+    }
+
+    /// Reserve a reviewed preview using its exact digest. Starting is a separate operation.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn reserve_move(
+        self,
+        preview: &crate::InboundMovePreview,
+    ) -> Result<crate::InboundMoveStatus> {
+        if preview.snapshot_digest.trim().is_empty() {
+            return Err(Error::Configuration("missing preview digest".into()));
+        }
+        self.post_object(&format!("move/{}/reserve",preview.inbound_id),Some(&serde_json::json!({"destinationId":preview.target_node_id,"snapshotDigest":preview.snapshot_digest}))).await
+    }
+
+    /// Read the move for an inbound. Null indicates no current operation.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn move_status(self, id: i64) -> Result<Option<crate::InboundMoveStatus>> {
+        Ok(self
+            .client
+            .execute::<_, ()>(
+                Method::GET,
+                &format!("{ROOT}/move/{id}/status"),
+                None,
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .obj)
+    }
+
+    /// Explicitly enroll an inbound for coordinated moves.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn enroll_move(self, id: i64) -> Result<()> {
+        self.post_empty::<()>(&format!("move/enroll/{id}"), None)
+            .await
+    }
+
+    /// Start one operation by its opaque ID.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn start_move(self, operation: &str) -> Result<()> {
+        if matches!(operation.trim(), "" | "." | "..") {
+            return Err(Error::Configuration("invalid move operation ID".into()));
+        }
+        let operation =
+            percent_encoding::utf8_percent_encode(operation, percent_encoding::NON_ALPHANUMERIC);
+        self.post_empty::<()>(&format!("move/operation/{operation}/start"), None)
+            .await
+    }
+
+    /// Cancel one operation by its opaque ID.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn cancel_move(self, operation: &str) -> Result<()> {
+        if matches!(operation.trim(), "" | "." | "..") {
+            return Err(Error::Configuration("invalid move operation ID".into()));
+        }
+        let operation =
+            percent_encoding::utf8_percent_encode(operation, percent_encoding::NON_ALPHANUMERIC);
+        self.post_empty::<()>(&format!("move/operation/{operation}/cancel"), None)
+            .await
+    }
+
+    /// Recover one operation by its opaque ID.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn recover_move(self, operation: &str) -> Result<()> {
+        if matches!(operation.trim(), "" | "." | "..") {
+            return Err(Error::Configuration("invalid move operation ID".into()));
+        }
+        let operation =
+            percent_encoding::utf8_percent_encode(operation, percent_encoding::NON_ALPHANUMERIC);
+        self.post_empty::<()>(&format!("move/operation/{operation}/recover"), None)
+            .await
+    }
+}
+
+fn decode_peer_pages(id: i64, bytes: &[u8]) -> Result<Vec<crate::InboundInfoPage>> {
+    let invalid = || Error::Configuration("invalid or incomplete inbound peer export".into());
+    let data = bytes.strip_suffix(b"\n").ok_or_else(invalid)?;
+    let mut pages = Vec::new();
+    let mut offset = 0_i64;
+    let mut total = None;
+    for line in data.split(|byte| *byte == b'\n') {
+        let page: crate::InboundInfoPage = serde_json::from_slice(line).map_err(|_| invalid())?;
+        let inbound = page.inbound.as_ref().ok_or_else(invalid)?;
+        let settings = &inbound.config.settings;
+        let peers = settings
+            .get("peers")
+            .or_else(|| settings.get("clients"))
+            .and_then(Value::as_array)
+            .ok_or_else(invalid)?;
+        let count = i64::try_from(peers.len()).map_err(|_| invalid())?;
+        if inbound.id != id
+            || page.peer_offset != offset
+            || *total.get_or_insert(page.total_peers) != page.total_peers
+            || !(1..=50).contains(&count)
+        {
+            return Err(invalid());
+        }
+        offset = offset.checked_add(count).ok_or_else(invalid)?;
+        if offset > page.total_peers {
+            return Err(invalid());
+        }
+        pages.push(page);
+    }
+    if total != Some(offset) {
+        return Err(invalid());
+    }
+    Ok(pages)
+}
+
+/// Low-level node peer exchange. Requires a node-sync or node-admin identity.
+#[derive(Clone, Copy, Debug)]
+pub struct InboundMovePeerApi<'client> {
+    client: &'client Client,
+}
+
+impl Client {
+    /// Access the internal peer protocol. Operator move commands are on [`InboundsApi`].
+    pub const fn inbound_move_peer(&self) -> InboundMovePeerApi<'_> {
+        InboundMovePeerApi { client: self }
+    }
+}
+
+impl InboundMovePeerApi<'_> {
+    /// Exchange one authenticated peer `identity` message.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn identity(self) -> Result<crate::InboundMovePeerIdentity> {
+        let path = "panel/api/inboundMovePeer/identity";
+        let method = Method::GET;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                None::<&()>,
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+
+    /// Exchange one authenticated peer `reserve` message.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn reserve(
+        self,
+        request: &crate::InboundMovePeerRequest,
+    ) -> Result<crate::InboundMovePeerStatus> {
+        let path = "panel/api/inboundMovePeer/reserve";
+        let method = Method::POST;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                Some(request),
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+
+    /// Exchange one authenticated peer `apply` message.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn apply(
+        self,
+        request: &crate::InboundMovePeerRequest,
+    ) -> Result<crate::InboundMovePeerStatus> {
+        let path = "panel/api/inboundMovePeer/apply";
+        let method = Method::POST;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                Some(request),
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+
+    /// Exchange one authenticated peer `preflight` message.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn preflight(
+        self,
+        request: &crate::InboundMovePeerRequest,
+    ) -> Result<crate::InboundMovePeerStatus> {
+        let path = "panel/api/inboundMovePeer/preflight";
+        let method = Method::POST;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                Some(request),
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+
+    /// Exchange one authenticated peer `status` message.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn status(
+        self,
+        request: &crate::InboundMovePeerRequest,
+    ) -> Result<crate::InboundMovePeerStatus> {
+        let path = "panel/api/inboundMovePeer/status";
+        let method = Method::POST;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                Some(request),
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+
+    /// Enroll a coordinator with a node-admin credential.
+    /// Node-sync and verified mTLS alone cannot authorize enrollment.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn enroll(
+        self,
+        request: &crate::InboundMovePeerRequest,
+    ) -> Result<crate::InboundMovePeerStatus> {
+        let path = "panel/api/inboundMovePeer/enroll";
+        let method = Method::POST;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                Some(request),
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+
+    /// Exchange one authenticated peer `recoveryStatus` message.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn recovery_status(
+        self,
+        request: &crate::InboundMovePeerRecoveryRequest,
+    ) -> Result<crate::InboundMovePeerRecoveryStatus> {
+        let path = "panel/api/inboundMovePeer/recoveryStatus";
+        let method = Method::POST;
+        self.client
+            .execute(
+                method.clone(),
+                path,
+                Some(request),
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .required(method, self.client.endpoint(path)?)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -1294,6 +1824,116 @@ mod tests {
     use super::*;
 
     const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
+        (
+            "post",
+            "/panel/api/inboundMovePeer/apply",
+            Some("post_panel_api_inboundMovePeer_apply"),
+        ),
+        (
+            "post",
+            "/panel/api/inboundMovePeer/enroll",
+            Some("post_panel_api_inboundMovePeer_enroll"),
+        ),
+        (
+            "get",
+            "/panel/api/inboundMovePeer/identity",
+            Some("get_panel_api_inboundMovePeer_identity"),
+        ),
+        (
+            "post",
+            "/panel/api/inboundMovePeer/preflight",
+            Some("post_panel_api_inboundMovePeer_preflight"),
+        ),
+        (
+            "post",
+            "/panel/api/inboundMovePeer/recoveryStatus",
+            Some("post_panel_api_inboundMovePeer_recoveryStatus"),
+        ),
+        (
+            "post",
+            "/panel/api/inboundMovePeer/reserve",
+            Some("post_panel_api_inboundMovePeer_reserve"),
+        ),
+        (
+            "post",
+            "/panel/api/inboundMovePeer/status",
+            Some("post_panel_api_inboundMovePeer_status"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/catalog",
+            Some("get_panel_api_inbounds_catalog"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/checkTag",
+            Some("post_panel_api_inbounds_checkTag"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/move/enroll/{id}",
+            Some("post_panel_api_inbounds_move_enroll_id"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/move/operation/{operation}/cancel",
+            Some("post_panel_api_inbounds_move_operation_operation_cancel"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/move/operation/{operation}/recover",
+            Some("post_panel_api_inbounds_move_operation_operation_recover"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/move/operation/{operation}/start",
+            Some("post_panel_api_inbounds_move_operation_operation_start"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/move/{id}/preview",
+            Some("post_panel_api_inbounds_move_id_preview"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/move/{id}/reserve",
+            Some("post_panel_api_inbounds_move_id_reserve"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/move/{id}/status",
+            Some("get_panel_api_inbounds_move_id_status"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/summary",
+            Some("get_panel_api_inbounds_summary"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/{id}/clients",
+            Some("get_panel_api_inbounds_id_clients"),
+        ),
+        (
+            "post",
+            "/panel/api/inbounds/{id}/guardedRemark",
+            Some("post_panel_api_inbounds_id_guardedRemark"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/{id}/info",
+            Some("get_panel_api_inbounds_id_info"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/{id}/mixedLinks",
+            Some("get_panel_api_inbounds_id_mixedLinks"),
+        ),
+        (
+            "get",
+            "/panel/api/inbounds/{id}/peerExport",
+            Some("get_panel_api_inbounds_id_peerExport"),
+        ),
         (
             "get",
             "/panel/api/inbounds/list",
@@ -1401,7 +2041,7 @@ mod tests {
     #[test]
     fn sdk_covers_openapi_and_source_routes() {
         let openapi: Value =
-            serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+            serde_json::from_str(include_str!("../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
         let paths = openapi["paths"].as_object().unwrap();
         let http_methods = [
             "get", "post", "put", "patch", "delete", "head", "options", "trace",
@@ -1412,7 +2052,7 @@ mod tests {
             .flat_map(serde_json::Map::keys)
             .filter(|method| http_methods.contains(&method.as_str()))
             .count();
-        assert_eq!(operation_count, 224, "vendored OpenAPI changed");
+        assert_eq!(operation_count, 268, "vendored OpenAPI changed");
 
         let documented = paths
             .iter()
@@ -1444,7 +2084,7 @@ mod tests {
         assert_eq!(documented, implemented_openapi);
 
         let source: Value =
-            serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.inbounds-routes.json"))
+            serde_json::from_str(include_str!("../spec/3x-ui-v3.13.0.inbounds-routes.json"))
                 .unwrap();
         let source_routes = source["routes"]
             .as_array()

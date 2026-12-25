@@ -9,10 +9,9 @@ use tokio::{
 };
 use tokio_rustls::TlsConnector;
 use tokio_socks::{TargetAddr, tcp::Socks5Stream};
-use tokio_tungstenite::Connector;
 use url::{Host, Url};
 
-use super::{BoxedIo, insecure_rustls_connector, verified_tls_config};
+use super::{BoxedIo, insecure_tls_config, verified_tls_config};
 use crate::{Client, Error, ProxyConfig, ProxyError, ProxyScheme, Result};
 
 const MAX_CONNECT_RESPONSE_SIZE: usize = 16 * 1024;
@@ -175,10 +174,7 @@ fn proxy_tls_config(
     accept_invalid_certs: bool,
 ) -> std::result::Result<Arc<ClientConfig>, ProxyError> {
     if accept_invalid_certs {
-        return Ok(match insecure_rustls_connector() {
-            Connector::Rustls(config) => config,
-            _ => unreachable!("insecure connector is always rustls"),
-        });
+        return insecure_tls_config().map_err(ProxyError::TlsConfiguration);
     }
 
     verified_tls_config(&[]).map_err(ProxyError::TlsConfiguration)

@@ -72,6 +72,18 @@
     {
       "method": "post",
       "path": "/panel/api/nodes/restartXray/{id}"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/nodes/overview"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/nodes/routing"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/nodes/routing"
     }
   ]
 }

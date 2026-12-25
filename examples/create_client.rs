@@ -64,11 +64,14 @@ async fn create(
         return Ok("Dry run. Pass --apply to create this client.");
     }
     let api = client.clients();
-    match api.create(request).await {
-        Ok(status) if status.node_pending => {
+    match api.create_detailed(request).await {
+        Ok(Some(status)) if status.needs_reconciliation() => {
             Ok("Saved on the panel. Wait for node synchronization before checking access.")
         }
-        Ok(_) => Ok("Client created."),
+        Ok(None) => Ok(
+            "Panel acknowledged the write without a node report. Verify attachments before granting access.",
+        ),
+        Ok(Some(_)) => Ok("Panel acknowledged the write. Check access on the intended inbounds."),
         Err(error) => Err(CreateFailure {
             kind: error.kind(),
             observation: observe(request, api.get(&request.client.email).await),

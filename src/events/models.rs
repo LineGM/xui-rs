@@ -11,7 +11,7 @@ use crate::{
 macro_rules! string_enum {
     ($name:ident { $($wire:literal => $variant:ident),+ $(,)? }) => {
         impl $name {
-            /// Returns the exact v3.12.0 wire value.
+            /// Returns the exact v3.13.0 wire value.
             pub fn as_str(&self) -> &str {
                 match self {
                     $(Self::$variant => $wire,)+
@@ -47,7 +47,7 @@ macro_rules! string_enum {
     };
 }
 
-/// Message names declared by the v3.12.0 WebSocket hub.
+/// Message names declared by the v3.13.0 WebSocket hub.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 #[non_exhaustive]
 pub enum EventMessageType {
@@ -112,7 +112,7 @@ string_enum!(NotificationLevel {
 });
 
 /// One Xray traffic delta. Its capitalized field names are the exact Go wire
-/// representation used by v3.12.0.
+/// representation used by v3.13.0.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "PascalCase")]
 pub struct TrafficDelta {
@@ -170,8 +170,8 @@ pub struct TrafficUpdate {
     /// Online client emails grouped by panel GUID.
     #[serde(deserialize_with = "deserialize_null_default")]
     pub online_by_guid: ClientsByGuid,
-    /// Active inbound tags grouped by panel GUID.
-    #[serde(deserialize_with = "deserialize_null_default")]
+    /// Observed tags by GUID. Unknown activity is absent. An empty list means idle.
+    #[serde(deserialize_with = "crate::response::observed_activity")]
     pub active_inbounds: ActiveInboundsByGuid,
     /// Last-online timestamps in milliseconds keyed by client email.
     #[serde(deserialize_with = "deserialize_null_default")]
@@ -294,7 +294,7 @@ pub struct Invalidation {
     pub target: EventMessageType,
 }
 
-/// Decoded payload of one v3.12.0 real-time message.
+/// Decoded payload of one v3.13.0 real-time message.
 #[derive(Clone, PartialEq)]
 #[non_exhaustive]
 pub enum PanelEventKind {
@@ -314,7 +314,7 @@ pub enum PanelEventKind {
     XrayState(XrayStateChange),
     /// Absolute client/inbound counters.
     ClientStats(ClientStatsUpdate),
-    /// Reserved source-declared clients message. v3.12.0 has no direct
+    /// Reserved source-declared clients message. v3.13.0 has no direct
     /// broadcaster or stable payload schema for this type.
     Clients(Value),
     /// Request to refresh a resource through HTTP.
@@ -596,6 +596,31 @@ mod tests {
                 assert!(!output.contains(secret));
             }
         }
+    }
+
+    #[test]
+    fn legacy_nodes_do_not_discard_traffic_or_claim_inactivity() {
+        let wire = serde_json::json!({
+            "type":"traffic","time":7,
+            "payload":{
+                "activeInbounds":{"legacy":null,"idle":[],"partial":["\0","tag"]},
+                "onlineClients":["client"]
+            }
+        });
+        let event = PanelEvent::decode(&wire.to_string()).unwrap();
+        let PanelEventKind::Traffic(update) = event.kind else {
+            panic!("expected a traffic event");
+        };
+        assert_eq!(update.online_clients, ["client"]);
+        assert!(!update.active_inbounds.contains_key("legacy"));
+        assert!(update.active_inbounds["idle"].is_empty());
+        assert_eq!(update.active_inbounds["partial"], ["\0", "tag"]);
+        let mut malformed = wire;
+        malformed["payload"]["activeInbounds"]["legacy"] = serde_json::json!(42);
+        assert!(matches!(
+            PanelEvent::decode(&malformed.to_string()),
+            Err(Error::EventDecode { .. })
+        ));
     }
 
     #[test]

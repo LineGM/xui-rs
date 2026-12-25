@@ -350,7 +350,7 @@ pub struct OverviewHistory {
     pub udp_count: Vec<MetricPoint>,
 }
 
-/// History windows accepted by v3.12.0 history endpoints.
+/// History windows accepted by v3.13.0 history endpoints.
 ///
 /// Every response contains at most 60 points. The wire value is the bucket size
 /// in seconds, while variant names describe the resulting history window shown

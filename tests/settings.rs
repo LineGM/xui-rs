@@ -43,12 +43,22 @@ async fn settings_and_xray_operations_use_expected_wire_formats() {
         "endpoints": [], "egress": {"ipv4": "203.0.113.1", "country": "NL"}
     });
 
+    let saved = json!({
+        "webPort": 2053, "hasApiToken": true,
+        "clientTrafficAlertMB": 4096, "clientTrafficAlertMinutes": 45,
+        "inboundListOrder": "remark", "subHwidManualImportOnPage": true
+    });
+    Mock::given(matchers::method("POST"))
+        .and(matchers::path("/panel/api/setting/all"))
+        .and(matchers::header("authorization", "Bearer api-secret"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": true, "obj": saved
+        })))
+        .expect(2)
+        .mount(&server)
+        .await;
+
     let routes = [
-        (
-            Method::POST,
-            "/panel/api/setting/all",
-            Some(json!({"webPort": 2053, "hasApiToken": true})),
-        ),
         (
             Method::POST,
             "/panel/api/setting/defaultSettings",
@@ -318,16 +328,16 @@ async fn settings_and_xray_operations_use_expected_wire_formats() {
         .build()
         .unwrap();
     let settings = client.settings();
-    assert_eq!(settings.all().await.unwrap().settings.web.web_port, 2053);
+    let mut base = settings.all().await.unwrap().settings;
+    assert_eq!(base.web.web_port, 2053);
+    base.display.page_size = 100;
     assert_eq!(settings.defaults().await.unwrap().page_size, 50);
     assert_eq!(
         settings.factory_defaults().await.unwrap()["webPort"],
         "2053"
     );
-    settings
-        .update(&PanelSettingsUpdate::new(PanelSettings::default()))
-        .await
-        .unwrap();
+    let update = PanelSettingsUpdate::new(base);
+    settings.update(&update).await.unwrap();
     settings.validate_regex(r"^client-[0-9]+$").await.unwrap();
     settings
         .update_user(&UserCredentialsUpdate {
@@ -473,6 +483,22 @@ async fn settings_and_xray_operations_use_expected_wire_formats() {
     );
 
     let requests = server.received_requests().await.unwrap();
+    let replacement = requests
+        .iter()
+        .find(|request| request.url.path() == "/panel/api/setting/update")
+        .unwrap();
+    let body: Value = replacement.body_json().unwrap();
+    assert_eq!(body["pageSize"], 100);
+    assert_eq!(body["webPort"], 2053);
+    assert!(body.get("hasApiToken").is_none());
+    for name in [
+        "clientTrafficAlertMB",
+        "clientTrafficAlertMinutes",
+        "inboundListOrder",
+        "subHwidManualImportOnPage",
+    ] {
+        assert_eq!(body[name], saved[name], "{name}");
+    }
     let create_token = requests
         .iter()
         .find(|request| request.url.path() == "/panel/api/setting/apiTokens/create")
@@ -567,25 +593,35 @@ fn exact_acronym_wire_names_and_sensitive_wrappers_are_safe() {
 /// Compares serialized settings keys with the persisted upstream field inventory to catch omissions.
 #[test]
 #[allow(clippy::too_many_lines)]
-fn panel_settings_cover_every_v312_all_setting_field() {
+fn panel_settings_cover_every_v313_all_setting_field() {
     let mut settings = PanelSettings::default();
     settings.subscriptions.restart_xray_on_client_depleted = Some(false);
     let actual = serde_json::to_value(settings).unwrap();
+    let options: xui_rs::PanelOptions = serde_json::from_value(json!({
+        "clientTrafficAlertMB": 0,
+        "clientTrafficAlertMinutes": 5,
+        "inboundListOrder": "id",
+        "subHwidManualImportOnPage": false
+    }))
+    .unwrap();
+    let extra = serde_json::to_value(options).unwrap();
+    assert_eq!(extra.as_object().unwrap().len(), 4);
     let actual = actual
         .as_object()
         .unwrap()
         .keys()
+        .chain(extra.as_object().unwrap().keys())
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
     let spec: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let expected = spec["components"]["schemas"]["AllSetting"]["properties"]
         .as_object()
         .unwrap()
         .keys()
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
-    assert_eq!(actual.len(), 203);
+    assert_eq!(actual.len(), 207);
     assert_eq!(actual, expected);
 }
 

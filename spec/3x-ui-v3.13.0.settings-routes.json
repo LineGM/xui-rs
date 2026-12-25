@@ -175,6 +175,34 @@
     {
       "method": "post",
       "path": "/panel/api/setting/tgBotCapabilities"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/xray/masterRouting"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/xray/masterRouting"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/xray/masterRouting/remove"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/xray/openvpnPreflight"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/xray/openvpnStatus"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/xray/parseOutboundLink"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/xray/reconnectOpenVPN"
     }
   ]
 }

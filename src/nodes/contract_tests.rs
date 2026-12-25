@@ -3,6 +3,21 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, &str)] = &[
+    (
+        "get",
+        "/panel/api/nodes/overview",
+        "get_panel_api_nodes_overview",
+    ),
+    (
+        "post",
+        "/panel/api/nodes/routing",
+        "post_panel_api_nodes_routing",
+    ),
+    (
+        "get",
+        "/panel/api/nodes/routing",
+        "get_panel_api_nodes_routing",
+    ),
     ("get", "/panel/api/nodes/list", "get_panel_api_nodes_list"),
     (
         "post",
@@ -87,7 +102,7 @@ const SDK_ROUTES: &[(&str, &str, &str)] = &[
 #[test]
 fn sdk_covers_every_openapi_and_source_route() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let documented = openapi["paths"]
         .as_object()
         .unwrap()
@@ -112,11 +127,11 @@ fn sdk_covers_every_openapi_and_source_route() {
         })
         .collect::<BTreeSet<_>>();
     let implemented_openapi = SDK_ROUTES.iter().copied().collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 18);
+    assert_eq!(documented.len(), 21);
     assert_eq!(documented, implemented_openapi);
 
     let snapshot: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.nodes-routes.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.nodes-routes.json")).unwrap();
     let source = snapshot["routes"]
         .as_array()
         .unwrap()
@@ -132,6 +147,6 @@ fn sdk_covers_every_openapi_and_source_route() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source.len(), 18);
+    assert_eq!(source.len(), 21);
     assert_eq!(source, implemented);
 }

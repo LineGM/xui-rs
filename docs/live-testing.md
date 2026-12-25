@@ -2,7 +2,7 @@
 
 The ordinary test suite is deterministic and uses protocol-level local test
 servers. Before release, the SDK is also exercised against the official 3x-ui
-v3.12.0 container:
+v3.13.0 container:
 
 ```console
 scripts/live-test.sh
@@ -28,6 +28,9 @@ The ignored `tests/live.rs` target checks:
   and post-logout rejection lifecycle;
 - settings, server status, runtime OpenAPI, full/slim inbound lists, and an
   authenticated WebSocket handshake plus a decoded status event and timestamp;
+- preservation of nonzero traffic alert thresholds, inbound order and manual
+  HWID import across a page size change through the base settings API,
+  followed by restoration of the original settings
 - API-token creation, bearer authentication, listing, disabling (HTTP 401),
   re-enabling, and deletion;
 - a disabled VLESS inbound create/read/update/list/options/reset/delete round
@@ -45,13 +48,13 @@ script supplies this only for its disposable panel.
 ## Testing another disposable panel
 
 Read-only and cookie/WebSocket checks can be run directly when the target is
-exactly 3x-ui v3.12.0 and the account does not require 2FA:
+exactly 3x-ui v3.13.0 and the account does not require 2FA:
 
 ```console
 export XUI_LIVE_BASE_URL=https://panel.example.com/secret/
 export XUI_LIVE_USERNAME=integration-user
 export XUI_LIVE_PASSWORD=replace-me
-export XUI_LIVE_EXPECTED_VERSION=3.12.0
+export XUI_LIVE_EXPECTED_VERSION=3.13.0
 cargo test --locked --test live live_cookie_http_and_websocket_smoke \
   -- --ignored --nocapture
 ```

@@ -1,4 +1,4 @@
-//! A typed, asynchronous SDK for the complete 3x-ui v3.12.0 API.
+//! A typed, asynchronous SDK for the 3x-ui v3.13.0 API.
 //!
 //! API tokens are the preferred authentication mechanism for automation.
 //! Cookie sessions remain available for username/password and 2FA login flows,
@@ -40,6 +40,24 @@ pub mod hosts;
 pub mod inbounds;
 pub mod mcp;
 pub mod nodes;
+pub mod operations;
+pub use operations::{
+    BalancerDetails, BulkReport, CatalogInbound, ClientEmailSuggestions, ClientNodeApplyOutcome,
+    ClientNodeApplyResponse, ClientSubLinkIdentity, ClientWriteFailure, DeleteBinding,
+    DetachCandidate, DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary,
+    DetachSelection, DetachSelectionResult, GroupClientPage, GroupClientRow, GroupPageQuery,
+    GroupSelection, InboundBadgeClient, InboundBadgePage, InboundClientQuery, InboundInfoPage,
+    InboundMovePeerIdentity, InboundMovePeerRecoveryRequest, InboundMovePeerRecoveryStatus,
+    InboundMovePeerRequest, InboundMovePeerStatus, InboundMovePreview, InboundMoveStatus,
+    InboundOptionDetails, InboundSummaryCounts, InboundSummaryFallback, InboundSummaryRow,
+    InboundTagChangeCheck, MasterRouting, MasterRoutingAck, MixedProxyAccount, MixedProxyEndpoint,
+    MixedProxyLink, MixedProxyLinks, NodeDetails, NodeFleetCounts, NodeMasterView,
+    NodeOnlineObservation, NodeOverview, NodeSnapshotInboundRef, NodeSnapshotTopology,
+    NodeTelemetry, OpenVpnFinding, OpenVpnPreflightReport, OpenVpnProfile, OpenVpnStatus,
+    PanelOptions, PanelSettingsDetails, PeerRecoveryEvidence, RebindProof, ReplicaRetirement,
+    ServerSample, SharedRouting, SubBalancerObservatory, TrafficSnapshotParts,
+    UnattachedClientAuditItem, UnattachedClientAuditReport, UnattachedClientAuditSummary,
+};
 pub mod panel;
 #[cfg(feature = "proxy")]
 pub mod proxy;
@@ -91,9 +109,9 @@ pub use hosts::{
 };
 pub use inbounds::{
     AmneziaWgKernelBlocker, AmneziaWgKernelBlockerCode, AmneziaWgKernelReadiness,
-    MasqueInboundSettings, MtprotoDomainFronting, MtprotoInboundSettings, MtprotoIpPreference,
-    NodeClientTraffic, NodeInboundTraffic, NodeSnapshotAttachment, NodeSnapshotStructure,
-    NodeTrafficSnapshot, TunInboundSettings,
+    InboundMovePeerApi, MasqueInboundSettings, MtprotoDomainFronting, MtprotoInboundSettings,
+    MtprotoIpPreference, NodeClientTraffic, NodeInboundTraffic, NodeSnapshotAttachment,
+    NodeSnapshotStructure, NodeTrafficSnapshot, TunInboundSettings,
 };
 pub use inbounds::{
     AmneziaWgServerSettings, BulkDeleteClientsResult, BulkDeleteInboundsResult, ClientTraffic,

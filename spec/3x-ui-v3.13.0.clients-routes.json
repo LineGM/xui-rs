@@ -251,6 +251,46 @@
     {
       "method": "put",
       "path": "/panel/api/clients/wireguardDevices/limit"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/bulkDetach/{id}"
+    },
+    {
+      "method": "delete",
+      "path": "/panel/api/clients/del"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/detachCandidates"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/detachCandidates/freeze"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/groups/clientPage"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/groups/subLinks/export"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/retireReplica"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/clients/subLinks/lookup"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/unattachedAudit"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/clients/userSuggestions"
     }
   ]
 }

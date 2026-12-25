@@ -86,7 +86,7 @@ emails, and generated public links.
 
 ## HWID device identity
 
-v3.12.0 can limit a subscription to registered devices. Configure
+v3.13.0 can limit a subscription to registered devices. Configure
 `SubscriptionDevice` on the builder to send the source-defined `X-HWID`,
 device OS/version/model, and user-agent headers. HWIDs shorter than six bytes
 are rejected before any request is sent. `info_with_metadata` returns the
@@ -150,3 +150,10 @@ opt-in (`subProfileMode` is `none`, `builtin`, or `custom`).
 
 Incy management headers are exposed through `SubscriptionMetadata::incy`.
 Happ metadata includes the local SOCKS and HTTP authentication directives.
+
+## Generated profiles
+
+Preserve the complete returned JSON. Outbound settings may carry the address
+and port directly and observatory configuration can vary per balancer. Respect
+`Vary: User-Agent` when caching personalized responses. Subscription identities
+from `clients().lookup_sub_links()` and group TSV exports are sensitive.

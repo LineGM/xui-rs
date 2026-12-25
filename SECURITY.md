@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Report issues in xui-rs 3.12.0 for 3x-ui v3.12.0 and in the development
+Report issues in xui-rs 3.13.0 for 3x-ui v3.13.0 and in the development
 branch on `main`. Include the enabled [Cargo features](docs/cargo-features.md)
 and redact any credentials or identifying paths.
 

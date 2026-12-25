@@ -1,4 +1,4 @@
-//! Runtime-shaped fixtures for operations introduced in 3x-ui v3.12.0.
+//! Runtime-shaped controller fixtures for 3x-ui v3.13.0.
 
 use std::fmt::Write as _;
 
@@ -466,7 +466,7 @@ async fn mcp_discovers_tools_and_validates_replies() {
         (
             "initialize",
             json!({
-                "protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"3x-ui","version":"3.12.0"}
+                "protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"3x-ui","version":"3.13.0"}
             }),
         ),
         (

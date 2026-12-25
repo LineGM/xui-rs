@@ -1,4 +1,4 @@
-//! Opt-in integration tests against a real disposable 3x-ui v3.12.0 panel.
+//! Opt-in integration tests against a real disposable 3x-ui v3.13.0 panel.
 
 use std::{collections::BTreeSet, env, error::Error as StdError, io, time::Duration};
 
@@ -74,7 +74,7 @@ async fn wait_for_server_status(client: &Client) -> TestResult<ServerStatus> {
 /// Checks cookie login, typed HTTP responses, the live API contract, WebSocket status, and logout.
 /// Requires an explicitly configured real panel and remains ignored in ordinary test runs.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires XUI_LIVE_* credentials for a real 3x-ui v3.12.0 panel"]
+#[ignore = "requires XUI_LIVE_* credentials for a real 3x-ui v3.13.0 panel"]
 async fn live_cookie_http_and_websocket_smoke() -> TestResult {
     let config = LiveConfig::from_env()?;
     let client = config.client()?;
@@ -119,6 +119,7 @@ async fn live_cookie_http_and_websocket_smoke() -> TestResult {
     )?;
 
     let status = wait_for_server_status(&client).await?;
+    check_panel_reads(&client).await?;
     require(
         normalized_version(&status.panel_version) == normalized_version(&config.expected_version),
         format!(
@@ -175,7 +176,7 @@ async fn live_cookie_http_and_websocket_smoke() -> TestResult {
 /// Exercises token revocation and inbound/balancer mutations on an explicitly disposable panel.
 /// Attempts cleanup of created resources even when the operation checks fail.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.12.0 panel"]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.13.0 panel"]
 async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
     require(
         env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
@@ -211,6 +212,7 @@ async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
         bearer.settings().all().await?;
         wait_for_server_status(&bearer).await?;
         check_disabled_token(&client, &bearer, token_id).await?;
+        check_peer_identity(&bearer, false).await?;
 
         let inbound = live_inbound_config();
 
@@ -296,6 +298,22 @@ async fn check_inbound_lists(client: &Client, inbound_id: i64) -> TestResult {
 }
 
 async fn check_revisioned_snapshot(client: &Client, inbound_id: i64) -> TestResult {
+    let api = client.inbounds();
+    let info = api.info(inbound_id, 1).await?;
+    require(
+        info.inbound.is_some_and(|row| row.id == inbound_id),
+        "missing inbound details",
+    )?;
+    let split = api.traffic_snapshot_parts(None, None, true).await?;
+    let refs = split
+        .structure
+        .and_then(|s| s.inbound_refs)
+        .unwrap_or_default();
+    let reference = refs
+        .iter()
+        .find(|r| r.id == inbound_id)
+        .ok_or("missing topology reference")?;
+    api.traffic_snapshot_part(reference).await?;
     let full = client.inbounds().traffic_snapshot(None).await?;
     require(full.version == 1, "unknown node snapshot version")?;
     require(
@@ -327,6 +345,21 @@ async fn check_live_client_update(client: &Client, inbound_id: i64) -> TestResul
     api.create(&xui_rs::ClientCreateRequest::new(config, vec![inbound_id]))
         .await?;
     let verified = async {
+        let suggestions = api.user_suggestions(&email).await?;
+        require(
+            suggestions.emails.contains(&email),
+            "client missing from suggestions",
+        )?;
+        let identities = api.lookup_sub_links(std::slice::from_ref(&email)).await?;
+        require(
+            identities
+                .iter()
+                .any(|entry| entry.email == email && entry.sub_id == sub_id),
+            "missing subscription identity",
+        )?;
+        let scope = api.freeze_detach(inbound_id).await?;
+        api.detach_candidates(inbound_id, 1, &email, Some(&scope.scope_token))
+            .await?;
         let comment = "partial update ".repeat(128);
         let patch = xui_rs::ClientPatch {
             comment: Some(comment.clone()),
@@ -414,7 +447,7 @@ async fn check_live_external_link_round_trip(
 
 /// Exercises actual `WireGuard` peer writes on a disabled disposable inbound.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.12.0 panel"]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.13.0 panel"]
 async fn live_wireguard_device_lifecycle() -> TestResult {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
 
@@ -506,9 +539,51 @@ async fn check_wireguard_devices(client: &Client, inbound_id: i64, email: &str) 
     )
 }
 
+/// A base settings replacement must leave configured alert thresholds and preferences intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.13.0 panel"]
+async fn live_settings_update_preserves_extended_preferences() -> TestResult {
+    require(
+        env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
+        "requires a disposable panel",
+    )?;
+    let config = LiveConfig::from_env()?;
+    let client = config.authenticated_client().await?;
+    let api = client.settings();
+    let original = api.all_detailed().await?;
+    let base = xui_rs::PanelSettingsUpdate::new(original.view.settings);
+    let mut options = original.options.clone();
+    options.client_traffic_alert_mb = Some(4096);
+    options.client_traffic_alert_minutes = Some(45);
+    options.inbound_list_order = Some("remark".into());
+    options.sub_hwid_manual_import_on_page = Some(true);
+    api.update_detailed(&base, &options).await?;
+
+    let outcome = async {
+        let mut settings = api.all().await?.settings;
+        let page_size = settings.display.page_size;
+        let size = if page_size == 50 { 100 } else { 50 };
+        settings.display.page_size = size;
+        let update = xui_rs::PanelSettingsUpdate::new(settings);
+        api.update(&update).await?;
+        let saved = api.all_detailed().await?;
+        require(
+            saved.view.settings.display.page_size == size
+                && saved.options.client_traffic_alert_mb == Some(4096)
+                && saved.options.client_traffic_alert_minutes == Some(45)
+                && saved.options.inbound_list_order.as_deref() == Some("remark")
+                && saved.options.sub_hwid_manual_import_on_page == Some(true),
+            "saving the page size changed extended preferences",
+        )
+    }
+    .await;
+    let restored = api.update_detailed(&base, &original.options).await;
+    outcome.and(restored.map_err(Into::into))
+}
+
 /// Confirms scope restrictions and stateless MCP on a disposable panel.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.12.0 panel"]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.13.0 panel"]
 async fn live_scoped_tokens_and_mcp() -> TestResult {
     require(
         env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
@@ -516,16 +591,31 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     )?;
     let config = LiveConfig::from_env()?;
     let client = config.authenticated_client().await?;
-    let mut settings = client.settings().all().await?.settings;
+    let details = client.settings().all_detailed().await?;
+    let mut settings = details.view.settings;
     let original_mcp_enabled = settings.security.mcp_enable;
+    if !original_mcp_enabled {
+        require(
+            client.mcp().probe_get().await?.as_u16() == 404,
+            "disabled MCP GET must return 404",
+        )?;
+    }
     settings.security.mcp_enable = true;
     client
         .settings()
-        .update(&xui_rs::PanelSettingsUpdate::new(settings.clone()))
+        .update_detailed(
+            &xui_rs::PanelSettingsUpdate::new(settings.clone()),
+            &details.options,
+        )
         .await?;
 
     let outcome = async {
+        check_anonymous_mcp(&config.client()?).await?;
         let mcp = client.mcp().with_toolsets(&[xui_rs::McpToolset::Server]);
+        require(
+            mcp.probe_get().await?.as_u16() == 405,
+            "enabled MCP GET must return 405",
+        )?;
         let init = mcp
             .initialize(&xui_rs::McpImplementation {
                 name: "xui-rs-live".into(),
@@ -583,10 +673,33 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     settings.security.mcp_enable = original_mcp_enabled;
     let restored = client
         .settings()
-        .update(&xui_rs::PanelSettingsUpdate::new(settings))
+        .update_detailed(
+            &xui_rs::PanelSettingsUpdate::new(settings),
+            &details.options,
+        )
         .await
         .map_err(Into::into);
     outcome.and(restored)
+}
+
+async fn check_anonymous_mcp(client: &Client) -> TestResult {
+    let rejected = client.mcp().probe_get().await;
+    require(
+        rejected.is_err_and(|error| error.kind() == ErrorKind::Unauthorized),
+        "an unauthenticated SDK request with the XHR header must return 401",
+    )?;
+    let bare = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(5))
+        .build()?
+        .get(client.base_url().join("panel/api/mcp")?)
+        .send()
+        .await?;
+    require(
+        bare.status() == reqwest::StatusCode::NOT_FOUND,
+        "a bare anonymous GET must not reveal that MCP is enabled",
+    )
 }
 
 async fn check_live_token_scope(
@@ -612,6 +725,16 @@ async fn check_live_token_scope(
                 && capabilities.contains(&xui_rs::NodeCapability::TrafficSnapshotV1),
             "panel did not advertise its node transport capabilities",
         )?;
+        check_peer_identity(&scoped, scope != ApiTokenScope::Monitor).await?;
+        if scope == ApiTokenScope::NodeSync {
+            // No peer or coordinator is supplied. Authorization precedes body validation.
+            let request = xui_rs::InboundMovePeerRequest::default();
+            let enrollment = scoped.inbound_move_peer().enroll(&request).await;
+            require(
+                enrollment.is_err_and(|error| error.kind() == ErrorKind::Forbidden),
+                "node-sync must not authorize peer enrollment",
+            )?;
+        }
         let snapshot = scoped.inbounds().traffic_snapshot(None).await;
         if scope == ApiTokenScope::Monitor {
             require(
@@ -761,7 +884,7 @@ async fn check_weighted_balancer_and_sort(
 
 /// Returns the embedded `OpenAPI` snapshot used to compare the live panel with the supported release.
 fn json_include() -> &'static str {
-    include_str!("../spec/3x-ui-v3.12.0.openapi.json")
+    include_str!("../spec/3x-ui-v3.13.0.openapi.json")
 }
 
 fn live_inbound_config() -> InboundConfig {
@@ -813,13 +936,13 @@ fn http_operations(document: &OpenApiDocument) -> BTreeSet<String> {
 /// Normalizes route parameters so they can be compared with the live API document.
 fn source_only_panel_operations() -> TestResult<BTreeSet<String>> {
     const ROUTE_SNAPSHOTS: &[&str] = &[
-        include_str!("../spec/3x-ui-v3.12.0.clients-routes.json"),
-        include_str!("../spec/3x-ui-v3.12.0.hosts-routes.json"),
-        include_str!("../spec/3x-ui-v3.12.0.inbounds-routes.json"),
-        include_str!("../spec/3x-ui-v3.12.0.remaining-http-routes.json"),
-        include_str!("../spec/3x-ui-v3.12.0.server-routes.json"),
-        include_str!("../spec/3x-ui-v3.12.0.settings-routes.json"),
-        include_str!("../spec/3x-ui-v3.12.0.subscription-balancers-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.clients-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.hosts-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.inbounds-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.remaining-http-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.server-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.settings-routes.json"),
+        include_str!("../spec/3x-ui-v3.13.0.subscription-balancers-routes.json"),
     ];
     let mut operations = BTreeSet::new();
     for snapshot in ROUTE_SNAPSHOTS {
@@ -848,4 +971,30 @@ fn normalized_path_template(path: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join("/")
+}
+
+async fn check_panel_reads(client: &Client) -> TestResult {
+    client.server().sample().await?;
+    client.inbounds().catalog().await?;
+    client.inbounds().summary().await?;
+    client.nodes().overview().await?;
+    client.nodes().routing().await?;
+    client.xray_settings().master_routing().await?;
+    client.xray_settings().openvpn_status().await?;
+    client.settings().all_detailed().await?;
+    client.clients().unattached_audit(0, 10, true).await?;
+    client.subscription_balancers().list_detailed().await?;
+    Ok(())
+}
+
+async fn check_peer_identity(client: &Client, allowed: bool) -> TestResult {
+    let identity = client.inbound_move_peer().identity().await;
+    if allowed {
+        require(!identity?.guid.is_empty(), "peer GUID was empty")
+    } else {
+        require(
+            identity.is_err_and(|error| error.kind() == ErrorKind::Forbidden),
+            "non-peer credential accessed the move protocol",
+        )
+    }
 }

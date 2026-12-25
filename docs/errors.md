@@ -101,3 +101,17 @@ identifier with a fixed redacted segment.
 
 See the [transport guide](transport.md) for response-body limits and the
 privacy contract of SDK-generated `tracing` events.
+
+## Reconciling rejected client writes
+
+`bulk_adjust` and other existing client methods return `Error::Api` for
+ordinary panel rejections, even when the response contains progress.
+Detailed methods such as `bulk_adjust_detailed` can return
+`Error::ClientWrite` with that progress and the original rejection message.
+Use `error.kind() == ErrorKind::Api` to reconcile either form before
+considering a retry. An error alone cannot establish rollback.
+
+Treat `Error::Api` messages as sensitive. On `Error::ClientWrite`, inspect
+`report.rejection_message()` and the report details explicitly. Debug and
+display output for that variant omit both. The transport strips query URLs
+from nested request errors on scoped operations and snapshot downloads.

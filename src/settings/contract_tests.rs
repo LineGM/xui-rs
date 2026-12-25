@@ -4,6 +4,41 @@ use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
     (
+        "get",
+        "/panel/api/xray/masterRouting",
+        Some("get_panel_api_xray_masterRouting"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/masterRouting",
+        Some("post_panel_api_xray_masterRouting"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/masterRouting/remove",
+        Some("post_panel_api_xray_masterRouting_remove"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/openvpnPreflight",
+        Some("post_panel_api_xray_openvpnPreflight"),
+    ),
+    (
+        "get",
+        "/panel/api/xray/openvpnStatus",
+        Some("get_panel_api_xray_openvpnStatus"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/parseOutboundLink",
+        Some("post_panel_api_xray_parseOutboundLink"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/reconnectOpenVPN",
+        Some("post_panel_api_xray_reconnectOpenVPN"),
+    ),
+    (
         "post",
         "/panel/api/setting/testDiscord",
         Some("post_panel_api_setting_testDiscord"),
@@ -221,7 +256,7 @@ const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
 #[test]
 fn sdk_covers_openapi_and_source_routes() {
     let openapi: Value =
-        serde_json::from_str(include_str!("../../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let documented = openapi["paths"]
         .as_object()
         .unwrap()
@@ -256,11 +291,11 @@ fn sdk_covers_openapi_and_source_routes() {
             operation.map(|operation| (*method, *path, operation))
         })
         .collect::<BTreeSet<_>>();
-    assert_eq!(documented.len(), 43);
+    assert_eq!(documented.len(), 50);
     assert_eq!(documented, implemented_openapi);
 
     let snapshot: Value = serde_json::from_str(include_str!(
-        "../../spec/3x-ui-v3.12.0.settings-routes.json"
+        "../../spec/3x-ui-v3.13.0.settings-routes.json"
     ))
     .unwrap();
     let source = snapshot["routes"]
@@ -278,6 +313,6 @@ fn sdk_covers_openapi_and_source_routes() {
         .iter()
         .map(|(method, path, _)| (*method, *path))
         .collect::<BTreeSet<_>>();
-    assert_eq!(source.len(), 43);
+    assert_eq!(source.len(), 50);
     assert_eq!(source, implemented);
 }

@@ -1,7 +1,7 @@
 # API stability
 
-xui-rs 3.12.0 targets exactly [3x-ui v3.12.0](../spec/README.md).
-The SDK version follows the panel tag. Use `xui-rs = "=3.12.0"` for
+xui-rs 3.13.0 targets exactly [3x-ui v3.13.0](../spec/README.md).
+The SDK version follows the panel tag. Use `xui-rs = "=3.13.0"` for
 reproducible resolution. A broad Cargo requirement can select a release
 for a different panel. Check the target tag and feature set before updating.
 

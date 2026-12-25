@@ -100,7 +100,7 @@ async fn happ_link_requires_an_object_and_preserves_http_auth_failures() {
 #[tokio::test]
 async fn settings_round_trip_preserves_every_tagged_field_and_redacts_new_secrets() {
     let spec: Value =
-        serde_json::from_str(include_str!("../spec/3x-ui-v3.12.0.openapi.json")).unwrap();
+        serde_json::from_str(include_str!("../spec/3x-ui-v3.13.0.openapi.json")).unwrap();
     let props = spec["components"]["schemas"]["AllSetting"]["properties"]
         .as_object()
         .unwrap();
@@ -118,7 +118,17 @@ async fn settings_round_trip_preserves_every_tagged_field_and_redacts_new_secret
         })
         .collect();
     let settings: PanelSettings = serde_json::from_value(json!(wire)).unwrap();
-    assert_eq!(serde_json::to_value(&settings).unwrap(), json!(wire));
+    let details: xui_rs::PanelSettingsDetails = serde_json::from_value(json!(wire)).unwrap();
+    assert_eq!(details.view.settings, settings);
+    let options = &details.options;
+    let mut actual = serde_json::to_value(&settings).unwrap();
+    let extra = serde_json::to_value(options).unwrap();
+    for (name, value) in extra.as_object().unwrap() {
+        assert!(actual.get(name).is_none());
+        actual[name].clone_from(value);
+    }
+    assert_eq!(actual, json!(wire));
+    assert!(!format!("{details:?}").contains("private-"));
     let debug = format!("{settings:?}");
     for name in [
         "discordBotToken",
@@ -135,7 +145,16 @@ async fn settings_round_trip_preserves_every_tagged_field_and_redacts_new_secret
         .and(matchers::body_partial_json(json!({"discordBotToken":"private-discordBotToken","clearDiscordBotToken":true,"subProfileMode":"private-subProfileMode","subHappAlwaysHwid":true})))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"success":true})))
         .expect(1).mount(&server).await;
-    client(&server).settings().update(&update).await.unwrap();
+    client(&server)
+        .settings()
+        .update_detailed(&update, options)
+        .await
+        .unwrap();
+    let requests = server.received_requests().await.unwrap();
+    let body: Value = requests[0].body_json().unwrap();
+    for (name, expected) in &wire {
+        assert_eq!(&body[name], expected, "setting {name}");
+    }
 }
 
 /// Checks keepalive omission versus zero and bulk-adjust payloads on success and API failure.

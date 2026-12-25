@@ -1,0 +1,178 @@
+{
+  "source": "internal/web/controller/inbound.go:initRouter",
+  "routes": [
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/list"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/list/slim"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/options"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/allLinks"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/get/{id}"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/{id}/fallbacks"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/add"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/del/{id}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/bulkDel"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/update/{id}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/setEnable/{id}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/{id}/subSortIndex"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/{id}/resetTraffic"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/{id}/delAllClients"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/resetAllTraffics"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/import"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/{id}/fallbacks"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/pushClientTraffics"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/amneziawgKernelReadiness"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/trafficSnapshot"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inboundMovePeer/apply"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inboundMovePeer/enroll"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inboundMovePeer/identity"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inboundMovePeer/preflight"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inboundMovePeer/recoveryStatus"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inboundMovePeer/reserve"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inboundMovePeer/status"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/catalog"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/checkTag"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/move/enroll/{id}"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/move/operation/{operation}/cancel"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/move/operation/{operation}/recover"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/move/operation/{operation}/start"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/move/{id}/preview"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/move/{id}/reserve"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/move/{id}/status"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/summary"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/{id}/clients"
+    },
+    {
+      "method": "post",
+      "path": "/panel/api/inbounds/{id}/guardedRemark"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/{id}/info"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/{id}/mixedLinks"
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/inbounds/{id}/peerExport"
+    }
+  ],
+  "sources": [
+    "internal/web/controller/inbound.go",
+    "internal/web/controller/inbound_move.go",
+    "internal/web/controller/inbound_move_peer.go"
+  ]
+}

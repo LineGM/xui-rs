@@ -32,6 +32,12 @@ pub const DEFAULT_API_RESPONSE_BODY_LIMIT: usize = 64 * 1024 * 1024;
 /// Default maximum size of an explicit database or migration download: 512 MiB.
 pub const DEFAULT_DOWNLOAD_RESPONSE_BODY_LIMIT: usize = 512 * 1024 * 1024;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Rejection {
+    Standard,
+    ClientWrite,
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum AuthenticationScope {
     Public,
@@ -338,6 +344,7 @@ impl ClientBuilder {
                 cookie_jar,
                 csrf_token: Mutex::new(None),
                 session_writes: Mutex::new(()),
+                settings_writes: Mutex::new(()),
                 #[cfg(feature = "events")]
                 connect_timeout: self.connect_timeout,
                 #[cfg(feature = "events")]
@@ -393,6 +400,7 @@ struct Inner {
     cookie_jar: Arc<Jar>,
     csrf_token: Mutex<Option<CachedCsrfToken>>,
     session_writes: Mutex<()>,
+    settings_writes: Mutex<()>,
     #[cfg(feature = "events")]
     connect_timeout: Duration,
     #[cfg(feature = "events")]
@@ -529,6 +537,10 @@ impl Client {
             .map_err(|error| Error::Configuration(format!("invalid endpoint path: {error}")))
     }
 
+    pub(crate) async fn lock_settings_update(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.inner.settings_writes.lock().await
+    }
+
     pub(crate) fn cookie_header(&self, url: &Url) -> Option<header::HeaderValue> {
         self.inner.cookie_jar.cookies(url)
     }
@@ -569,12 +581,63 @@ impl Client {
         T: DeserializeOwned,
         B: Serialize + ?Sized,
     {
+        self.execute_json(method, path, body, scope, Rejection::Standard, |r| r)
+            .await
+    }
+
+    pub(crate) async fn execute_json<T, B, F>(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&B>,
+        scope: AuthenticationScope,
+        rejection: Rejection,
+        configure: F,
+    ) -> Result<ApiResponse<T>>
+    where
+        T: DeserializeOwned,
+        B: Serialize + ?Sized,
+        F: Fn(RequestBuilder) -> RequestBuilder,
+    {
         let envelope = self.prepare_node_envelope(&method, scope, body)?;
-        self.execute_with(method, path, scope, |request| match (&envelope, body) {
-            (Some(envelope), _) => envelope.apply(request),
-            (None, Some(body)) => request.json(body),
-            (None, None) => request,
-        })
+        let (method, url, bytes) = self
+            .execute_configured(method, path, scope, |request| {
+                let request = configure(request);
+                match (&envelope, body) {
+                    (Some(envelope), _) => envelope.apply(request),
+                    (None, Some(body)) => request.json(body),
+                    (None, None) => request,
+                }
+            })
+            .await?;
+        Self::decode_response(method, url, &bytes, rejection)
+    }
+
+    pub(crate) fn require_node_push(&self) -> Result<()> {
+        if self.inner.node_push.is_none() {
+            return Err(Error::Configuration(
+                "configure node push for this operation".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn execute_master<T: DeserializeOwned, B: Serialize>(
+        &self,
+        path: &str,
+        guid: &str,
+        body: &B,
+        rejection: Rejection,
+    ) -> Result<ApiResponse<T>> {
+        self.require_node_push()?;
+        self.execute_json(
+            Method::POST,
+            path,
+            Some(body),
+            AuthenticationScope::PanelApi,
+            rejection,
+            |request| request.header("X-3x-Master-Guid", guid),
+        )
         .await
     }
 
@@ -678,15 +741,10 @@ impl Client {
         Q: Serialize + ?Sized,
         B: Serialize + ?Sized,
     {
-        let envelope = self.prepare_node_envelope(&method, scope, Some(body))?;
-        self.execute_with(method, path, scope, |request| {
-            let request = request.query(query);
-            match &envelope {
-                Some(envelope) => envelope.apply(request),
-                None => request.json(body),
-            }
-        })
-        .await
+        let apply = |request: RequestBuilder| request.query(query);
+        let rejection = Rejection::Standard;
+        self.execute_json(method, path, Some(body), scope, rejection, apply)
+            .await
     }
 
     pub(crate) async fn execute_multipart<T>(
@@ -714,6 +772,7 @@ impl Client {
                 self.endpoint(path)?,
                 AuthenticationScope::PanelApi,
                 false,
+                ErrorUrlPolicy::Preserve,
                 |request| request,
             )
             .await?;
@@ -726,23 +785,36 @@ impl Client {
         path: &str,
         scope: AuthenticationScope,
     ) -> Result<(header::HeaderMap, Vec<u8>)> {
-        let url = self.endpoint(path)?;
-        let response = self
-            .execute_raw_once(method.clone(), url.clone(), scope, false, |request| request)
-            .await?;
-        let headers = response.headers().clone();
-        let bytes = transport::read_response_body(
-            response,
-            &method,
-            &url,
+        self.read_bytes(
+            method,
+            path,
+            scope,
             self.inner.download_body_limit,
             ErrorUrlPolicy::Preserve,
+            |request| request,
         )
-        .await?;
+        .await
+    }
+
+    pub(crate) async fn read_bytes(
+        &self,
+        method: Method,
+        path: &str,
+        scope: AuthenticationScope,
+        limit: usize,
+        policy: ErrorUrlPolicy,
+        configure: impl FnOnce(RequestBuilder) -> RequestBuilder,
+    ) -> Result<(header::HeaderMap, Vec<u8>)> {
+        let url = self.endpoint(path)?;
+        let response = self
+            .execute_raw_once(method.clone(), url.clone(), scope, false, policy, configure)
+            .await?;
+        let headers = response.headers().clone();
+        let bytes = transport::read_response_body(response, &method, &url, limit, policy).await?;
         Ok((headers, bytes))
     }
 
-    async fn execute_with<T, F>(
+    pub(crate) async fn execute_with<T, F>(
         &self,
         method: Method,
         path: &str,
@@ -756,13 +828,29 @@ impl Client {
         let (method, url, bytes) = self
             .execute_configured(method, path, scope, configure)
             .await?;
-        let decoded = serde_json::from_slice::<ApiResponse<T>>(&bytes);
+        Self::decode_envelope(method, url, &bytes)
+    }
+
+    pub(crate) fn decode_envelope<T: DeserializeOwned>(
+        method: Method,
+        url: Url,
+        bytes: &[u8],
+    ) -> Result<ApiResponse<T>> {
+        Self::decode_response(method, url, bytes, Rejection::Standard)
+    }
+
+    fn decode_response<T: DeserializeOwned>(
+        method: Method,
+        url: Url,
+        bytes: &[u8],
+        rejection: Rejection,
+    ) -> Result<ApiResponse<T>> {
+        let decoded = serde_json::from_slice::<ApiResponse<T>>(bytes);
         match decoded {
             Ok(envelope) if envelope.success => Ok(envelope),
             decoded => {
                 // Error envelopes can carry diagnostics instead of an endpoint's success object.
-                if let Ok(failure) =
-                    serde_json::from_slice::<ApiResponse<serde_json::Value>>(&bytes)
+                if let Ok(failure) = serde_json::from_slice::<ApiResponse<serde_json::Value>>(bytes)
                     && !failure.success
                 {
                     let message = if failure.msg.is_empty() {
@@ -781,6 +869,36 @@ impl Client {
                             method,
                             url: Box::new(url),
                             message,
+                        });
+                    }
+                    if matches!(rejection, Rejection::ClientWrite)
+                        && let Some(obj) = failure.obj
+                        && [
+                            "nodeResults",
+                            "nodePending",
+                            "deleteOutcome",
+                            "deleteBindingState",
+                            "retireOutcome",
+                            "adjusted",
+                            "deleted",
+                            "created",
+                            "detached",
+                            "attached",
+                            "skipped",
+                            "changed",
+                        ]
+                        .iter()
+                        .any(|key| obj.get(key).is_some())
+                        && let Ok(mut report) =
+                            serde_json::from_value::<crate::ClientWriteFailure>(obj)
+                    {
+                        report.message = message;
+                        let mut origin = url;
+                        origin.set_path("/");
+                        return Err(Error::ClientWrite {
+                            method,
+                            url: Box::new(origin),
+                            report: Box::new(report),
                         });
                     }
                     return Err(Error::Api {
@@ -848,12 +966,15 @@ impl Client {
         } else {
             None
         };
+        // A configured request can add sensitive query values after the diagnostic
+        // URL was captured. Strip the final URL from nested transport errors too.
         let first = self
             .execute_raw_once(
                 method.clone(),
                 url.clone(),
                 scope,
                 unsafe_session_request,
+                ErrorUrlPolicy::Redact,
                 &configure,
             )
             .await;
@@ -864,6 +985,7 @@ impl Client {
                 url.clone(),
                 scope,
                 unsafe_session_request,
+                ErrorUrlPolicy::Redact,
                 &configure,
             )
             .await?
@@ -875,7 +997,7 @@ impl Client {
             &method,
             &url,
             self.inner.response_body_limit,
-            ErrorUrlPolicy::Preserve,
+            ErrorUrlPolicy::Redact,
         )
         .await?;
         Ok((method, url, bytes))
@@ -887,6 +1009,7 @@ impl Client {
         url: Url,
         scope: AuthenticationScope,
         csrf_required: bool,
+        policy: ErrorUrlPolicy,
         configure: F,
     ) -> Result<reqwest::Response>
     where
@@ -905,8 +1028,7 @@ impl Client {
         }
         request = configure(request);
 
-        let response =
-            transport::send_request(request, &method, &url, ErrorUrlPolicy::Preserve).await?;
+        let response = transport::send_request(request, &method, &url, policy).await?;
         let status = response.status();
         match status {
             StatusCode::UNAUTHORIZED => Err(Error::Unauthorized {

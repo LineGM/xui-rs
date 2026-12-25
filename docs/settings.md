@@ -1,9 +1,9 @@
 # Panel and Xray settings APIs
 
-3x-ui v3.12.0 splits this surface between `SettingController` and
+3x-ui v3.13.0 splits this surface between `SettingController` and
 `XraySettingController`. `Client::settings()` covers the 17 panel-settings,
 credential, notification, and API-token routes. `Client::xray_settings()`
-covers all 26 Xray settings and integration routes. All 43 operations are
+covers all 33 Xray settings and integration routes. All 50 operations are
 documented by the tagged OpenAPI and independently pinned from the Go routers.
 
 ## Full-replacement panel settings
@@ -14,20 +14,34 @@ security, subscription, and LDAP groups. Serde flattens the groups back to the
 exact lower-camel 3x-ui body, including acronym spellings such as
 `trustedProxyCIDRs`, `tgBotAPIServer`, `subURI`, and `ldapDefaultTotalGB`.
 
-Always fetch `settings().all()` before editing an existing deployment. Starting
-from `PanelSettings::default()` would deliberately send zero/blank values as a
-full replacement and is only suitable when every required value is filled in.
+Fetch `settings().all_detailed()` before editing an existing deployment.
+Pass the returned options back with the replacement. Supplying all four
+options lets `update_detailed()` send the replacement without another read.
 
 ```rust
 use xui_rs::{Client, PanelSettingsUpdate};
 async fn example(client: &Client) -> xui_rs::Result<()> {
-    let view = client.settings().all().await?;
-    let mut update = PanelSettingsUpdate::new(view.settings);
+    let current = client.settings().all_detailed().await?;
+    let mut update = PanelSettingsUpdate::new(current.view.settings);
     update.settings.display.page_size = 100;
-    client.settings().update(&update).await?;
+    client.settings().update_detailed(&update, &current.options).await?;
     Ok(())
 }
 ```
+
+Existing callers can keep using `all()` and `update()`. The base view lacks
+`clientTrafficAlertMB`, `clientTrafficAlertMinutes`, `inboundListOrder` and
+`subHwidManualImportOnPage`. Before writing, `update()` reads these values
+from `POST /panel/api/setting/all`. A partial `PanelOptions` triggers the same
+read in `update_detailed()`. Only absent options inherit the current values.
+An explicit zero can disable traffic alerts. Explicit false and empty strings
+also reach the panel. If the read fails or a needed value is missing or null,
+the SDK returns an error without sending `setting/update`.
+
+The read and replacement are serialized across clones of one client. Other
+clients can still write between requests. Coordinate writers and always
+start from current base settings. The SDK cannot recover preferences that
+were already reset. Check them against your intended configuration.
 
 3x-ui redacts stored Telegram, SMTP, LDAP, and 2FA secrets on reads. A blank
 secret in an update means “preserve the stored value”; the three `clear_*`
@@ -39,10 +53,10 @@ redacted `Debug` implementations.
 
 `api_tokens()` returns `ApiTokenMetadata`, which cannot contain plaintext
 tokens. `create_api_token()` accepts `ApiTokenCreateRequest` with a typed
-admin, monitor, or node-sync scope and optional expiry, then returns
+admin, monitor, node-sync, or node-admin scope and optional expiry, then returns
 `CreatedApiToken`; copy its token to secure storage immediately because the
 panel shows it only once. Delete and enable operations require the expected
-scope, matching v3.12.0's confused-deputy protection. `Debug` never prints the
+scope, matching v3.13.0's confused-deputy protection. `Debug` never prints the
 token.
 
 SMTP testing is an intentional exception to the normal 3x-ui envelope: an
@@ -66,6 +80,11 @@ available explicitly without appearing in logs.
 
 The typed PIA integration covers country, region, and server discovery,
 registration, persisted account state, deletion, and key creation.
+To renew 24-hour PIA tokens automatically, enable `NODE_TOKEN_ENCRYPTION`
+on the panel and call `register_pia_with_renewal` with `auto_renew = true`.
+The panel needs encryption to store the password and rejects the opt-in
+when encryption is disabled.
+
 Private keys and credentials remain redacted. Geodata file, category, entry,
 pagination, and token-validation responses are also fully typed.
 
@@ -94,9 +113,9 @@ Outbound subscription create/update inputs include `user_agent`; use
 `parse_outbound_subscription_with_user_agent` for previews with the same header.
 Xray settings snapshots include typed `geodata_sources` presets.
 
-## 3.12.0 settings
+## 3.13.0 settings
 
-The round-trip model includes 203 persisted setting fields. WeChat webhook URLs
+The extended view and update cover all 207 persisted settings. WeChat webhook URLs
 and tokens are redacted in browser views and debug formatting. Their explicit
 clear flags follow the same update pattern as the Telegram, LDAP, and SMTP
 fields. `telegram_bot_capabilities` reads the running bot's inline-mode and
@@ -112,4 +131,18 @@ Reconnect using the effective settings. For Xray v26.11.9, check geodata
 schedules and private-range outbound destinations before applying a document.
 Validation failure can leave the prior configuration running with a nonempty
 status error. A private-target diagnostic is exposed as `ErrorKind::PrivateTarget`.
-See the [panel release notes](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0).
+See the [panel release notes](https://github.com/MHSanaei/3x-ui/releases/tag/v3.13.0).
+
+## Routing and runtime diagnostics
+
+The Xray settings endpoint wraps JSON in a string.
+Edit the retained template and preserve unknown fields, including direct address
+fields in outbound settings. Runtime subscription outbounds stay separate.
+`parse_outbound_link` returns the outbound object and accepts an explicit
+proxy-import choice. Keep links, OpenVPN profiles and parsed documents private.
+
+Check `openvpn_preflight` findings and truncation before use. The experimental
+feature may be disabled. Read `openvpn_status` by tag. Only an explicit
+`reconnect_openvpn` request restarts a connection. Balancer observatory
+configuration is encoded once as JSON in the form field. Supply it explicitly
+when replacing a balancer.

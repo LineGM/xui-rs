@@ -1,6 +1,6 @@
 # Remote nodes
 
-`Client::nodes()` covers all 18 routes registered by the 3x-ui v3.12.0
+`Client::nodes()` covers all 21 routes registered by the 3x-ui v3.13.0
 `NodeController`: registration, connectivity tests, remote inbound discovery,
 health/history, panel updates, certificate pinning, and node mTLS.
 
@@ -145,3 +145,25 @@ panel to restart the specified registered node. For remote panel restart with
 token authentication, configure an admin or node-admin token on the node.
 For an mTLS-enrolled node, supply an explicit node-admin bearer token alongside
 the certificate.
+
+## Fleet and split snapshots
+
+Use `overview` for fleet totals and sample ages. Inspect `online_observation`
+before treating a count as complete. Read the shared routing hash before
+replacing target IDs and rule objects. Node pushes can apply one master's
+routing layer. Keep unknown rule keys when editing. The JSON client can read
+the advertised protobuf capability while continuing to request JSON.
+
+`traffic_snapshot_parts` requests `structureMode=parts-v1` with separate
+traffic and structure revisions. Pass each returned reference to
+`traffic_snapshot_part`. A part request contains only `structurePart` and
+`partToken`. The receiver must echo `X-3x-Snapshot-Part-Token`. On HTTP 409
+(`SNAPSHOT_PART_STALE`) discard the incomplete topology and fetch current
+references. Do not mix parts from different revisions. Omitted last-online
+data carries no observation.
+
+The overview retains null node slots without losing fleet and master counts.
+In a split snapshot each GUID maps to an optional tag list. Null indicates
+a legacy node without activity reporting. An empty list means confirmed
+inactivity. An absent GUID means no usable sample. A NUL tag marks partial
+coverage, so unlisted tags have unknown activity.

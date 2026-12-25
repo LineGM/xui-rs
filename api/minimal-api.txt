@@ -43,6 +43,8 @@ pub const fn xui_rs::client::Client::server(&self) -> xui_rs::ServerApi<'_>
 pub const fn xui_rs::client::Client::settings(&self) -> xui_rs::SettingsApi<'_>
 pub const fn xui_rs::client::Client::subscription_balancers(&self) -> xui_rs::SubscriptionBalancersApi<'_>
 pub const fn xui_rs::client::Client::xray_settings(&self) -> xui_rs::XraySettingsApi<'_>
+impl xui_rs::client::Client
+pub const fn xui_rs::client::Client::inbound_move_peer(&self) -> xui_rs::inbounds::InboundMovePeerApi<'_>
 impl core::fmt::Debug for xui_rs::client::Client
 pub fn xui_rs::client::Client::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::client::ClientBuilder
@@ -500,6 +502,38 @@ pub xui_rs::clients::ClientWithAttachments::client: xui_rs::ClientRecord
 pub xui_rs::clients::ClientWithAttachments::inbound_ids: alloc::vec::Vec<i64>
 pub xui_rs::clients::ClientWithAttachments::traffic: core::option::Option<xui_rs::inbounds::ClientTraffic>
 pub struct xui_rs::clients::ClientsApi<'client>
+impl xui_rs::ClientsApi<'_>
+pub async fn xui_rs::ClientsApi<'_>::adjust_group(self, &str, &str, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
+pub async fn xui_rs::ClientsApi<'_>::attach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_adjust_detailed(self, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_append_external_links_detailed(self, &[impl core::convert::AsRef<str>], &[xui_rs::ClientExternalLinkInput]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_attach_detailed(self, &[impl core::convert::AsRef<str>], &[i64]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAttachResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_create_detailed(self, &[xui_rs::ClientCreateRequest]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkCreateResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_delete_detailed(self, &[impl core::convert::AsRef<str>], bool) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDeleteResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_detach_detailed(self, &[impl core::convert::AsRef<str>], &[i64]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDetachResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_detach_status(self, &str) -> xui_rs::error::Result<xui_rs::operations::DetachJobStatus>
+pub async fn xui_rs::ClientsApi<'_>::bulk_disable_detailed(self, &[impl core::convert::AsRef<str>]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkSetEnabledResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_enable_detailed(self, &[impl core::convert::AsRef<str>]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkSetEnabledResult>>
+pub async fn xui_rs::ClientsApi<'_>::create_detailed(self, &xui_rs::ClientCreateRequest) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_binding(self, &str, &str) -> xui_rs::error::Result<xui_rs::operations::DeleteBinding>
+pub async fn xui_rs::ClientsApi<'_>::delete_bound(self, &str, &str, i64) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_detailed(self, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_group_members(self, &str, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDeleteResult>>
+pub async fn xui_rs::ClientsApi<'_>::detach_candidates(self, i64, u32, &str, core::option::Option<&str>) -> xui_rs::error::Result<xui_rs::operations::DetachCandidatePage>
+pub async fn xui_rs::ClientsApi<'_>::detach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::freeze_detach(self, i64) -> xui_rs::error::Result<xui_rs::operations::DetachScopeSummary>
+pub async fn xui_rs::ClientsApi<'_>::group_add_inbound(self, &str, i64) -> xui_rs::error::Result<xui_rs::AffectedCount>
+pub async fn xui_rs::ClientsApi<'_>::group_bulk_add(self, &str, &xui_rs::operations::GroupSelection) -> xui_rs::error::Result<xui_rs::AffectedCount>
+pub async fn xui_rs::ClientsApi<'_>::group_bulk_remove(self, &str, &xui_rs::operations::GroupSelection) -> xui_rs::error::Result<xui_rs::AffectedCount>
+pub async fn xui_rs::ClientsApi<'_>::group_client_page(self, &xui_rs::operations::GroupPageQuery) -> xui_rs::error::Result<xui_rs::operations::GroupClientPage>
+pub async fn xui_rs::ClientsApi<'_>::group_sub_links_tsv(self, &str) -> xui_rs::error::Result<alloc::vec::Vec<u8>>
+pub async fn xui_rs::ClientsApi<'_>::lookup_sub_links(self, &[alloc::string::String]) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::ClientSubLinkIdentity>>
+pub async fn xui_rs::ClientsApi<'_>::patch_detailed(self, &str, &xui_rs::ClientPatch, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::retire_replica(self, &str, &str, &str) -> xui_rs::error::Result<xui_rs::operations::ReplicaRetirement>
+pub async fn xui_rs::ClientsApi<'_>::start_bulk_detach(self, &str, i64, &xui_rs::operations::DetachSelection) -> xui_rs::error::Result<xui_rs::operations::DetachJob>
+pub async fn xui_rs::ClientsApi<'_>::unattached_audit(self, i64, u32, bool) -> xui_rs::error::Result<xui_rs::operations::UnattachedClientAuditReport>
+pub async fn xui_rs::ClientsApi<'_>::update_detailed(self, &str, &xui_rs::ClientConfig, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::user_suggestions(self, &str) -> xui_rs::error::Result<xui_rs::operations::ClientEmailSuggestions>
 impl<'client> xui_rs::ClientsApi<'client>
 pub async fn xui_rs::ClientsApi<'client>::active_inbounds_by_guid(self) -> xui_rs::error::Result<xui_rs::ActiveInboundsByGuid>
 pub async fn xui_rs::ClientsApi<'client>::add_to_group(self, &[impl core::convert::AsRef<str>], &str) -> xui_rs::error::Result<xui_rs::AffectedCount>
@@ -619,6 +653,10 @@ pub xui_rs::error::Error::Api
 pub xui_rs::error::Error::Api::message: alloc::string::String
 pub xui_rs::error::Error::Api::method: http::method::Method
 pub xui_rs::error::Error::Api::url: alloc::boxed::Box<url::Url>
+pub xui_rs::error::Error::ClientWrite
+pub xui_rs::error::Error::ClientWrite::method: http::method::Method
+pub xui_rs::error::Error::ClientWrite::report: alloc::boxed::Box<xui_rs::operations::ClientWriteFailure>
+pub xui_rs::error::Error::ClientWrite::url: alloc::boxed::Box<url::Url>
 pub xui_rs::error::Error::Configuration(alloc::string::String)
 pub xui_rs::error::Error::Decode
 pub xui_rs::error::Error::Decode::method: http::method::Method
@@ -1005,6 +1043,15 @@ pub xui_rs::inbounds::InboundFallback::name: alloc::string::String
 pub xui_rs::inbounds::InboundFallback::path: alloc::string::String
 pub xui_rs::inbounds::InboundFallback::sort_order: i32
 pub xui_rs::inbounds::InboundFallback::xver: i32
+pub struct xui_rs::inbounds::InboundMovePeerApi<'client>
+impl xui_rs::inbounds::InboundMovePeerApi<'_>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::apply(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::enroll(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::identity(self) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerIdentity>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::preflight(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::recovery_status(self, &xui_rs::operations::InboundMovePeerRecoveryRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerRecoveryStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::reserve(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::status(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
 pub struct xui_rs::inbounds::InboundOption
 pub xui_rs::inbounds::InboundOption::awg_server: core::option::Option<xui_rs::inbounds::AmneziaWgServerSettings>
 pub xui_rs::inbounds::InboundOption::enable: bool
@@ -1028,6 +1075,27 @@ pub xui_rs::inbounds::InboundOption::wg_dns: alloc::string::String
 pub xui_rs::inbounds::InboundOption::wg_mtu: u32
 pub xui_rs::inbounds::InboundOption::wg_public_key: alloc::string::String
 pub struct xui_rs::inbounds::InboundsApi<'client>
+impl xui_rs::inbounds::InboundsApi<'_>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::cancel_move(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::catalog(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::CatalogInbound>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::check_tag(self, i64, &str) -> xui_rs::error::Result<xui_rs::operations::InboundTagChangeCheck>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::clients(self, i64, &xui_rs::operations::InboundClientQuery) -> xui_rs::error::Result<xui_rs::operations::InboundBadgePage>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::enroll_move(self, i64) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::guarded_remark(self, i64, &str, &str, &[alloc::string::String]) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::info(self, i64, u32) -> xui_rs::error::Result<xui_rs::operations::InboundInfoPage>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::links_for(self, i64) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::mixed_links(self, i64) -> xui_rs::error::Result<xui_rs::operations::MixedProxyLinks>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::move_status(self, i64) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::InboundMoveStatus>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::options_detailed(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::InboundOptionDetails>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::peer_export(self, i64) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::InboundInfoPage>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::preview_move(self, i64, i64) -> xui_rs::error::Result<xui_rs::operations::InboundMovePreview>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::recover_move(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::reserve_move(self, &xui_rs::operations::InboundMovePreview) -> xui_rs::error::Result<xui_rs::operations::InboundMoveStatus>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::start_move(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::summary(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::InboundSummaryRow>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::traffic_snapshot_part(self, &xui_rs::operations::NodeSnapshotInboundRef) -> xui_rs::error::Result<xui_rs::inbounds::Inbound>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::traffic_snapshot_parts(self, core::option::Option<&str>, core::option::Option<&str>, bool) -> xui_rs::error::Result<xui_rs::operations::TrafficSnapshotParts>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::update_clearing_fallbacks(self, i64, &xui_rs::inbounds::InboundConfig) -> xui_rs::error::Result<xui_rs::inbounds::Inbound>
 impl<'client> xui_rs::inbounds::InboundsApi<'client>
 pub async fn xui_rs::inbounds::InboundsApi<'client>::all_links(self) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
 pub async fn xui_rs::inbounds::InboundsApi<'client>::amneziawg_kernel_readiness(self) -> xui_rs::error::Result<xui_rs::inbounds::AmneziaWgKernelReadiness>
@@ -1194,6 +1262,8 @@ pub xui_rs::mcp::McpToolset::Inbounds
 pub xui_rs::mcp::McpToolset::Panel
 pub xui_rs::mcp::McpToolset::Server
 pub struct xui_rs::mcp::McpApi<'client>
+impl xui_rs::mcp::McpApi<'_>
+pub async fn xui_rs::mcp::McpApi<'_>::probe_get(&self) -> xui_rs::error::Result<http::status::StatusCode>
 impl<'client> xui_rs::mcp::McpApi<'client>
 pub async fn xui_rs::mcp::McpApi<'client>::call_tool<A: serde_core::ser::Serialize + ?core::marker::Sized>(&self, &str, &A) -> xui_rs::error::Result<xui_rs::mcp::McpResponse<xui_rs::mcp::McpToolResult>>
 pub async fn xui_rs::mcp::McpApi<'client>::initialize(&self, &xui_rs::mcp::McpImplementation) -> xui_rs::error::Result<xui_rs::mcp::McpResponse<xui_rs::mcp::McpInitialization>>
@@ -1240,8 +1310,16 @@ pub xui_rs::mcp::McpToolsCapability::list_changed: core::option::Option<bool>
 pub mod xui_rs::nodes
 #[non_exhaustive] pub enum xui_rs::nodes::NodeCapability
 pub xui_rs::nodes::NodeCapability::AmneziaWgKernel
+pub xui_rs::nodes::NodeCapability::BoundClientDeleteV1
+pub xui_rs::nodes::NodeCapability::ClientDeleteOutcomeV1
+pub xui_rs::nodes::NodeCapability::ConditionalReplicaRetireV1
+pub xui_rs::nodes::NodeCapability::DepletionCutoffV1
+pub xui_rs::nodes::NodeCapability::MasterRoutingV1
 pub xui_rs::nodes::NodeCapability::Other(alloc::string::String)
 pub xui_rs::nodes::NodeCapability::PreserveClientTraffic
+pub xui_rs::nodes::NodeCapability::ProtobufV1
+pub xui_rs::nodes::NodeCapability::ScopedInboundRemarkV1
+pub xui_rs::nodes::NodeCapability::TrafficSnapshotStructurePartsV1
 pub xui_rs::nodes::NodeCapability::TrafficSnapshotV1
 pub xui_rs::nodes::NodeCapability::WireGuardDevices
 pub xui_rs::nodes::NodeCapability::Zstd
@@ -1415,6 +1493,12 @@ pub fn xui_rs::NodeView::to_request(&self) -> xui_rs::NodeRequest
 impl core::fmt::Debug for xui_rs::NodeView
 pub fn xui_rs::NodeView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::nodes::NodesApi<'client>
+impl xui_rs::NodesApi<'_>
+pub async fn xui_rs::NodesApi<'_>::get_detailed(self, i64) -> xui_rs::error::Result<xui_rs::operations::NodeDetails>
+pub async fn xui_rs::NodesApi<'_>::list_detailed(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::NodeDetails>>
+pub async fn xui_rs::NodesApi<'_>::overview(self) -> xui_rs::error::Result<xui_rs::operations::NodeOverview>
+pub async fn xui_rs::NodesApi<'_>::routing(self) -> xui_rs::error::Result<xui_rs::operations::SharedRouting>
+pub async fn xui_rs::NodesApi<'_>::set_routing(self, &[serde_json::value::Value], &[i64]) -> xui_rs::error::Result<xui_rs::operations::SharedRouting>
 impl<'client> xui_rs::NodesApi<'client>
 pub async fn xui_rs::NodesApi<'client>::capabilities(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::NodeCapability>>
 pub async fn xui_rs::NodesApi<'client>::certificate_fingerprint(self, &xui_rs::NodeRequest) -> xui_rs::error::Result<alloc::string::String>
@@ -1440,6 +1524,556 @@ pub xui_rs::nodes::RemoteInboundOption::port: u16
 pub xui_rs::nodes::RemoteInboundOption::protocol: xui_rs::RemoteInboundProtocol
 pub xui_rs::nodes::RemoteInboundOption::remark: alloc::string::String
 pub xui_rs::nodes::RemoteInboundOption::tag: alloc::string::String
+pub mod xui_rs::operations
+#[non_exhaustive] pub enum xui_rs::operations::DetachSelection
+pub xui_rs::operations::DetachSelection::AllMatching
+pub xui_rs::operations::DetachSelection::AllMatching::excluded_client_ids: alloc::vec::Vec<i64>
+pub xui_rs::operations::DetachSelection::AllMatching::scope_token: alloc::string::String
+pub xui_rs::operations::DetachSelection::Explicit
+pub xui_rs::operations::DetachSelection::Explicit::client_ids: alloc::vec::Vec<i64>
+impl core::fmt::Debug for xui_rs::operations::DetachSelection
+pub fn xui_rs::operations::DetachSelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub enum xui_rs::operations::GroupSelection
+pub xui_rs::operations::GroupSelection::AllMatching
+pub xui_rs::operations::GroupSelection::AllMatching::excluded_client_ids: alloc::vec::Vec<i64>
+pub xui_rs::operations::GroupSelection::AllMatching::scope_token: alloc::string::String
+pub xui_rs::operations::GroupSelection::AllMatching::search: alloc::string::String
+pub xui_rs::operations::GroupSelection::Explicit
+pub xui_rs::operations::GroupSelection::Explicit::client_ids: alloc::vec::Vec<i64>
+impl core::fmt::Debug for xui_rs::operations::GroupSelection
+pub fn xui_rs::operations::GroupSelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::BalancerDetails
+pub xui_rs::operations::BalancerDetails::balancer: xui_rs::SubscriptionBalancer
+pub xui_rs::operations::BalancerDetails::observatory: core::option::Option<xui_rs::operations::SubBalancerObservatory>
+impl core::fmt::Debug for xui_rs::operations::BalancerDetails
+pub fn xui_rs::operations::BalancerDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::BulkReport<T>
+pub xui_rs::operations::BulkReport::local: T
+pub xui_rs::operations::BulkReport::propagation: xui_rs::operations::ClientNodeApplyResponse
+pub xui_rs::operations::BulkReport::skipped_count: core::option::Option<u64>
+impl<T> core::fmt::Debug for xui_rs::operations::BulkReport<T>
+pub fn xui_rs::operations::BulkReport<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::CatalogInbound
+pub xui_rs::operations::CatalogInbound::id: i64
+pub xui_rs::operations::CatalogInbound::listen: alloc::string::String
+pub xui_rs::operations::CatalogInbound::port: i64
+pub xui_rs::operations::CatalogInbound::protocol: alloc::string::String
+pub xui_rs::operations::CatalogInbound::remark: alloc::string::String
+pub xui_rs::operations::CatalogInbound::tag: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::CatalogInbound
+pub fn xui_rs::operations::CatalogInbound::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ClientEmailSuggestions
+pub xui_rs::operations::ClientEmailSuggestions::emails: alloc::vec::Vec<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::ClientEmailSuggestions
+pub fn xui_rs::operations::ClientEmailSuggestions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ClientNodeApplyOutcome
+pub xui_rs::operations::ClientNodeApplyOutcome::node_id: i64
+pub xui_rs::operations::ClientNodeApplyOutcome::reason: core::option::Option<alloc::string::String>
+pub xui_rs::operations::ClientNodeApplyOutcome::status: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::ClientNodeApplyOutcome
+pub fn xui_rs::operations::ClientNodeApplyOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ClientNodeApplyResponse
+pub xui_rs::operations::ClientNodeApplyResponse::delete_outcome: core::option::Option<alloc::string::String>
+pub xui_rs::operations::ClientNodeApplyResponse::delete_pending_reason: core::option::Option<alloc::string::String>
+pub xui_rs::operations::ClientNodeApplyResponse::node_pending: core::option::Option<bool>
+pub xui_rs::operations::ClientNodeApplyResponse::node_results: core::option::Option<alloc::vec::Vec<xui_rs::operations::ClientNodeApplyOutcome>>
+impl xui_rs::operations::ClientNodeApplyResponse
+pub fn xui_rs::operations::ClientNodeApplyResponse::needs_reconciliation(&self) -> bool
+impl core::fmt::Debug for xui_rs::operations::ClientNodeApplyResponse
+pub fn xui_rs::operations::ClientNodeApplyResponse::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ClientSubLinkIdentity
+pub xui_rs::operations::ClientSubLinkIdentity::email: alloc::string::String
+pub xui_rs::operations::ClientSubLinkIdentity::id: i64
+pub xui_rs::operations::ClientSubLinkIdentity::sub_id: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::ClientSubLinkIdentity
+pub fn xui_rs::operations::ClientSubLinkIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ClientWriteFailure
+pub xui_rs::operations::ClientWriteFailure::details: alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
+pub xui_rs::operations::ClientWriteFailure::propagation: xui_rs::operations::ClientNodeApplyResponse
+impl xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::rejection_message(&self) -> &str
+impl core::fmt::Debug for xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DeleteBinding
+pub xui_rs::operations::DeleteBinding::delete_binding_state: core::option::Option<alloc::string::String>
+pub xui_rs::operations::DeleteBinding::delete_record_id: i64
+pub xui_rs::operations::DeleteBinding::delete_version: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::DeleteBinding
+pub fn xui_rs::operations::DeleteBinding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DetachCandidate
+pub xui_rs::operations::DetachCandidate::comment: alloc::string::String
+pub xui_rs::operations::DetachCandidate::email: alloc::string::String
+pub xui_rs::operations::DetachCandidate::enable: bool
+pub xui_rs::operations::DetachCandidate::id: i64
+pub xui_rs::operations::DetachCandidate::in_scope: bool
+impl core::fmt::Debug for xui_rs::operations::DetachCandidate
+pub fn xui_rs::operations::DetachCandidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DetachCandidatePage
+pub xui_rs::operations::DetachCandidatePage::attached: i64
+pub xui_rs::operations::DetachCandidatePage::items: alloc::vec::Vec<xui_rs::operations::DetachCandidate>
+pub xui_rs::operations::DetachCandidatePage::total: i64
+impl core::fmt::Debug for xui_rs::operations::DetachCandidatePage
+pub fn xui_rs::operations::DetachCandidatePage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DetachJob
+pub xui_rs::operations::DetachJob::job_id: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::DetachJob
+pub fn xui_rs::operations::DetachJob::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DetachJobStatus
+pub xui_rs::operations::DetachJobStatus::error: core::option::Option<alloc::string::String>
+pub xui_rs::operations::DetachJobStatus::processed: i64
+pub xui_rs::operations::DetachJobStatus::result: core::option::Option<xui_rs::operations::DetachSelectionResult>
+pub xui_rs::operations::DetachJobStatus::running: bool
+pub xui_rs::operations::DetachJobStatus::total: i64
+impl core::fmt::Debug for xui_rs::operations::DetachJobStatus
+pub fn xui_rs::operations::DetachJobStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DetachScopeSummary
+pub xui_rs::operations::DetachScopeSummary::scope_token: alloc::string::String
+pub xui_rs::operations::DetachScopeSummary::total: i64
+impl core::fmt::Debug for xui_rs::operations::DetachScopeSummary
+pub fn xui_rs::operations::DetachScopeSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::DetachSelectionResult
+pub xui_rs::operations::DetachSelectionResult::detached: i64
+pub xui_rs::operations::DetachSelectionResult::errors: i64
+pub xui_rs::operations::DetachSelectionResult::node_pending: core::option::Option<bool>
+pub xui_rs::operations::DetachSelectionResult::skipped: i64
+impl core::fmt::Debug for xui_rs::operations::DetachSelectionResult
+pub fn xui_rs::operations::DetachSelectionResult::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::GroupClientPage
+pub xui_rs::operations::GroupClientPage::items: alloc::vec::Vec<xui_rs::operations::GroupClientRow>
+pub xui_rs::operations::GroupClientPage::max_id: core::option::Option<i64>
+pub xui_rs::operations::GroupClientPage::scope_token: core::option::Option<alloc::string::String>
+pub xui_rs::operations::GroupClientPage::total: i64
+impl core::fmt::Debug for xui_rs::operations::GroupClientPage
+pub fn xui_rs::operations::GroupClientPage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::GroupClientRow
+pub xui_rs::operations::GroupClientRow::comment: alloc::string::String
+pub xui_rs::operations::GroupClientRow::email: alloc::string::String
+pub xui_rs::operations::GroupClientRow::enable: bool
+pub xui_rs::operations::GroupClientRow::group: alloc::string::String
+pub xui_rs::operations::GroupClientRow::id: i64
+pub xui_rs::operations::GroupClientRow::in_scope: bool
+pub xui_rs::operations::GroupClientRow::sub_id: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::GroupClientRow
+pub fn xui_rs::operations::GroupClientRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::GroupPageQuery
+pub xui_rs::operations::GroupPageQuery::freeze: core::option::Option<bool>
+pub xui_rs::operations::GroupPageQuery::group: alloc::string::String
+pub xui_rs::operations::GroupPageQuery::max_id: core::option::Option<i64>
+pub xui_rs::operations::GroupPageQuery::mode: alloc::string::String
+pub xui_rs::operations::GroupPageQuery::page: u32
+pub xui_rs::operations::GroupPageQuery::scope_search: core::option::Option<alloc::string::String>
+pub xui_rs::operations::GroupPageQuery::search: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::GroupPageQuery
+pub fn xui_rs::operations::GroupPageQuery::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundBadgeClient
+pub xui_rs::operations::InboundBadgeClient::comment: alloc::string::String
+pub xui_rs::operations::InboundBadgeClient::email: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::InboundBadgeClient
+pub fn xui_rs::operations::InboundBadgeClient::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundBadgePage
+pub xui_rs::operations::InboundBadgePage::available: bool
+pub xui_rs::operations::InboundBadgePage::has_more: bool
+pub xui_rs::operations::InboundBadgePage::items: alloc::vec::Vec<xui_rs::operations::InboundBadgeClient>
+pub xui_rs::operations::InboundBadgePage::observed_at: i64
+pub xui_rs::operations::InboundBadgePage::page: i64
+pub xui_rs::operations::InboundBadgePage::page_size: i64
+pub xui_rs::operations::InboundBadgePage::revision: alloc::string::String
+pub xui_rs::operations::InboundBadgePage::stale: bool
+pub xui_rs::operations::InboundBadgePage::total: i64
+impl core::fmt::Debug for xui_rs::operations::InboundBadgePage
+pub fn xui_rs::operations::InboundBadgePage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundClientQuery
+pub xui_rs::operations::InboundClientQuery::category: alloc::string::String
+pub xui_rs::operations::InboundClientQuery::page: u32
+pub xui_rs::operations::InboundClientQuery::page_size: u32
+pub xui_rs::operations::InboundClientQuery::revision: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundClientQuery
+pub fn xui_rs::operations::InboundClientQuery::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundInfoPage
+pub xui_rs::operations::InboundInfoPage::inbound: core::option::Option<xui_rs::inbounds::Inbound>
+pub xui_rs::operations::InboundInfoPage::peer_offset: i64
+pub xui_rs::operations::InboundInfoPage::total_peers: i64
+impl core::fmt::Debug for xui_rs::operations::InboundInfoPage
+pub fn xui_rs::operations::InboundInfoPage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMovePeerIdentity
+pub xui_rs::operations::InboundMovePeerIdentity::guid: alloc::string::String
+pub xui_rs::operations::InboundMovePeerIdentity::incarnation: alloc::string::String
+pub xui_rs::operations::InboundMovePeerIdentity::version: i64
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerIdentity
+pub fn xui_rs::operations::InboundMovePeerIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMovePeerRecoveryRequest
+pub xui_rs::operations::InboundMovePeerRecoveryRequest::coordinator_guid: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRecoveryRequest::inbound_id: i64
+pub xui_rs::operations::InboundMovePeerRecoveryRequest::peer: xui_rs::operations::InboundMovePeerIdentity
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerRecoveryRequest
+pub fn xui_rs::operations::InboundMovePeerRecoveryRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMovePeerRecoveryStatus
+pub xui_rs::operations::InboundMovePeerRecoveryStatus::evidence: xui_rs::operations::PeerRecoveryEvidence
+pub xui_rs::operations::InboundMovePeerRecoveryStatus::peer: xui_rs::operations::InboundMovePeerIdentity
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerRecoveryStatus
+pub fn xui_rs::operations::InboundMovePeerRecoveryStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMovePeerRequest
+pub xui_rs::operations::InboundMovePeerRequest::allow_unreserved_abort: core::option::Option<bool>
+pub xui_rs::operations::InboundMovePeerRequest::coordinator_guid: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRequest::coordinator_incarnation: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRequest::epoch: i64
+pub xui_rs::operations::InboundMovePeerRequest::expected_local_id: core::option::Option<i64>
+pub xui_rs::operations::InboundMovePeerRequest::inbound_id: i64
+pub xui_rs::operations::InboundMovePeerRequest::keep_disabled: bool
+pub xui_rs::operations::InboundMovePeerRequest::operation_id: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRequest::peer: xui_rs::operations::InboundMovePeerIdentity
+pub xui_rs::operations::InboundMovePeerRequest::rebind: core::option::Option<xui_rs::operations::RebindProof>
+pub xui_rs::operations::InboundMovePeerRequest::recover_runtime: core::option::Option<bool>
+pub xui_rs::operations::InboundMovePeerRequest::request_digest: core::option::Option<alloc::string::String>
+pub xui_rs::operations::InboundMovePeerRequest::resource: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRequest::role: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRequest::snapshot_digest: alloc::string::String
+pub xui_rs::operations::InboundMovePeerRequest::stage: core::option::Option<serde_json::value::Value>
+pub xui_rs::operations::InboundMovePeerRequest::step: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerRequest
+pub fn xui_rs::operations::InboundMovePeerRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMovePeerStatus
+pub xui_rs::operations::InboundMovePeerStatus::active: bool
+pub xui_rs::operations::InboundMovePeerStatus::epoch: i64
+pub xui_rs::operations::InboundMovePeerStatus::evidence_digest: core::option::Option<alloc::string::String>
+pub xui_rs::operations::InboundMovePeerStatus::inbound_id: i64
+pub xui_rs::operations::InboundMovePeerStatus::keep_disabled: bool
+pub xui_rs::operations::InboundMovePeerStatus::local_inbound_id: core::option::Option<i64>
+pub xui_rs::operations::InboundMovePeerStatus::operation_id: alloc::string::String
+pub xui_rs::operations::InboundMovePeerStatus::peer: xui_rs::operations::InboundMovePeerIdentity
+pub xui_rs::operations::InboundMovePeerStatus::request_digest: core::option::Option<alloc::string::String>
+pub xui_rs::operations::InboundMovePeerStatus::resource: alloc::string::String
+pub xui_rs::operations::InboundMovePeerStatus::role: alloc::string::String
+pub xui_rs::operations::InboundMovePeerStatus::snapshot_digest: alloc::string::String
+pub xui_rs::operations::InboundMovePeerStatus::step: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerStatus
+pub fn xui_rs::operations::InboundMovePeerStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMovePreview
+pub xui_rs::operations::InboundMovePreview::client_count: i64
+pub xui_rs::operations::InboundMovePreview::inbound_id: i64
+pub xui_rs::operations::InboundMovePreview::port: i64
+pub xui_rs::operations::InboundMovePreview::snapshot_digest: alloc::string::String
+pub xui_rs::operations::InboundMovePreview::source_address: alloc::string::String
+pub xui_rs::operations::InboundMovePreview::source_name: alloc::string::String
+pub xui_rs::operations::InboundMovePreview::source_node_id: i64
+pub xui_rs::operations::InboundMovePreview::target_address: alloc::string::String
+pub xui_rs::operations::InboundMovePreview::target_name: alloc::string::String
+pub xui_rs::operations::InboundMovePreview::target_node_id: i64
+pub xui_rs::operations::InboundMovePreview::was_enabled: bool
+impl core::fmt::Debug for xui_rs::operations::InboundMovePreview
+pub fn xui_rs::operations::InboundMovePreview::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundMoveStatus
+pub xui_rs::operations::InboundMoveStatus::inbound_id: i64
+pub xui_rs::operations::InboundMoveStatus::operation_id: alloc::string::String
+pub xui_rs::operations::InboundMoveStatus::phase: alloc::string::String
+pub xui_rs::operations::InboundMoveStatus::source_node_id: i64
+pub xui_rs::operations::InboundMoveStatus::step: alloc::string::String
+pub xui_rs::operations::InboundMoveStatus::target_node_id: i64
+impl core::fmt::Debug for xui_rs::operations::InboundMoveStatus
+pub fn xui_rs::operations::InboundMoveStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundOptionDetails
+pub xui_rs::operations::InboundOptionDetails::option: xui_rs::inbounds::InboundOption
+pub xui_rs::operations::InboundOptionDetails::tls_server_name: core::option::Option<alloc::string::String>
+pub xui_rs::operations::InboundOptionDetails::wg_client_allowed_ips: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundOptionDetails
+pub fn xui_rs::operations::InboundOptionDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundSummaryCounts
+pub xui_rs::operations::InboundSummaryCounts::active: i64
+pub xui_rs::operations::InboundSummaryCounts::depleted: i64
+pub xui_rs::operations::InboundSummaryCounts::disabled: i64
+pub xui_rs::operations::InboundSummaryCounts::expiring: i64
+pub xui_rs::operations::InboundSummaryCounts::total: i64
+impl core::fmt::Debug for xui_rs::operations::InboundSummaryCounts
+pub fn xui_rs::operations::InboundSummaryCounts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundSummaryFallback
+pub xui_rs::operations::InboundSummaryFallback::master_id: i64
+pub xui_rs::operations::InboundSummaryFallback::path: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::InboundSummaryFallback
+pub fn xui_rs::operations::InboundSummaryFallback::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundSummaryRow
+pub xui_rs::operations::InboundSummaryRow::counts: xui_rs::operations::InboundSummaryCounts
+pub xui_rs::operations::InboundSummaryRow::down: i64
+pub xui_rs::operations::InboundSummaryRow::enable: bool
+pub xui_rs::operations::InboundSummaryRow::exclude_from_sub: bool
+pub xui_rs::operations::InboundSummaryRow::expiry_time: i64
+pub xui_rs::operations::InboundSummaryRow::fallback_parent: core::option::Option<xui_rs::operations::InboundSummaryFallback>
+pub xui_rs::operations::InboundSummaryRow::id: i64
+pub xui_rs::operations::InboundSummaryRow::last_traffic_reset_time: i64
+pub xui_rs::operations::InboundSummaryRow::listen: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::network: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::next_refresh_at: core::option::Option<i64>
+pub xui_rs::operations::InboundSummaryRow::node_id: core::option::Option<i64>
+pub xui_rs::operations::InboundSummaryRow::observed_at: core::option::Option<i64>
+pub xui_rs::operations::InboundSummaryRow::online: core::option::Option<i64>
+pub xui_rs::operations::InboundSummaryRow::online_attribution: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::origin_node_guid: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::port: i64
+pub xui_rs::operations::InboundSummaryRow::protocol: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::remark: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::security: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::share_addr: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::share_addr_strategy: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::sub_sort_index: i64
+pub xui_rs::operations::InboundSummaryRow::tag: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::total: i64
+pub xui_rs::operations::InboundSummaryRow::traffic_reset: alloc::string::String
+pub xui_rs::operations::InboundSummaryRow::traffic_reset_day: i64
+pub xui_rs::operations::InboundSummaryRow::udp_supported: bool
+pub xui_rs::operations::InboundSummaryRow::up: i64
+impl core::fmt::Debug for xui_rs::operations::InboundSummaryRow
+pub fn xui_rs::operations::InboundSummaryRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::InboundTagChangeCheck
+pub xui_rs::operations::InboundTagChangeCheck::loopback_refs: i64
+pub xui_rs::operations::InboundTagChangeCheck::reason: alloc::string::String
+pub xui_rs::operations::InboundTagChangeCheck::routing_refs: i64
+pub xui_rs::operations::InboundTagChangeCheck::unchanged: bool
+pub xui_rs::operations::InboundTagChangeCheck::valid: bool
+impl core::fmt::Debug for xui_rs::operations::InboundTagChangeCheck
+pub fn xui_rs::operations::InboundTagChangeCheck::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::MasterRouting
+pub xui_rs::operations::MasterRouting::hash: alloc::string::String
+pub xui_rs::operations::MasterRouting::master_guid: alloc::string::String
+pub xui_rs::operations::MasterRouting::rules: alloc::string::String
+pub xui_rs::operations::MasterRouting::updated_at: i64
+impl core::fmt::Debug for xui_rs::operations::MasterRouting
+pub fn xui_rs::operations::MasterRouting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::MasterRoutingAck
+pub xui_rs::operations::MasterRoutingAck::hash: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::MasterRoutingAck
+pub fn xui_rs::operations::MasterRoutingAck::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::MixedProxyAccount
+pub xui_rs::operations::MixedProxyAccount::number: i64
+pub xui_rs::operations::MixedProxyAccount::pass: alloc::string::String
+pub xui_rs::operations::MixedProxyAccount::user: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::MixedProxyAccount
+pub fn xui_rs::operations::MixedProxyAccount::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::MixedProxyEndpoint
+pub xui_rs::operations::MixedProxyEndpoint::address: alloc::string::String
+pub xui_rs::operations::MixedProxyEndpoint::links: alloc::vec::Vec<xui_rs::operations::MixedProxyLink>
+impl core::fmt::Debug for xui_rs::operations::MixedProxyEndpoint
+pub fn xui_rs::operations::MixedProxyEndpoint::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::MixedProxyLink
+pub xui_rs::operations::MixedProxyLink::account: i64
+pub xui_rs::operations::MixedProxyLink::http: alloc::string::String
+pub xui_rs::operations::MixedProxyLink::plain: alloc::string::String
+pub xui_rs::operations::MixedProxyLink::socks5: alloc::string::String
+pub xui_rs::operations::MixedProxyLink::socks5h: alloc::string::String
+pub xui_rs::operations::MixedProxyLink::telegram: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::MixedProxyLink
+pub fn xui_rs::operations::MixedProxyLink::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::MixedProxyLinks
+pub xui_rs::operations::MixedProxyLinks::accounts: alloc::vec::Vec<xui_rs::operations::MixedProxyAccount>
+pub xui_rs::operations::MixedProxyLinks::endpoints: alloc::vec::Vec<xui_rs::operations::MixedProxyEndpoint>
+impl core::fmt::Debug for xui_rs::operations::MixedProxyLinks
+pub fn xui_rs::operations::MixedProxyLinks::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeDetails
+pub xui_rs::operations::NodeDetails::node: xui_rs::NodeView
+pub xui_rs::operations::NodeDetails::online_observation: core::option::Option<xui_rs::operations::NodeOnlineObservation>
+pub xui_rs::operations::NodeDetails::routing_error: alloc::string::String
+pub xui_rs::operations::NodeDetails::routing_hash: alloc::string::String
+pub xui_rs::operations::NodeDetails::shared_routing: bool
+pub xui_rs::operations::NodeDetails::telemetry: core::option::Option<xui_rs::operations::NodeTelemetry>
+impl core::fmt::Debug for xui_rs::operations::NodeDetails
+pub fn xui_rs::operations::NodeDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeFleetCounts
+pub xui_rs::operations::NodeFleetCounts::active_count: i64
+pub xui_rs::operations::NodeFleetCounts::client_count: i64
+pub xui_rs::operations::NodeFleetCounts::depleted_count: i64
+pub xui_rs::operations::NodeFleetCounts::disabled_count: i64
+pub xui_rs::operations::NodeFleetCounts::inbound_count: i64
+pub xui_rs::operations::NodeFleetCounts::online_complete: core::option::Option<bool>
+pub xui_rs::operations::NodeFleetCounts::online_count: i64
+impl core::fmt::Debug for xui_rs::operations::NodeFleetCounts
+pub fn xui_rs::operations::NodeFleetCounts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeMasterView
+pub xui_rs::operations::NodeMasterView::counts: xui_rs::operations::NodeFleetCounts
+pub xui_rs::operations::NodeMasterView::panel_version: core::option::Option<alloc::string::String>
+pub xui_rs::operations::NodeMasterView::telemetry: core::option::Option<xui_rs::operations::NodeTelemetry>
+pub xui_rs::operations::NodeMasterView::xray_error: core::option::Option<alloc::string::String>
+pub xui_rs::operations::NodeMasterView::xray_state: core::option::Option<alloc::string::String>
+pub xui_rs::operations::NodeMasterView::xray_version: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::NodeMasterView
+pub fn xui_rs::operations::NodeMasterView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeOnlineObservation
+pub xui_rs::operations::NodeOnlineObservation::failure: core::option::Option<alloc::string::String>
+pub xui_rs::operations::NodeOnlineObservation::observed_at: core::option::Option<i64>
+pub xui_rs::operations::NodeOnlineObservation::status: alloc::string::String
+pub xui_rs::operations::NodeOnlineObservation::synced: i64
+pub xui_rs::operations::NodeOnlineObservation::total: i64
+impl core::fmt::Debug for xui_rs::operations::NodeOnlineObservation
+pub fn xui_rs::operations::NodeOnlineObservation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeOverview
+pub xui_rs::operations::NodeOverview::fleet: xui_rs::operations::NodeFleetCounts
+pub xui_rs::operations::NodeOverview::master: xui_rs::operations::NodeMasterView
+pub xui_rs::operations::NodeOverview::nodes: alloc::vec::Vec<core::option::Option<xui_rs::operations::NodeDetails>>
+impl core::fmt::Debug for xui_rs::operations::NodeOverview
+pub fn xui_rs::operations::NodeOverview::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeSnapshotInboundRef
+pub xui_rs::operations::NodeSnapshotInboundRef::id: i64
+pub xui_rs::operations::NodeSnapshotInboundRef::token: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::NodeSnapshotInboundRef
+pub fn xui_rs::operations::NodeSnapshotInboundRef::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeSnapshotTopology
+pub xui_rs::operations::NodeSnapshotTopology::attachments: alloc::vec::Vec<xui_rs::inbounds::NodeSnapshotAttachment>
+pub xui_rs::operations::NodeSnapshotTopology::inbound_refs: core::option::Option<alloc::vec::Vec<xui_rs::operations::NodeSnapshotInboundRef>>
+pub xui_rs::operations::NodeSnapshotTopology::inbounds: alloc::vec::Vec<xui_rs::inbounds::Inbound>
+impl core::fmt::Debug for xui_rs::operations::NodeSnapshotTopology
+pub fn xui_rs::operations::NodeSnapshotTopology::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::NodeTelemetry
+pub xui_rs::operations::NodeTelemetry::cpu_pct: core::option::Option<f64>
+pub xui_rs::operations::NodeTelemetry::load1: core::option::Option<f64>
+pub xui_rs::operations::NodeTelemetry::load15: core::option::Option<f64>
+pub xui_rs::operations::NodeTelemetry::load5: core::option::Option<f64>
+pub xui_rs::operations::NodeTelemetry::logical_cores: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::mem_available_bytes: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::mem_total_bytes: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::mem_used_bytes: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::net_down: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::net_up: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::physical_cores: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::resource_scope: core::option::Option<alloc::string::String>
+pub xui_rs::operations::NodeTelemetry::sample_age_millis: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::sampled_at: i64
+pub xui_rs::operations::NodeTelemetry::tcp_count: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::udp_count: core::option::Option<i64>
+pub xui_rs::operations::NodeTelemetry::uptime_secs: core::option::Option<i64>
+impl core::fmt::Debug for xui_rs::operations::NodeTelemetry
+pub fn xui_rs::operations::NodeTelemetry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::OpenVpnFinding
+pub xui_rs::operations::OpenVpnFinding::capability: alloc::string::String
+pub xui_rs::operations::OpenVpnFinding::code: core::option::Option<alloc::string::String>
+pub xui_rs::operations::OpenVpnFinding::directive: core::option::Option<alloc::string::String>
+pub xui_rs::operations::OpenVpnFinding::line: i64
+impl core::fmt::Debug for xui_rs::operations::OpenVpnFinding
+pub fn xui_rs::operations::OpenVpnFinding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::OpenVpnPreflightReport
+pub xui_rs::operations::OpenVpnPreflightReport::entries: alloc::vec::Vec<xui_rs::operations::OpenVpnFinding>
+pub xui_rs::operations::OpenVpnPreflightReport::inspected: bool
+pub xui_rs::operations::OpenVpnPreflightReport::terminal: core::option::Option<xui_rs::operations::OpenVpnFinding>
+pub xui_rs::operations::OpenVpnPreflightReport::truncated: bool
+pub xui_rs::operations::OpenVpnPreflightReport::validated: bool
+impl core::fmt::Debug for xui_rs::operations::OpenVpnPreflightReport
+pub fn xui_rs::operations::OpenVpnPreflightReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::OpenVpnProfile
+pub xui_rs::operations::OpenVpnProfile::disabled: core::option::Option<bool>
+pub xui_rs::operations::OpenVpnProfile::password: core::option::Option<alloc::string::String>
+pub xui_rs::operations::OpenVpnProfile::profile: alloc::string::String
+pub xui_rs::operations::OpenVpnProfile::profile_mode: core::option::Option<alloc::string::String>
+pub xui_rs::operations::OpenVpnProfile::server_name: core::option::Option<alloc::string::String>
+pub xui_rs::operations::OpenVpnProfile::username: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::OpenVpnProfile
+pub fn xui_rs::operations::OpenVpnProfile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::OpenVpnStatus
+pub xui_rs::operations::OpenVpnStatus::error: core::option::Option<alloc::string::String>
+pub xui_rs::operations::OpenVpnStatus::state: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::OpenVpnStatus
+pub fn xui_rs::operations::OpenVpnStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::PanelOptions
+pub xui_rs::operations::PanelOptions::client_traffic_alert_mb: core::option::Option<i64>
+pub xui_rs::operations::PanelOptions::client_traffic_alert_minutes: core::option::Option<i64>
+pub xui_rs::operations::PanelOptions::inbound_list_order: core::option::Option<alloc::string::String>
+pub xui_rs::operations::PanelOptions::sub_hwid_manual_import_on_page: core::option::Option<bool>
+impl core::fmt::Debug for xui_rs::operations::PanelOptions
+pub fn xui_rs::operations::PanelOptions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::PanelSettingsDetails
+pub xui_rs::operations::PanelSettingsDetails::options: xui_rs::operations::PanelOptions
+pub xui_rs::operations::PanelSettingsDetails::view: xui_rs::PanelSettingsView
+impl core::fmt::Debug for xui_rs::operations::PanelSettingsDetails
+pub fn xui_rs::operations::PanelSettingsDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::PeerRecoveryEvidence
+pub xui_rs::operations::PeerRecoveryEvidence::active: bool
+pub xui_rs::operations::PeerRecoveryEvidence::coordinator_guid: alloc::string::String
+pub xui_rs::operations::PeerRecoveryEvidence::coordinator_incarnation: alloc::string::String
+pub xui_rs::operations::PeerRecoveryEvidence::high_water_epoch: i64
+pub xui_rs::operations::PeerRecoveryEvidence::inbound_id: i64
+pub xui_rs::operations::PeerRecoveryEvidence::keep_disabled: bool
+pub xui_rs::operations::PeerRecoveryEvidence::operation_id: core::option::Option<alloc::string::String>
+pub xui_rs::operations::PeerRecoveryEvidence::participant_incarnation: alloc::string::String
+pub xui_rs::operations::PeerRecoveryEvidence::recovery_required: bool
+pub xui_rs::operations::PeerRecoveryEvidence::resource: core::option::Option<alloc::string::String>
+pub xui_rs::operations::PeerRecoveryEvidence::role: core::option::Option<alloc::string::String>
+pub xui_rs::operations::PeerRecoveryEvidence::snapshot_digest: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::PeerRecoveryEvidence
+pub fn xui_rs::operations::PeerRecoveryEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::RebindProof
+pub xui_rs::operations::RebindProof::aborting: bool
+pub xui_rs::operations::RebindProof::destination_digest: core::option::Option<alloc::string::String>
+pub xui_rs::operations::RebindProof::pending: alloc::string::String
+pub xui_rs::operations::RebindProof::previous_coordinator: alloc::string::String
+pub xui_rs::operations::RebindProof::previous_participant: alloc::string::String
+pub xui_rs::operations::RebindProof::required: alloc::vec::Vec<alloc::string::String>
+pub xui_rs::operations::RebindProof::reserved: bool
+pub xui_rs::operations::RebindProof::source_digest: core::option::Option<alloc::string::String>
+pub xui_rs::operations::RebindProof::unstarted: core::option::Option<bool>
+impl core::fmt::Debug for xui_rs::operations::RebindProof
+pub fn xui_rs::operations::RebindProof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ReplicaRetirement
+pub xui_rs::operations::ReplicaRetirement::node_pending: core::option::Option<bool>
+pub xui_rs::operations::ReplicaRetirement::retire_conflict: core::option::Option<alloc::string::String>
+pub xui_rs::operations::ReplicaRetirement::retire_outcome: alloc::string::String
+pub xui_rs::operations::ReplicaRetirement::retire_pending_reason: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::ReplicaRetirement
+pub fn xui_rs::operations::ReplicaRetirement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::ServerSample
+pub xui_rs::operations::ServerSample::sample_age_millis: core::option::Option<i64>
+pub xui_rs::operations::ServerSample::status: xui_rs::ServerStatus
+impl core::fmt::Debug for xui_rs::operations::ServerSample
+pub fn xui_rs::operations::ServerSample::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::SharedRouting
+pub xui_rs::operations::SharedRouting::hash: alloc::string::String
+pub xui_rs::operations::SharedRouting::node_ids: alloc::vec::Vec<i64>
+pub xui_rs::operations::SharedRouting::rules: serde_json::value::Value
+impl core::fmt::Debug for xui_rs::operations::SharedRouting
+pub fn xui_rs::operations::SharedRouting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::SubBalancerObservatory
+pub xui_rs::operations::SubBalancerObservatory::destination: core::option::Option<alloc::string::String>
+pub xui_rs::operations::SubBalancerObservatory::interval: core::option::Option<alloc::string::String>
+pub xui_rs::operations::SubBalancerObservatory::sampling: core::option::Option<i64>
+impl core::fmt::Debug for xui_rs::operations::SubBalancerObservatory
+pub fn xui_rs::operations::SubBalancerObservatory::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::TrafficSnapshotParts
+pub xui_rs::operations::TrafficSnapshotParts::active_inbound_tree: std::collections::hash::map::HashMap<alloc::string::String, core::option::Option<alloc::vec::Vec<alloc::string::String>>>
+pub xui_rs::operations::TrafficSnapshotParts::clients: alloc::vec::Vec<xui_rs::inbounds::NodeClientTraffic>
+pub xui_rs::operations::TrafficSnapshotParts::inbound_traffic: alloc::vec::Vec<xui_rs::inbounds::NodeInboundTraffic>
+pub xui_rs::operations::TrafficSnapshotParts::last_online_map: core::option::Option<xui_rs::LastOnlineByEmail>
+pub xui_rs::operations::TrafficSnapshotParts::online_emails: alloc::vec::Vec<alloc::string::String>
+pub xui_rs::operations::TrafficSnapshotParts::online_tree: xui_rs::ClientsByGuid
+pub xui_rs::operations::TrafficSnapshotParts::revision: alloc::string::String
+pub xui_rs::operations::TrafficSnapshotParts::structure: core::option::Option<xui_rs::operations::NodeSnapshotTopology>
+pub xui_rs::operations::TrafficSnapshotParts::structure_revision: core::option::Option<alloc::string::String>
+pub xui_rs::operations::TrafficSnapshotParts::version: u32
+impl core::fmt::Debug for xui_rs::operations::TrafficSnapshotParts
+pub fn xui_rs::operations::TrafficSnapshotParts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::UnattachedClientAuditItem
+pub xui_rs::operations::UnattachedClientAuditItem::classification: alloc::string::String
+pub xui_rs::operations::UnattachedClientAuditItem::created_at: i64
+pub xui_rs::operations::UnattachedClientAuditItem::enable: bool
+pub xui_rs::operations::UnattachedClientAuditItem::has_pending_delete: core::option::Option<bool>
+pub xui_rs::operations::UnattachedClientAuditItem::has_pending_replica_retirement: core::option::Option<bool>
+pub xui_rs::operations::UnattachedClientAuditItem::has_traffic: bool
+pub xui_rs::operations::UnattachedClientAuditItem::id: i64
+pub xui_rs::operations::UnattachedClientAuditItem::reason: alloc::string::String
+pub xui_rs::operations::UnattachedClientAuditItem::sync_orphaned_at: core::option::Option<i64>
+impl core::fmt::Debug for xui_rs::operations::UnattachedClientAuditItem
+pub fn xui_rs::operations::UnattachedClientAuditItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::UnattachedClientAuditReport
+pub xui_rs::operations::UnattachedClientAuditReport::has_more: bool
+pub xui_rs::operations::UnattachedClientAuditReport::items: alloc::vec::Vec<xui_rs::operations::UnattachedClientAuditItem>
+pub xui_rs::operations::UnattachedClientAuditReport::next_cursor: i64
+pub xui_rs::operations::UnattachedClientAuditReport::summary: core::option::Option<xui_rs::operations::UnattachedClientAuditSummary>
+impl core::fmt::Debug for xui_rs::operations::UnattachedClientAuditReport
+pub fn xui_rs::operations::UnattachedClientAuditReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::operations::UnattachedClientAuditSummary
+pub xui_rs::operations::UnattachedClientAuditSummary::counts_by_class: alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>
+pub xui_rs::operations::UnattachedClientAuditSummary::counts_by_reason: alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>
+pub xui_rs::operations::UnattachedClientAuditSummary::enabled_count: i64
+pub xui_rs::operations::UnattachedClientAuditSummary::former_peer_tracked: i64
+pub xui_rs::operations::UnattachedClientAuditSummary::pending_replica_retirements: i64
+pub xui_rs::operations::UnattachedClientAuditSummary::quarantined_retirements_by_reason: alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>
+pub xui_rs::operations::UnattachedClientAuditSummary::total_unattached: i64
+pub xui_rs::operations::UnattachedClientAuditSummary::with_traffic_count: i64
+impl core::fmt::Debug for xui_rs::operations::UnattachedClientAuditSummary
+pub fn xui_rs::operations::UnattachedClientAuditSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub mod xui_rs::panel
 pub struct xui_rs::panel::OpenApiDocument(_)
 impl xui_rs::OpenApiDocument
@@ -1737,6 +2371,10 @@ pub struct xui_rs::server::ResourceUsage
 pub xui_rs::server::ResourceUsage::current: u64
 pub xui_rs::server::ResourceUsage::total: u64
 pub struct xui_rs::server::ServerApi<'client>
+impl xui_rs::ServerApi<'_>
+pub async fn xui_rs::ServerApi<'_>::drop_depleted_sessions(self, &str, &[alloc::string::String]) -> xui_rs::error::Result<()>
+pub async fn xui_rs::ServerApi<'_>::remote_certificate_hashes_with_sni(self, &str, &str, bool) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub async fn xui_rs::ServerApi<'_>::sample(self) -> xui_rs::error::Result<xui_rs::operations::ServerSample>
 impl<'client> xui_rs::ServerApi<'client>
 pub async fn xui_rs::ServerApi<'client>::amneziawg_logs(self, u32, &str) -> xui_rs::error::Result<xui_rs::AmneziaWgLogs>
 pub async fn xui_rs::ServerApi<'client>::certificate_content_hashes(self, &str) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
@@ -2210,6 +2848,9 @@ pub fn xui_rs::SensitivePayload::json(&self) -> serde_json::error::Result<serde_
 impl core::fmt::Debug for xui_rs::SensitivePayload
 pub fn xui_rs::SensitivePayload::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::settings::SettingsApi<'client>
+impl xui_rs::SettingsApi<'_>
+pub async fn xui_rs::SettingsApi<'_>::all_detailed(self) -> xui_rs::error::Result<xui_rs::operations::PanelSettingsDetails>
+pub async fn xui_rs::SettingsApi<'_>::update_detailed(self, &xui_rs::PanelSettingsUpdate, &xui_rs::operations::PanelOptions) -> xui_rs::error::Result<()>
 impl<'client> xui_rs::SettingsApi<'client>
 pub async fn xui_rs::SettingsApi<'client>::all(self) -> xui_rs::error::Result<xui_rs::PanelSettingsView>
 pub async fn xui_rs::SettingsApi<'client>::api_tokens(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::ApiTokenMetadata>>
@@ -2389,6 +3030,15 @@ pub xui_rs::settings::WechatSettings::wechat_webhook_url: alloc::string::String
 impl core::fmt::Debug for xui_rs::WechatSettings
 pub fn xui_rs::WechatSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::settings::XraySettingsApi<'client>
+impl xui_rs::XraySettingsApi<'_>
+pub async fn xui_rs::XraySettingsApi<'_>::apply_master_routing(self, &str, &[serde_json::value::Value]) -> xui_rs::error::Result<xui_rs::operations::MasterRoutingAck>
+pub async fn xui_rs::XraySettingsApi<'_>::master_routing(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::MasterRouting>>
+pub async fn xui_rs::XraySettingsApi<'_>::openvpn_preflight(self, &xui_rs::operations::OpenVpnProfile) -> xui_rs::error::Result<xui_rs::operations::OpenVpnPreflightReport>
+pub async fn xui_rs::XraySettingsApi<'_>::openvpn_status(self) -> xui_rs::error::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, xui_rs::operations::OpenVpnStatus>>
+pub async fn xui_rs::XraySettingsApi<'_>::parse_outbound_link(self, &str, bool) -> xui_rs::error::Result<xui_rs::XrayConfig>
+pub async fn xui_rs::XraySettingsApi<'_>::reconnect_openvpn(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::XraySettingsApi<'_>::register_pia_with_renewal(self, &str, &str, bool) -> xui_rs::error::Result<xui_rs::PiaAccount>
+pub async fn xui_rs::XraySettingsApi<'_>::remove_master_routing(self, &str) -> xui_rs::error::Result<()>
 impl<'client> xui_rs::XraySettingsApi<'client>
 pub async fn xui_rs::XraySettingsApi<'client>::add_pia_key(self, &str) -> xui_rs::error::Result<xui_rs::PiaKey>
 pub async fn xui_rs::XraySettingsApi<'client>::balancer_status(self, &[impl core::convert::AsRef<str>]) -> xui_rs::error::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, xui_rs::BalancerStatus>>
@@ -2675,6 +3325,10 @@ pub xui_rs::subscription_balancers::SubscriptionBalancerProblem::code: xui_rs::S
 pub xui_rs::subscription_balancers::SubscriptionBalancerProblem::detail: core::option::Option<alloc::string::String>
 pub xui_rs::subscription_balancers::SubscriptionBalancerProblem::inbound_ids: alloc::vec::Vec<i64>
 pub struct xui_rs::subscription_balancers::SubscriptionBalancersApi<'client>
+impl xui_rs::SubscriptionBalancersApi<'_>
+pub async fn xui_rs::SubscriptionBalancersApi<'_>::create_with_observatory(self, &xui_rs::SubscriptionBalancerInput, &xui_rs::operations::SubBalancerObservatory) -> xui_rs::error::Result<xui_rs::operations::BalancerDetails>
+pub async fn xui_rs::SubscriptionBalancersApi<'_>::list_detailed(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::BalancerDetails>>
+pub async fn xui_rs::SubscriptionBalancersApi<'_>::update_with_observatory(self, i64, &xui_rs::SubscriptionBalancerInput, &xui_rs::operations::SubBalancerObservatory) -> xui_rs::error::Result<xui_rs::operations::BalancerDetails>
 impl<'client> xui_rs::SubscriptionBalancersApi<'client>
 pub async fn xui_rs::SubscriptionBalancersApi<'client>::create(self, &xui_rs::SubscriptionBalancerInput) -> xui_rs::error::Result<xui_rs::SubscriptionBalancer>
 pub async fn xui_rs::SubscriptionBalancersApi<'client>::delete(self, i64) -> xui_rs::error::Result<()>
@@ -2739,11 +3393,23 @@ pub xui_rs::ClientStatusFilter::Deactive
 pub xui_rs::ClientStatusFilter::Depleted
 pub xui_rs::ClientStatusFilter::Expiring
 pub xui_rs::ClientStatusFilter::Online
+#[non_exhaustive] pub enum xui_rs::DetachSelection
+pub xui_rs::DetachSelection::AllMatching
+pub xui_rs::DetachSelection::AllMatching::excluded_client_ids: alloc::vec::Vec<i64>
+pub xui_rs::DetachSelection::AllMatching::scope_token: alloc::string::String
+pub xui_rs::DetachSelection::Explicit
+pub xui_rs::DetachSelection::Explicit::client_ids: alloc::vec::Vec<i64>
+impl core::fmt::Debug for xui_rs::operations::DetachSelection
+pub fn xui_rs::operations::DetachSelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub enum xui_rs::Error
 pub xui_rs::Error::Api
 pub xui_rs::Error::Api::message: alloc::string::String
 pub xui_rs::Error::Api::method: http::method::Method
 pub xui_rs::Error::Api::url: alloc::boxed::Box<url::Url>
+pub xui_rs::Error::ClientWrite
+pub xui_rs::Error::ClientWrite::method: http::method::Method
+pub xui_rs::Error::ClientWrite::report: alloc::boxed::Box<xui_rs::operations::ClientWriteFailure>
+pub xui_rs::Error::ClientWrite::url: alloc::boxed::Box<url::Url>
 pub xui_rs::Error::Configuration(alloc::string::String)
 pub xui_rs::Error::Decode
 pub xui_rs::Error::Decode::method: http::method::Method
@@ -2817,6 +3483,15 @@ impl xui_rs::error::ErrorKind
 pub const fn xui_rs::error::ErrorKind::as_str(self) -> &'static str
 impl core::fmt::Display for xui_rs::error::ErrorKind
 pub fn xui_rs::error::ErrorKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub enum xui_rs::GroupSelection
+pub xui_rs::GroupSelection::AllMatching
+pub xui_rs::GroupSelection::AllMatching::excluded_client_ids: alloc::vec::Vec<i64>
+pub xui_rs::GroupSelection::AllMatching::scope_token: alloc::string::String
+pub xui_rs::GroupSelection::AllMatching::search: alloc::string::String
+pub xui_rs::GroupSelection::Explicit
+pub xui_rs::GroupSelection::Explicit::client_ids: alloc::vec::Vec<i64>
+impl core::fmt::Debug for xui_rs::operations::GroupSelection
+pub fn xui_rs::operations::GroupSelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub enum xui_rs::HistoryBucket
 pub xui_rs::HistoryBucket::Day1
 pub xui_rs::HistoryBucket::Days2
@@ -2921,8 +3596,16 @@ pub xui_rs::NetworkTrafficMode::Manual
 pub xui_rs::NetworkTrafficMode::Unknown
 #[non_exhaustive] pub enum xui_rs::NodeCapability
 pub xui_rs::NodeCapability::AmneziaWgKernel
+pub xui_rs::NodeCapability::BoundClientDeleteV1
+pub xui_rs::NodeCapability::ClientDeleteOutcomeV1
+pub xui_rs::NodeCapability::ConditionalReplicaRetireV1
+pub xui_rs::NodeCapability::DepletionCutoffV1
+pub xui_rs::NodeCapability::MasterRoutingV1
 pub xui_rs::NodeCapability::Other(alloc::string::String)
 pub xui_rs::NodeCapability::PreserveClientTraffic
+pub xui_rs::NodeCapability::ProtobufV1
+pub xui_rs::NodeCapability::ScopedInboundRemarkV1
+pub xui_rs::NodeCapability::TrafficSnapshotStructurePartsV1
 pub xui_rs::NodeCapability::TrafficSnapshotV1
 pub xui_rs::NodeCapability::WireGuardDevices
 pub xui_rs::NodeCapability::Zstd
@@ -3233,6 +3916,11 @@ pub async fn xui_rs::auth::AuthApi<'client>::csrf_token(self) -> xui_rs::error::
 pub async fn xui_rs::auth::AuthApi<'client>::is_two_factor_enabled(self) -> xui_rs::error::Result<bool>
 pub async fn xui_rs::auth::AuthApi<'client>::login(self, xui_rs::auth::LoginRequest) -> xui_rs::error::Result<()>
 pub async fn xui_rs::auth::AuthApi<'client>::logout(self) -> xui_rs::error::Result<()>
+#[non_exhaustive] pub struct xui_rs::BalancerDetails
+pub xui_rs::BalancerDetails::balancer: xui_rs::SubscriptionBalancer
+pub xui_rs::BalancerDetails::observatory: core::option::Option<xui_rs::operations::SubBalancerObservatory>
+impl core::fmt::Debug for xui_rs::operations::BalancerDetails
+pub fn xui_rs::operations::BalancerDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::BalancerStatus
 pub xui_rs::BalancerStatus::override_target: alloc::string::String
 pub xui_rs::BalancerStatus::running: bool
@@ -3278,9 +3966,24 @@ pub struct xui_rs::BulkExternalLinksResult
 pub xui_rs::BulkExternalLinksResult::added: u64
 pub xui_rs::BulkExternalLinksResult::errors: u64
 pub xui_rs::BulkExternalLinksResult::skipped: u64
+#[non_exhaustive] pub struct xui_rs::BulkReport<T>
+pub xui_rs::BulkReport::local: T
+pub xui_rs::BulkReport::propagation: xui_rs::operations::ClientNodeApplyResponse
+pub xui_rs::BulkReport::skipped_count: core::option::Option<u64>
+impl<T> core::fmt::Debug for xui_rs::operations::BulkReport<T>
+pub fn xui_rs::operations::BulkReport<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::BulkSetEnabledResult
 pub xui_rs::BulkSetEnabledResult::changed: u64
 pub xui_rs::BulkSetEnabledResult::skipped: alloc::vec::Vec<xui_rs::BulkClientIssue>
+#[non_exhaustive] pub struct xui_rs::CatalogInbound
+pub xui_rs::CatalogInbound::id: i64
+pub xui_rs::CatalogInbound::listen: alloc::string::String
+pub xui_rs::CatalogInbound::port: i64
+pub xui_rs::CatalogInbound::protocol: alloc::string::String
+pub xui_rs::CatalogInbound::remark: alloc::string::String
+pub xui_rs::CatalogInbound::tag: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::CatalogInbound
+pub fn xui_rs::operations::CatalogInbound::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::Client
 impl xui_rs::client::Client
 pub const fn xui_rs::client::Client::auth(&self) -> xui_rs::auth::AuthApi<'_>
@@ -3301,6 +4004,8 @@ pub const fn xui_rs::client::Client::server(&self) -> xui_rs::ServerApi<'_>
 pub const fn xui_rs::client::Client::settings(&self) -> xui_rs::SettingsApi<'_>
 pub const fn xui_rs::client::Client::subscription_balancers(&self) -> xui_rs::SubscriptionBalancersApi<'_>
 pub const fn xui_rs::client::Client::xray_settings(&self) -> xui_rs::XraySettingsApi<'_>
+impl xui_rs::client::Client
+pub const fn xui_rs::client::Client::inbound_move_peer(&self) -> xui_rs::inbounds::InboundMovePeerApi<'_>
 impl core::fmt::Debug for xui_rs::client::Client
 pub fn xui_rs::client::Client::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientBuilder
@@ -3386,6 +4091,10 @@ pub xui_rs::ClientDetails::external_links: alloc::vec::Vec<xui_rs::ClientExterna
 pub xui_rs::ClientDetails::inbound_ids: alloc::vec::Vec<i64>
 pub xui_rs::ClientDetails::tunnel_allowed_ips: std::collections::hash::map::HashMap<i64, alloc::vec::Vec<alloc::string::String>>
 pub xui_rs::ClientDetails::used_traffic: i64
+#[non_exhaustive] pub struct xui_rs::ClientEmailSuggestions
+pub xui_rs::ClientEmailSuggestions::emails: alloc::vec::Vec<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::ClientEmailSuggestions
+pub fn xui_rs::operations::ClientEmailSuggestions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientExternalLink
 pub xui_rs::ClientExternalLink::client_id: i64
 pub xui_rs::ClientExternalLink::created_at: i64
@@ -3436,6 +4145,21 @@ pub xui_rs::ClientIpRecord::id: i32
 pub xui_rs::ClientIpRecord::ips: alloc::vec::Vec<xui_rs::ClientIpObservation>
 pub struct xui_rs::ClientMutationStatus
 pub xui_rs::ClientMutationStatus::node_pending: bool
+#[non_exhaustive] pub struct xui_rs::ClientNodeApplyOutcome
+pub xui_rs::ClientNodeApplyOutcome::node_id: i64
+pub xui_rs::ClientNodeApplyOutcome::reason: core::option::Option<alloc::string::String>
+pub xui_rs::ClientNodeApplyOutcome::status: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::ClientNodeApplyOutcome
+pub fn xui_rs::operations::ClientNodeApplyOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::ClientNodeApplyResponse
+pub xui_rs::ClientNodeApplyResponse::delete_outcome: core::option::Option<alloc::string::String>
+pub xui_rs::ClientNodeApplyResponse::delete_pending_reason: core::option::Option<alloc::string::String>
+pub xui_rs::ClientNodeApplyResponse::node_pending: core::option::Option<bool>
+pub xui_rs::ClientNodeApplyResponse::node_results: core::option::Option<alloc::vec::Vec<xui_rs::operations::ClientNodeApplyOutcome>>
+impl xui_rs::operations::ClientNodeApplyResponse
+pub fn xui_rs::operations::ClientNodeApplyResponse::needs_reconciliation(&self) -> bool
+impl core::fmt::Debug for xui_rs::operations::ClientNodeApplyResponse
+pub fn xui_rs::operations::ClientNodeApplyResponse::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientNodeUsage
 pub xui_rs::ClientNodeUsage::down: i64
 pub xui_rs::ClientNodeUsage::node_id: i64
@@ -3597,6 +4321,12 @@ pub xui_rs::ClientSlim::traffic: core::option::Option<xui_rs::inbounds::ClientTr
 pub xui_rs::ClientSlim::updated_at: i64
 impl core::fmt::Debug for xui_rs::ClientSlim
 pub fn xui_rs::ClientSlim::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::ClientSubLinkIdentity
+pub xui_rs::ClientSubLinkIdentity::email: alloc::string::String
+pub xui_rs::ClientSubLinkIdentity::id: i64
+pub xui_rs::ClientSubLinkIdentity::sub_id: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::ClientSubLinkIdentity
+pub fn xui_rs::operations::ClientSubLinkIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientSummary
 pub xui_rs::ClientSummary::active: u64
 pub xui_rs::ClientSummary::deactive: alloc::vec::Vec<alloc::string::String>
@@ -3652,7 +4382,46 @@ pub struct xui_rs::ClientWithAttachments
 pub xui_rs::ClientWithAttachments::client: xui_rs::ClientRecord
 pub xui_rs::ClientWithAttachments::inbound_ids: alloc::vec::Vec<i64>
 pub xui_rs::ClientWithAttachments::traffic: core::option::Option<xui_rs::inbounds::ClientTraffic>
+#[non_exhaustive] pub struct xui_rs::ClientWriteFailure
+pub xui_rs::ClientWriteFailure::details: alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
+pub xui_rs::ClientWriteFailure::propagation: xui_rs::operations::ClientNodeApplyResponse
+impl xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::rejection_message(&self) -> &str
+impl core::fmt::Debug for xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientsApi<'client>
+impl xui_rs::ClientsApi<'_>
+pub async fn xui_rs::ClientsApi<'_>::adjust_group(self, &str, &str, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
+pub async fn xui_rs::ClientsApi<'_>::attach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_adjust_detailed(self, &xui_rs::BulkAdjustRequest) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_append_external_links_detailed(self, &[impl core::convert::AsRef<str>], &[xui_rs::ClientExternalLinkInput]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAdjustResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_attach_detailed(self, &[impl core::convert::AsRef<str>], &[i64]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkAttachResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_create_detailed(self, &[xui_rs::ClientCreateRequest]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkCreateResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_delete_detailed(self, &[impl core::convert::AsRef<str>], bool) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDeleteResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_detach_detailed(self, &[impl core::convert::AsRef<str>], &[i64]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDetachResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_detach_status(self, &str) -> xui_rs::error::Result<xui_rs::operations::DetachJobStatus>
+pub async fn xui_rs::ClientsApi<'_>::bulk_disable_detailed(self, &[impl core::convert::AsRef<str>]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkSetEnabledResult>>
+pub async fn xui_rs::ClientsApi<'_>::bulk_enable_detailed(self, &[impl core::convert::AsRef<str>]) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkSetEnabledResult>>
+pub async fn xui_rs::ClientsApi<'_>::create_detailed(self, &xui_rs::ClientCreateRequest) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_binding(self, &str, &str) -> xui_rs::error::Result<xui_rs::operations::DeleteBinding>
+pub async fn xui_rs::ClientsApi<'_>::delete_bound(self, &str, &str, i64) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_detailed(self, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::delete_group_members(self, &str, &str, xui_rs::TrafficPolicy) -> xui_rs::error::Result<xui_rs::operations::BulkReport<xui_rs::BulkDeleteResult>>
+pub async fn xui_rs::ClientsApi<'_>::detach_candidates(self, i64, u32, &str, core::option::Option<&str>) -> xui_rs::error::Result<xui_rs::operations::DetachCandidatePage>
+pub async fn xui_rs::ClientsApi<'_>::detach_detailed(self, &str, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::freeze_detach(self, i64) -> xui_rs::error::Result<xui_rs::operations::DetachScopeSummary>
+pub async fn xui_rs::ClientsApi<'_>::group_add_inbound(self, &str, i64) -> xui_rs::error::Result<xui_rs::AffectedCount>
+pub async fn xui_rs::ClientsApi<'_>::group_bulk_add(self, &str, &xui_rs::operations::GroupSelection) -> xui_rs::error::Result<xui_rs::AffectedCount>
+pub async fn xui_rs::ClientsApi<'_>::group_bulk_remove(self, &str, &xui_rs::operations::GroupSelection) -> xui_rs::error::Result<xui_rs::AffectedCount>
+pub async fn xui_rs::ClientsApi<'_>::group_client_page(self, &xui_rs::operations::GroupPageQuery) -> xui_rs::error::Result<xui_rs::operations::GroupClientPage>
+pub async fn xui_rs::ClientsApi<'_>::group_sub_links_tsv(self, &str) -> xui_rs::error::Result<alloc::vec::Vec<u8>>
+pub async fn xui_rs::ClientsApi<'_>::lookup_sub_links(self, &[alloc::string::String]) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::ClientSubLinkIdentity>>
+pub async fn xui_rs::ClientsApi<'_>::patch_detailed(self, &str, &xui_rs::ClientPatch, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::retire_replica(self, &str, &str, &str) -> xui_rs::error::Result<xui_rs::operations::ReplicaRetirement>
+pub async fn xui_rs::ClientsApi<'_>::start_bulk_detach(self, &str, i64, &xui_rs::operations::DetachSelection) -> xui_rs::error::Result<xui_rs::operations::DetachJob>
+pub async fn xui_rs::ClientsApi<'_>::unattached_audit(self, i64, u32, bool) -> xui_rs::error::Result<xui_rs::operations::UnattachedClientAuditReport>
+pub async fn xui_rs::ClientsApi<'_>::update_detailed(self, &str, &xui_rs::ClientConfig, &[i64]) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::ClientNodeApplyResponse>>
+pub async fn xui_rs::ClientsApi<'_>::user_suggestions(self, &str) -> xui_rs::error::Result<xui_rs::operations::ClientEmailSuggestions>
 impl<'client> xui_rs::ClientsApi<'client>
 pub async fn xui_rs::ClientsApi<'client>::active_inbounds_by_guid(self) -> xui_rs::error::Result<xui_rs::ActiveInboundsByGuid>
 pub async fn xui_rs::ClientsApi<'client>::add_to_group(self, &[impl core::convert::AsRef<str>], &str) -> xui_rs::error::Result<xui_rs::AffectedCount>
@@ -3743,8 +4512,52 @@ pub xui_rs::DatabaseFile::content_type: core::option::Option<alloc::string::Stri
 pub xui_rs::DatabaseFile::filename: core::option::Option<alloc::string::String>
 impl core::fmt::Debug for xui_rs::DatabaseFile
 pub fn xui_rs::DatabaseFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::DeleteBinding
+pub xui_rs::DeleteBinding::delete_binding_state: core::option::Option<alloc::string::String>
+pub xui_rs::DeleteBinding::delete_record_id: i64
+pub xui_rs::DeleteBinding::delete_version: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::DeleteBinding
+pub fn xui_rs::operations::DeleteBinding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::DeletedCount
 pub xui_rs::DeletedCount::deleted: u64
+#[non_exhaustive] pub struct xui_rs::DetachCandidate
+pub xui_rs::DetachCandidate::comment: alloc::string::String
+pub xui_rs::DetachCandidate::email: alloc::string::String
+pub xui_rs::DetachCandidate::enable: bool
+pub xui_rs::DetachCandidate::id: i64
+pub xui_rs::DetachCandidate::in_scope: bool
+impl core::fmt::Debug for xui_rs::operations::DetachCandidate
+pub fn xui_rs::operations::DetachCandidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::DetachCandidatePage
+pub xui_rs::DetachCandidatePage::attached: i64
+pub xui_rs::DetachCandidatePage::items: alloc::vec::Vec<xui_rs::operations::DetachCandidate>
+pub xui_rs::DetachCandidatePage::total: i64
+impl core::fmt::Debug for xui_rs::operations::DetachCandidatePage
+pub fn xui_rs::operations::DetachCandidatePage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::DetachJob
+pub xui_rs::DetachJob::job_id: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::DetachJob
+pub fn xui_rs::operations::DetachJob::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::DetachJobStatus
+pub xui_rs::DetachJobStatus::error: core::option::Option<alloc::string::String>
+pub xui_rs::DetachJobStatus::processed: i64
+pub xui_rs::DetachJobStatus::result: core::option::Option<xui_rs::operations::DetachSelectionResult>
+pub xui_rs::DetachJobStatus::running: bool
+pub xui_rs::DetachJobStatus::total: i64
+impl core::fmt::Debug for xui_rs::operations::DetachJobStatus
+pub fn xui_rs::operations::DetachJobStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::DetachScopeSummary
+pub xui_rs::DetachScopeSummary::scope_token: alloc::string::String
+pub xui_rs::DetachScopeSummary::total: i64
+impl core::fmt::Debug for xui_rs::operations::DetachScopeSummary
+pub fn xui_rs::operations::DetachScopeSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::DetachSelectionResult
+pub xui_rs::DetachSelectionResult::detached: i64
+pub xui_rs::DetachSelectionResult::errors: i64
+pub xui_rs::DetachSelectionResult::node_pending: core::option::Option<bool>
+pub xui_rs::DetachSelectionResult::skipped: i64
+impl core::fmt::Debug for xui_rs::operations::DetachSelectionResult
+pub fn xui_rs::operations::DetachSelectionResult::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::DiscordSettings
 pub xui_rs::DiscordSettings::discord_admin_ids: alloc::string::String
 pub xui_rs::DiscordSettings::discord_bot_backup: bool
@@ -3839,8 +4652,35 @@ pub xui_rs::GeodataTokenIssue::code: alloc::string::String
 pub xui_rs::GeodataTokenIssue::file: alloc::string::String
 pub xui_rs::GeodataTokenIssue::reason: alloc::string::String
 pub xui_rs::GeodataTokenIssue::token: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::GroupClientPage
+pub xui_rs::GroupClientPage::items: alloc::vec::Vec<xui_rs::operations::GroupClientRow>
+pub xui_rs::GroupClientPage::max_id: core::option::Option<i64>
+pub xui_rs::GroupClientPage::scope_token: core::option::Option<alloc::string::String>
+pub xui_rs::GroupClientPage::total: i64
+impl core::fmt::Debug for xui_rs::operations::GroupClientPage
+pub fn xui_rs::operations::GroupClientPage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::GroupClientRow
+pub xui_rs::GroupClientRow::comment: alloc::string::String
+pub xui_rs::GroupClientRow::email: alloc::string::String
+pub xui_rs::GroupClientRow::enable: bool
+pub xui_rs::GroupClientRow::group: alloc::string::String
+pub xui_rs::GroupClientRow::id: i64
+pub xui_rs::GroupClientRow::in_scope: bool
+pub xui_rs::GroupClientRow::sub_id: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::GroupClientRow
+pub fn xui_rs::operations::GroupClientRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::GroupName
 pub xui_rs::GroupName::name: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::GroupPageQuery
+pub xui_rs::GroupPageQuery::freeze: core::option::Option<bool>
+pub xui_rs::GroupPageQuery::group: alloc::string::String
+pub xui_rs::GroupPageQuery::max_id: core::option::Option<i64>
+pub xui_rs::GroupPageQuery::mode: alloc::string::String
+pub xui_rs::GroupPageQuery::page: u32
+pub xui_rs::GroupPageQuery::scope_search: core::option::Option<alloc::string::String>
+pub xui_rs::GroupPageQuery::search: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::GroupPageQuery
+pub fn xui_rs::operations::GroupPageQuery::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::GroupSummary
 pub xui_rs::GroupSummary::client_count: u64
 pub xui_rs::GroupSummary::down: i64
@@ -3999,6 +4839,30 @@ pub fn xui_rs::inbounds::Inbound::into_config(self) -> xui_rs::inbounds::Inbound
 pub fn xui_rs::inbounds::Inbound::to_config(&self) -> xui_rs::inbounds::InboundConfig
 impl core::fmt::Debug for xui_rs::inbounds::Inbound
 pub fn xui_rs::inbounds::Inbound::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundBadgeClient
+pub xui_rs::InboundBadgeClient::comment: alloc::string::String
+pub xui_rs::InboundBadgeClient::email: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::InboundBadgeClient
+pub fn xui_rs::operations::InboundBadgeClient::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundBadgePage
+pub xui_rs::InboundBadgePage::available: bool
+pub xui_rs::InboundBadgePage::has_more: bool
+pub xui_rs::InboundBadgePage::items: alloc::vec::Vec<xui_rs::operations::InboundBadgeClient>
+pub xui_rs::InboundBadgePage::observed_at: i64
+pub xui_rs::InboundBadgePage::page: i64
+pub xui_rs::InboundBadgePage::page_size: i64
+pub xui_rs::InboundBadgePage::revision: alloc::string::String
+pub xui_rs::InboundBadgePage::stale: bool
+pub xui_rs::InboundBadgePage::total: i64
+impl core::fmt::Debug for xui_rs::operations::InboundBadgePage
+pub fn xui_rs::operations::InboundBadgePage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundClientQuery
+pub xui_rs::InboundClientQuery::category: alloc::string::String
+pub xui_rs::InboundClientQuery::page: u32
+pub xui_rs::InboundClientQuery::page_size: u32
+pub xui_rs::InboundClientQuery::revision: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundClientQuery
+pub fn xui_rs::operations::InboundClientQuery::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::InboundConfig
 pub xui_rs::InboundConfig::client_stats: alloc::vec::Vec<xui_rs::inbounds::ClientTraffic>
 pub xui_rs::InboundConfig::disable_flow: bool
@@ -4042,6 +4906,97 @@ pub xui_rs::InboundFallback::name: alloc::string::String
 pub xui_rs::InboundFallback::path: alloc::string::String
 pub xui_rs::InboundFallback::sort_order: i32
 pub xui_rs::InboundFallback::xver: i32
+#[non_exhaustive] pub struct xui_rs::InboundInfoPage
+pub xui_rs::InboundInfoPage::inbound: core::option::Option<xui_rs::inbounds::Inbound>
+pub xui_rs::InboundInfoPage::peer_offset: i64
+pub xui_rs::InboundInfoPage::total_peers: i64
+impl core::fmt::Debug for xui_rs::operations::InboundInfoPage
+pub fn xui_rs::operations::InboundInfoPage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct xui_rs::InboundMovePeerApi<'client>
+impl xui_rs::inbounds::InboundMovePeerApi<'_>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::apply(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::enroll(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::identity(self) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerIdentity>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::preflight(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::recovery_status(self, &xui_rs::operations::InboundMovePeerRecoveryRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerRecoveryStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::reserve(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+pub async fn xui_rs::inbounds::InboundMovePeerApi<'_>::status(self, &xui_rs::operations::InboundMovePeerRequest) -> xui_rs::error::Result<xui_rs::operations::InboundMovePeerStatus>
+#[non_exhaustive] pub struct xui_rs::InboundMovePeerIdentity
+pub xui_rs::InboundMovePeerIdentity::guid: alloc::string::String
+pub xui_rs::InboundMovePeerIdentity::incarnation: alloc::string::String
+pub xui_rs::InboundMovePeerIdentity::version: i64
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerIdentity
+pub fn xui_rs::operations::InboundMovePeerIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundMovePeerRecoveryRequest
+pub xui_rs::InboundMovePeerRecoveryRequest::coordinator_guid: alloc::string::String
+pub xui_rs::InboundMovePeerRecoveryRequest::inbound_id: i64
+pub xui_rs::InboundMovePeerRecoveryRequest::peer: xui_rs::operations::InboundMovePeerIdentity
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerRecoveryRequest
+pub fn xui_rs::operations::InboundMovePeerRecoveryRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundMovePeerRecoveryStatus
+pub xui_rs::InboundMovePeerRecoveryStatus::evidence: xui_rs::operations::PeerRecoveryEvidence
+pub xui_rs::InboundMovePeerRecoveryStatus::peer: xui_rs::operations::InboundMovePeerIdentity
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerRecoveryStatus
+pub fn xui_rs::operations::InboundMovePeerRecoveryStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundMovePeerRequest
+pub xui_rs::InboundMovePeerRequest::allow_unreserved_abort: core::option::Option<bool>
+pub xui_rs::InboundMovePeerRequest::coordinator_guid: alloc::string::String
+pub xui_rs::InboundMovePeerRequest::coordinator_incarnation: alloc::string::String
+pub xui_rs::InboundMovePeerRequest::epoch: i64
+pub xui_rs::InboundMovePeerRequest::expected_local_id: core::option::Option<i64>
+pub xui_rs::InboundMovePeerRequest::inbound_id: i64
+pub xui_rs::InboundMovePeerRequest::keep_disabled: bool
+pub xui_rs::InboundMovePeerRequest::operation_id: alloc::string::String
+pub xui_rs::InboundMovePeerRequest::peer: xui_rs::operations::InboundMovePeerIdentity
+pub xui_rs::InboundMovePeerRequest::rebind: core::option::Option<xui_rs::operations::RebindProof>
+pub xui_rs::InboundMovePeerRequest::recover_runtime: core::option::Option<bool>
+pub xui_rs::InboundMovePeerRequest::request_digest: core::option::Option<alloc::string::String>
+pub xui_rs::InboundMovePeerRequest::resource: alloc::string::String
+pub xui_rs::InboundMovePeerRequest::role: alloc::string::String
+pub xui_rs::InboundMovePeerRequest::snapshot_digest: alloc::string::String
+pub xui_rs::InboundMovePeerRequest::stage: core::option::Option<serde_json::value::Value>
+pub xui_rs::InboundMovePeerRequest::step: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerRequest
+pub fn xui_rs::operations::InboundMovePeerRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundMovePeerStatus
+pub xui_rs::InboundMovePeerStatus::active: bool
+pub xui_rs::InboundMovePeerStatus::epoch: i64
+pub xui_rs::InboundMovePeerStatus::evidence_digest: core::option::Option<alloc::string::String>
+pub xui_rs::InboundMovePeerStatus::inbound_id: i64
+pub xui_rs::InboundMovePeerStatus::keep_disabled: bool
+pub xui_rs::InboundMovePeerStatus::local_inbound_id: core::option::Option<i64>
+pub xui_rs::InboundMovePeerStatus::operation_id: alloc::string::String
+pub xui_rs::InboundMovePeerStatus::peer: xui_rs::operations::InboundMovePeerIdentity
+pub xui_rs::InboundMovePeerStatus::request_digest: core::option::Option<alloc::string::String>
+pub xui_rs::InboundMovePeerStatus::resource: alloc::string::String
+pub xui_rs::InboundMovePeerStatus::role: alloc::string::String
+pub xui_rs::InboundMovePeerStatus::snapshot_digest: alloc::string::String
+pub xui_rs::InboundMovePeerStatus::step: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundMovePeerStatus
+pub fn xui_rs::operations::InboundMovePeerStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundMovePreview
+pub xui_rs::InboundMovePreview::client_count: i64
+pub xui_rs::InboundMovePreview::inbound_id: i64
+pub xui_rs::InboundMovePreview::port: i64
+pub xui_rs::InboundMovePreview::snapshot_digest: alloc::string::String
+pub xui_rs::InboundMovePreview::source_address: alloc::string::String
+pub xui_rs::InboundMovePreview::source_name: alloc::string::String
+pub xui_rs::InboundMovePreview::source_node_id: i64
+pub xui_rs::InboundMovePreview::target_address: alloc::string::String
+pub xui_rs::InboundMovePreview::target_name: alloc::string::String
+pub xui_rs::InboundMovePreview::target_node_id: i64
+pub xui_rs::InboundMovePreview::was_enabled: bool
+impl core::fmt::Debug for xui_rs::operations::InboundMovePreview
+pub fn xui_rs::operations::InboundMovePreview::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundMoveStatus
+pub xui_rs::InboundMoveStatus::inbound_id: i64
+pub xui_rs::InboundMoveStatus::operation_id: alloc::string::String
+pub xui_rs::InboundMoveStatus::phase: alloc::string::String
+pub xui_rs::InboundMoveStatus::source_node_id: i64
+pub xui_rs::InboundMoveStatus::step: alloc::string::String
+pub xui_rs::InboundMoveStatus::target_node_id: i64
+impl core::fmt::Debug for xui_rs::operations::InboundMoveStatus
+pub fn xui_rs::operations::InboundMoveStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::InboundOption
 pub xui_rs::InboundOption::awg_server: core::option::Option<xui_rs::inbounds::AmneziaWgServerSettings>
 pub xui_rs::InboundOption::enable: bool
@@ -4064,7 +5019,87 @@ pub xui_rs::InboundOption::tuic_server: core::option::Option<xui_rs::inbounds::T
 pub xui_rs::InboundOption::wg_dns: alloc::string::String
 pub xui_rs::InboundOption::wg_mtu: u32
 pub xui_rs::InboundOption::wg_public_key: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::InboundOptionDetails
+pub xui_rs::InboundOptionDetails::option: xui_rs::inbounds::InboundOption
+pub xui_rs::InboundOptionDetails::tls_server_name: core::option::Option<alloc::string::String>
+pub xui_rs::InboundOptionDetails::wg_client_allowed_ips: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::InboundOptionDetails
+pub fn xui_rs::operations::InboundOptionDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundSummaryCounts
+pub xui_rs::InboundSummaryCounts::active: i64
+pub xui_rs::InboundSummaryCounts::depleted: i64
+pub xui_rs::InboundSummaryCounts::disabled: i64
+pub xui_rs::InboundSummaryCounts::expiring: i64
+pub xui_rs::InboundSummaryCounts::total: i64
+impl core::fmt::Debug for xui_rs::operations::InboundSummaryCounts
+pub fn xui_rs::operations::InboundSummaryCounts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundSummaryFallback
+pub xui_rs::InboundSummaryFallback::master_id: i64
+pub xui_rs::InboundSummaryFallback::path: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::InboundSummaryFallback
+pub fn xui_rs::operations::InboundSummaryFallback::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundSummaryRow
+pub xui_rs::InboundSummaryRow::counts: xui_rs::operations::InboundSummaryCounts
+pub xui_rs::InboundSummaryRow::down: i64
+pub xui_rs::InboundSummaryRow::enable: bool
+pub xui_rs::InboundSummaryRow::exclude_from_sub: bool
+pub xui_rs::InboundSummaryRow::expiry_time: i64
+pub xui_rs::InboundSummaryRow::fallback_parent: core::option::Option<xui_rs::operations::InboundSummaryFallback>
+pub xui_rs::InboundSummaryRow::id: i64
+pub xui_rs::InboundSummaryRow::last_traffic_reset_time: i64
+pub xui_rs::InboundSummaryRow::listen: alloc::string::String
+pub xui_rs::InboundSummaryRow::network: alloc::string::String
+pub xui_rs::InboundSummaryRow::next_refresh_at: core::option::Option<i64>
+pub xui_rs::InboundSummaryRow::node_id: core::option::Option<i64>
+pub xui_rs::InboundSummaryRow::observed_at: core::option::Option<i64>
+pub xui_rs::InboundSummaryRow::online: core::option::Option<i64>
+pub xui_rs::InboundSummaryRow::online_attribution: alloc::string::String
+pub xui_rs::InboundSummaryRow::origin_node_guid: alloc::string::String
+pub xui_rs::InboundSummaryRow::port: i64
+pub xui_rs::InboundSummaryRow::protocol: alloc::string::String
+pub xui_rs::InboundSummaryRow::remark: alloc::string::String
+pub xui_rs::InboundSummaryRow::security: alloc::string::String
+pub xui_rs::InboundSummaryRow::share_addr: alloc::string::String
+pub xui_rs::InboundSummaryRow::share_addr_strategy: alloc::string::String
+pub xui_rs::InboundSummaryRow::sub_sort_index: i64
+pub xui_rs::InboundSummaryRow::tag: alloc::string::String
+pub xui_rs::InboundSummaryRow::total: i64
+pub xui_rs::InboundSummaryRow::traffic_reset: alloc::string::String
+pub xui_rs::InboundSummaryRow::traffic_reset_day: i64
+pub xui_rs::InboundSummaryRow::udp_supported: bool
+pub xui_rs::InboundSummaryRow::up: i64
+impl core::fmt::Debug for xui_rs::operations::InboundSummaryRow
+pub fn xui_rs::operations::InboundSummaryRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::InboundTagChangeCheck
+pub xui_rs::InboundTagChangeCheck::loopback_refs: i64
+pub xui_rs::InboundTagChangeCheck::reason: alloc::string::String
+pub xui_rs::InboundTagChangeCheck::routing_refs: i64
+pub xui_rs::InboundTagChangeCheck::unchanged: bool
+pub xui_rs::InboundTagChangeCheck::valid: bool
+impl core::fmt::Debug for xui_rs::operations::InboundTagChangeCheck
+pub fn xui_rs::operations::InboundTagChangeCheck::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::InboundsApi<'client>
+impl xui_rs::inbounds::InboundsApi<'_>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::cancel_move(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::catalog(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::CatalogInbound>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::check_tag(self, i64, &str) -> xui_rs::error::Result<xui_rs::operations::InboundTagChangeCheck>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::clients(self, i64, &xui_rs::operations::InboundClientQuery) -> xui_rs::error::Result<xui_rs::operations::InboundBadgePage>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::enroll_move(self, i64) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::guarded_remark(self, i64, &str, &str, &[alloc::string::String]) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::info(self, i64, u32) -> xui_rs::error::Result<xui_rs::operations::InboundInfoPage>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::links_for(self, i64) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::mixed_links(self, i64) -> xui_rs::error::Result<xui_rs::operations::MixedProxyLinks>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::move_status(self, i64) -> xui_rs::error::Result<core::option::Option<xui_rs::operations::InboundMoveStatus>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::options_detailed(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::InboundOptionDetails>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::peer_export(self, i64) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::InboundInfoPage>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::preview_move(self, i64, i64) -> xui_rs::error::Result<xui_rs::operations::InboundMovePreview>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::recover_move(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::reserve_move(self, &xui_rs::operations::InboundMovePreview) -> xui_rs::error::Result<xui_rs::operations::InboundMoveStatus>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::start_move(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::summary(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::InboundSummaryRow>>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::traffic_snapshot_part(self, &xui_rs::operations::NodeSnapshotInboundRef) -> xui_rs::error::Result<xui_rs::inbounds::Inbound>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::traffic_snapshot_parts(self, core::option::Option<&str>, core::option::Option<&str>, bool) -> xui_rs::error::Result<xui_rs::operations::TrafficSnapshotParts>
+pub async fn xui_rs::inbounds::InboundsApi<'_>::update_clearing_fallbacks(self, i64, &xui_rs::inbounds::InboundConfig) -> xui_rs::error::Result<xui_rs::inbounds::Inbound>
 impl<'client> xui_rs::inbounds::InboundsApi<'client>
 pub async fn xui_rs::inbounds::InboundsApi<'client>::all_links(self) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
 pub async fn xui_rs::inbounds::InboundsApi<'client>::amneziawg_kernel_readiness(self) -> xui_rs::error::Result<xui_rs::inbounds::AmneziaWgKernelReadiness>
@@ -4192,7 +5227,20 @@ pub xui_rs::MasqueInboundSettings::clients: alloc::vec::Vec<xui_rs::ClientConfig
 pub xui_rs::MasqueInboundSettings::mtu: core::option::Option<u16>
 impl core::default::Default for xui_rs::inbounds::MasqueInboundSettings
 pub fn xui_rs::inbounds::MasqueInboundSettings::default() -> Self
+#[non_exhaustive] pub struct xui_rs::MasterRouting
+pub xui_rs::MasterRouting::hash: alloc::string::String
+pub xui_rs::MasterRouting::master_guid: alloc::string::String
+pub xui_rs::MasterRouting::rules: alloc::string::String
+pub xui_rs::MasterRouting::updated_at: i64
+impl core::fmt::Debug for xui_rs::operations::MasterRouting
+pub fn xui_rs::operations::MasterRouting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::MasterRoutingAck
+pub xui_rs::MasterRoutingAck::hash: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::MasterRoutingAck
+pub fn xui_rs::operations::MasterRoutingAck::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::McpApi<'client>
+impl xui_rs::mcp::McpApi<'_>
+pub async fn xui_rs::mcp::McpApi<'_>::probe_get(&self) -> xui_rs::error::Result<http::status::StatusCode>
 impl<'client> xui_rs::mcp::McpApi<'client>
 pub async fn xui_rs::mcp::McpApi<'client>::call_tool<A: serde_core::ser::Serialize + ?core::marker::Sized>(&self, &str, &A) -> xui_rs::error::Result<xui_rs::mcp::McpResponse<xui_rs::mcp::McpToolResult>>
 pub async fn xui_rs::mcp::McpApi<'client>::initialize(&self, &xui_rs::mcp::McpImplementation) -> xui_rs::error::Result<xui_rs::mcp::McpResponse<xui_rs::mcp::McpInitialization>>
@@ -4239,6 +5287,31 @@ pub xui_rs::McpToolsCapability::list_changed: core::option::Option<bool>
 pub struct xui_rs::MetricPoint
 pub xui_rs::MetricPoint::timestamp: i64
 pub xui_rs::MetricPoint::value: f64
+#[non_exhaustive] pub struct xui_rs::MixedProxyAccount
+pub xui_rs::MixedProxyAccount::number: i64
+pub xui_rs::MixedProxyAccount::pass: alloc::string::String
+pub xui_rs::MixedProxyAccount::user: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::MixedProxyAccount
+pub fn xui_rs::operations::MixedProxyAccount::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::MixedProxyEndpoint
+pub xui_rs::MixedProxyEndpoint::address: alloc::string::String
+pub xui_rs::MixedProxyEndpoint::links: alloc::vec::Vec<xui_rs::operations::MixedProxyLink>
+impl core::fmt::Debug for xui_rs::operations::MixedProxyEndpoint
+pub fn xui_rs::operations::MixedProxyEndpoint::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::MixedProxyLink
+pub xui_rs::MixedProxyLink::account: i64
+pub xui_rs::MixedProxyLink::http: alloc::string::String
+pub xui_rs::MixedProxyLink::plain: alloc::string::String
+pub xui_rs::MixedProxyLink::socks5: alloc::string::String
+pub xui_rs::MixedProxyLink::socks5h: alloc::string::String
+pub xui_rs::MixedProxyLink::telegram: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::MixedProxyLink
+pub fn xui_rs::operations::MixedProxyLink::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::MixedProxyLinks
+pub xui_rs::MixedProxyLinks::accounts: alloc::vec::Vec<xui_rs::operations::MixedProxyAccount>
+pub xui_rs::MixedProxyLinks::endpoints: alloc::vec::Vec<xui_rs::operations::MixedProxyEndpoint>
+impl core::fmt::Debug for xui_rs::operations::MixedProxyLinks
+pub fn xui_rs::operations::MixedProxyLinks::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::Mldsa65KeyPair
 pub xui_rs::Mldsa65KeyPair::seed: alloc::string::String
 pub xui_rs::Mldsa65KeyPair::verify: alloc::string::String
@@ -4306,12 +5379,54 @@ pub xui_rs::NodeClientTraffic::reset_max: i32
 pub xui_rs::NodeClientTraffic::reset_weekday: i32
 pub xui_rs::NodeClientTraffic::total: i64
 pub xui_rs::NodeClientTraffic::up: i64
+#[non_exhaustive] pub struct xui_rs::NodeDetails
+pub xui_rs::NodeDetails::node: xui_rs::NodeView
+pub xui_rs::NodeDetails::online_observation: core::option::Option<xui_rs::operations::NodeOnlineObservation>
+pub xui_rs::NodeDetails::routing_error: alloc::string::String
+pub xui_rs::NodeDetails::routing_hash: alloc::string::String
+pub xui_rs::NodeDetails::shared_routing: bool
+pub xui_rs::NodeDetails::telemetry: core::option::Option<xui_rs::operations::NodeTelemetry>
+impl core::fmt::Debug for xui_rs::operations::NodeDetails
+pub fn xui_rs::operations::NodeDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::NodeFleetCounts
+pub xui_rs::NodeFleetCounts::active_count: i64
+pub xui_rs::NodeFleetCounts::client_count: i64
+pub xui_rs::NodeFleetCounts::depleted_count: i64
+pub xui_rs::NodeFleetCounts::disabled_count: i64
+pub xui_rs::NodeFleetCounts::inbound_count: i64
+pub xui_rs::NodeFleetCounts::online_complete: core::option::Option<bool>
+pub xui_rs::NodeFleetCounts::online_count: i64
+impl core::fmt::Debug for xui_rs::operations::NodeFleetCounts
+pub fn xui_rs::operations::NodeFleetCounts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeInboundTraffic
 pub xui_rs::NodeInboundTraffic::down: i64
 pub xui_rs::NodeInboundTraffic::id: i64
 pub xui_rs::NodeInboundTraffic::up: i64
+#[non_exhaustive] pub struct xui_rs::NodeMasterView
+pub xui_rs::NodeMasterView::counts: xui_rs::operations::NodeFleetCounts
+pub xui_rs::NodeMasterView::panel_version: core::option::Option<alloc::string::String>
+pub xui_rs::NodeMasterView::telemetry: core::option::Option<xui_rs::operations::NodeTelemetry>
+pub xui_rs::NodeMasterView::xray_error: core::option::Option<alloc::string::String>
+pub xui_rs::NodeMasterView::xray_state: core::option::Option<alloc::string::String>
+pub xui_rs::NodeMasterView::xray_version: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::NodeMasterView
+pub fn xui_rs::operations::NodeMasterView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeMtlsCa
 pub xui_rs::NodeMtlsCa::ca_cert: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::NodeOnlineObservation
+pub xui_rs::NodeOnlineObservation::failure: core::option::Option<alloc::string::String>
+pub xui_rs::NodeOnlineObservation::observed_at: core::option::Option<i64>
+pub xui_rs::NodeOnlineObservation::status: alloc::string::String
+pub xui_rs::NodeOnlineObservation::synced: i64
+pub xui_rs::NodeOnlineObservation::total: i64
+impl core::fmt::Debug for xui_rs::operations::NodeOnlineObservation
+pub fn xui_rs::operations::NodeOnlineObservation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::NodeOverview
+pub xui_rs::NodeOverview::fleet: xui_rs::operations::NodeFleetCounts
+pub xui_rs::NodeOverview::master: xui_rs::operations::NodeMasterView
+pub xui_rs::NodeOverview::nodes: alloc::vec::Vec<core::option::Option<xui_rs::operations::NodeDetails>>
+impl core::fmt::Debug for xui_rs::operations::NodeOverview
+pub fn xui_rs::operations::NodeOverview::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeProbeResult
 pub xui_rs::NodeProbeResult::cpu_pct: f64
 pub xui_rs::NodeProbeResult::error: alloc::string::String
@@ -4352,9 +5467,20 @@ pub fn xui_rs::NodeRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::f
 pub struct xui_rs::NodeSnapshotAttachment
 pub xui_rs::NodeSnapshotAttachment::email: alloc::string::String
 pub xui_rs::NodeSnapshotAttachment::inbound_id: i64
+#[non_exhaustive] pub struct xui_rs::NodeSnapshotInboundRef
+pub xui_rs::NodeSnapshotInboundRef::id: i64
+pub xui_rs::NodeSnapshotInboundRef::token: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::NodeSnapshotInboundRef
+pub fn xui_rs::operations::NodeSnapshotInboundRef::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeSnapshotStructure
 pub xui_rs::NodeSnapshotStructure::attachments: alloc::vec::Vec<xui_rs::inbounds::NodeSnapshotAttachment>
 pub xui_rs::NodeSnapshotStructure::inbounds: alloc::vec::Vec<xui_rs::inbounds::Inbound>
+#[non_exhaustive] pub struct xui_rs::NodeSnapshotTopology
+pub xui_rs::NodeSnapshotTopology::attachments: alloc::vec::Vec<xui_rs::inbounds::NodeSnapshotAttachment>
+pub xui_rs::NodeSnapshotTopology::inbound_refs: core::option::Option<alloc::vec::Vec<xui_rs::operations::NodeSnapshotInboundRef>>
+pub xui_rs::NodeSnapshotTopology::inbounds: alloc::vec::Vec<xui_rs::inbounds::Inbound>
+impl core::fmt::Debug for xui_rs::operations::NodeSnapshotTopology
+pub fn xui_rs::operations::NodeSnapshotTopology::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeSummary
 pub xui_rs::NodeSummary::address: alloc::string::String
 pub xui_rs::NodeSummary::guid: alloc::string::String
@@ -4369,6 +5495,26 @@ pub xui_rs::NodeSummary::status: alloc::string::String
 pub xui_rs::NodeSummary::xray_error: alloc::string::String
 pub xui_rs::NodeSummary::xray_state: alloc::string::String
 pub xui_rs::NodeSummary::xray_version: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::NodeTelemetry
+pub xui_rs::NodeTelemetry::cpu_pct: core::option::Option<f64>
+pub xui_rs::NodeTelemetry::load1: core::option::Option<f64>
+pub xui_rs::NodeTelemetry::load15: core::option::Option<f64>
+pub xui_rs::NodeTelemetry::load5: core::option::Option<f64>
+pub xui_rs::NodeTelemetry::logical_cores: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::mem_available_bytes: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::mem_total_bytes: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::mem_used_bytes: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::net_down: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::net_up: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::physical_cores: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::resource_scope: core::option::Option<alloc::string::String>
+pub xui_rs::NodeTelemetry::sample_age_millis: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::sampled_at: i64
+pub xui_rs::NodeTelemetry::tcp_count: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::udp_count: core::option::Option<i64>
+pub xui_rs::NodeTelemetry::uptime_secs: core::option::Option<i64>
+impl core::fmt::Debug for xui_rs::operations::NodeTelemetry
+pub fn xui_rs::operations::NodeTelemetry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeTrafficSnapshot
 pub xui_rs::NodeTrafficSnapshot::active_inbound_tree: xui_rs::ActiveInboundsByGuid
 pub xui_rs::NodeTrafficSnapshot::clients: alloc::vec::Vec<xui_rs::inbounds::NodeClientTraffic>
@@ -4434,6 +5580,12 @@ pub fn xui_rs::NodeView::to_request(&self) -> xui_rs::NodeRequest
 impl core::fmt::Debug for xui_rs::NodeView
 pub fn xui_rs::NodeView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodesApi<'client>
+impl xui_rs::NodesApi<'_>
+pub async fn xui_rs::NodesApi<'_>::get_detailed(self, i64) -> xui_rs::error::Result<xui_rs::operations::NodeDetails>
+pub async fn xui_rs::NodesApi<'_>::list_detailed(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::NodeDetails>>
+pub async fn xui_rs::NodesApi<'_>::overview(self) -> xui_rs::error::Result<xui_rs::operations::NodeOverview>
+pub async fn xui_rs::NodesApi<'_>::routing(self) -> xui_rs::error::Result<xui_rs::operations::SharedRouting>
+pub async fn xui_rs::NodesApi<'_>::set_routing(self, &[serde_json::value::Value], &[i64]) -> xui_rs::error::Result<xui_rs::operations::SharedRouting>
 impl<'client> xui_rs::NodesApi<'client>
 pub async fn xui_rs::NodesApi<'client>::capabilities(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::NodeCapability>>
 pub async fn xui_rs::NodesApi<'client>::certificate_fingerprint(self, &xui_rs::NodeRequest) -> xui_rs::error::Result<alloc::string::String>
@@ -4464,6 +5616,35 @@ impl core::convert::From<serde_json::value::Value> for xui_rs::OpenApiDocument
 pub fn xui_rs::OpenApiDocument::from(serde_json::value::Value) -> Self
 impl core::fmt::Debug for xui_rs::OpenApiDocument
 pub fn xui_rs::OpenApiDocument::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::OpenVpnFinding
+pub xui_rs::OpenVpnFinding::capability: alloc::string::String
+pub xui_rs::OpenVpnFinding::code: core::option::Option<alloc::string::String>
+pub xui_rs::OpenVpnFinding::directive: core::option::Option<alloc::string::String>
+pub xui_rs::OpenVpnFinding::line: i64
+impl core::fmt::Debug for xui_rs::operations::OpenVpnFinding
+pub fn xui_rs::operations::OpenVpnFinding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::OpenVpnPreflightReport
+pub xui_rs::OpenVpnPreflightReport::entries: alloc::vec::Vec<xui_rs::operations::OpenVpnFinding>
+pub xui_rs::OpenVpnPreflightReport::inspected: bool
+pub xui_rs::OpenVpnPreflightReport::terminal: core::option::Option<xui_rs::operations::OpenVpnFinding>
+pub xui_rs::OpenVpnPreflightReport::truncated: bool
+pub xui_rs::OpenVpnPreflightReport::validated: bool
+impl core::fmt::Debug for xui_rs::operations::OpenVpnPreflightReport
+pub fn xui_rs::operations::OpenVpnPreflightReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::OpenVpnProfile
+pub xui_rs::OpenVpnProfile::disabled: core::option::Option<bool>
+pub xui_rs::OpenVpnProfile::password: core::option::Option<alloc::string::String>
+pub xui_rs::OpenVpnProfile::profile: alloc::string::String
+pub xui_rs::OpenVpnProfile::profile_mode: core::option::Option<alloc::string::String>
+pub xui_rs::OpenVpnProfile::server_name: core::option::Option<alloc::string::String>
+pub xui_rs::OpenVpnProfile::username: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::OpenVpnProfile
+pub fn xui_rs::operations::OpenVpnProfile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::OpenVpnStatus
+pub xui_rs::OpenVpnStatus::error: core::option::Option<alloc::string::String>
+pub xui_rs::OpenVpnStatus::state: alloc::string::String
+impl core::fmt::Debug for xui_rs::operations::OpenVpnStatus
+pub fn xui_rs::operations::OpenVpnStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::OutboundDocuments(_)
 impl xui_rs::OutboundDocuments
 pub fn xui_rs::OutboundDocuments::as_slice(&self) -> &[serde_json::value::Value]
@@ -4541,6 +5722,13 @@ pub struct xui_rs::PanelLogRequest
 pub xui_rs::PanelLogRequest::count: u32
 pub xui_rs::PanelLogRequest::level: xui_rs::LogLevel
 pub xui_rs::PanelLogRequest::syslog: bool
+#[non_exhaustive] pub struct xui_rs::PanelOptions
+pub xui_rs::PanelOptions::client_traffic_alert_mb: core::option::Option<i64>
+pub xui_rs::PanelOptions::client_traffic_alert_minutes: core::option::Option<i64>
+pub xui_rs::PanelOptions::inbound_list_order: core::option::Option<alloc::string::String>
+pub xui_rs::PanelOptions::sub_hwid_manual_import_on_page: core::option::Option<bool>
+impl core::fmt::Debug for xui_rs::operations::PanelOptions
+pub fn xui_rs::operations::PanelOptions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::PanelRestart
 pub xui_rs::PanelRestart::next_port: u16
 pub xui_rs::PanelRestart::next_tls: bool
@@ -4556,6 +5744,11 @@ pub xui_rs::PanelSettings::subscriptions: xui_rs::SubscriptionSettings
 pub xui_rs::PanelSettings::telegram: xui_rs::TelegramSettings
 pub xui_rs::PanelSettings::web: xui_rs::WebSettings
 pub xui_rs::PanelSettings::wechat: xui_rs::WechatSettings
+#[non_exhaustive] pub struct xui_rs::PanelSettingsDetails
+pub xui_rs::PanelSettingsDetails::options: xui_rs::operations::PanelOptions
+pub xui_rs::PanelSettingsDetails::view: xui_rs::PanelSettingsView
+impl core::fmt::Debug for xui_rs::operations::PanelSettingsDetails
+pub fn xui_rs::operations::PanelSettingsDetails::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::PanelSettingsUpdate
 pub xui_rs::PanelSettingsUpdate::clear_discord_bot_token: bool
 pub xui_rs::PanelSettingsUpdate::clear_ldap_password: bool
@@ -4595,6 +5788,21 @@ pub xui_rs::PanelUpdateStatus::exit_code: i32
 pub xui_rs::PanelUpdateStatus::finished_at: i64
 pub xui_rs::PanelUpdateStatus::run_id: alloc::string::String
 pub xui_rs::PanelUpdateStatus::state: xui_rs::PanelUpdateState
+#[non_exhaustive] pub struct xui_rs::PeerRecoveryEvidence
+pub xui_rs::PeerRecoveryEvidence::active: bool
+pub xui_rs::PeerRecoveryEvidence::coordinator_guid: alloc::string::String
+pub xui_rs::PeerRecoveryEvidence::coordinator_incarnation: alloc::string::String
+pub xui_rs::PeerRecoveryEvidence::high_water_epoch: i64
+pub xui_rs::PeerRecoveryEvidence::inbound_id: i64
+pub xui_rs::PeerRecoveryEvidence::keep_disabled: bool
+pub xui_rs::PeerRecoveryEvidence::operation_id: core::option::Option<alloc::string::String>
+pub xui_rs::PeerRecoveryEvidence::participant_incarnation: alloc::string::String
+pub xui_rs::PeerRecoveryEvidence::recovery_required: bool
+pub xui_rs::PeerRecoveryEvidence::resource: core::option::Option<alloc::string::String>
+pub xui_rs::PeerRecoveryEvidence::role: core::option::Option<alloc::string::String>
+pub xui_rs::PeerRecoveryEvidence::snapshot_digest: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::PeerRecoveryEvidence
+pub fn xui_rs::operations::PeerRecoveryEvidence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::PiaAccount
 pub xui_rs::PiaAccount::account_hint: alloc::string::String
 pub xui_rs::PiaAccount::username: alloc::string::String
@@ -4678,11 +5886,30 @@ pub xui_rs::RealityWatchStatus::ok: bool
 pub xui_rs::RealityWatchStatus::reason: alloc::string::String
 pub xui_rs::RealityWatchStatus::server_names: alloc::vec::Vec<alloc::string::String>
 pub xui_rs::RealityWatchStatus::target: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::RebindProof
+pub xui_rs::RebindProof::aborting: bool
+pub xui_rs::RebindProof::destination_digest: core::option::Option<alloc::string::String>
+pub xui_rs::RebindProof::pending: alloc::string::String
+pub xui_rs::RebindProof::previous_coordinator: alloc::string::String
+pub xui_rs::RebindProof::previous_participant: alloc::string::String
+pub xui_rs::RebindProof::required: alloc::vec::Vec<alloc::string::String>
+pub xui_rs::RebindProof::reserved: bool
+pub xui_rs::RebindProof::source_digest: core::option::Option<alloc::string::String>
+pub xui_rs::RebindProof::unstarted: core::option::Option<bool>
+impl core::fmt::Debug for xui_rs::operations::RebindProof
+pub fn xui_rs::operations::RebindProof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::RemoteInboundOption
 pub xui_rs::RemoteInboundOption::port: u16
 pub xui_rs::RemoteInboundOption::protocol: xui_rs::RemoteInboundProtocol
 pub xui_rs::RemoteInboundOption::remark: alloc::string::String
 pub xui_rs::RemoteInboundOption::tag: alloc::string::String
+#[non_exhaustive] pub struct xui_rs::ReplicaRetirement
+pub xui_rs::ReplicaRetirement::node_pending: core::option::Option<bool>
+pub xui_rs::ReplicaRetirement::retire_conflict: core::option::Option<alloc::string::String>
+pub xui_rs::ReplicaRetirement::retire_outcome: alloc::string::String
+pub xui_rs::ReplicaRetirement::retire_pending_reason: core::option::Option<alloc::string::String>
+impl core::fmt::Debug for xui_rs::operations::ReplicaRetirement
+pub fn xui_rs::operations::ReplicaRetirement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ResourceUsage
 pub xui_rs::ResourceUsage::current: u64
 pub xui_rs::ResourceUsage::total: u64
@@ -4718,6 +5945,10 @@ pub fn xui_rs::SensitivePayload::json(&self) -> serde_json::error::Result<serde_
 impl core::fmt::Debug for xui_rs::SensitivePayload
 pub fn xui_rs::SensitivePayload::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ServerApi<'client>
+impl xui_rs::ServerApi<'_>
+pub async fn xui_rs::ServerApi<'_>::drop_depleted_sessions(self, &str, &[alloc::string::String]) -> xui_rs::error::Result<()>
+pub async fn xui_rs::ServerApi<'_>::remote_certificate_hashes_with_sni(self, &str, &str, bool) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
+pub async fn xui_rs::ServerApi<'_>::sample(self) -> xui_rs::error::Result<xui_rs::operations::ServerSample>
 impl<'client> xui_rs::ServerApi<'client>
 pub async fn xui_rs::ServerApi<'client>::amneziawg_logs(self, u32, &str) -> xui_rs::error::Result<xui_rs::AmneziaWgLogs>
 pub async fn xui_rs::ServerApi<'client>::certificate_content_hashes(self, &str) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
@@ -4764,6 +5995,11 @@ pub async fn xui_rs::ServerApi<'client>::xray_metrics_state(self) -> xui_rs::err
 pub async fn xui_rs::ServerApi<'client>::xray_observatory(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::XrayObservatoryEntry>>
 pub async fn xui_rs::ServerApi<'client>::xray_observatory_history(self, &str, xui_rs::HistoryBucket) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::MetricPoint>>
 pub async fn xui_rs::ServerApi<'client>::xray_versions(self) -> xui_rs::error::Result<alloc::vec::Vec<alloc::string::String>>
+#[non_exhaustive] pub struct xui_rs::ServerSample
+pub xui_rs::ServerSample::sample_age_millis: core::option::Option<i64>
+pub xui_rs::ServerSample::status: xui_rs::ServerStatus
+impl core::fmt::Debug for xui_rs::operations::ServerSample
+pub fn xui_rs::operations::ServerSample::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ServerStatus
 pub xui_rs::ServerStatus::amneziawg: xui_rs::AmneziaWgStatus
 pub xui_rs::ServerStatus::app_stats: xui_rs::AppStats
@@ -4790,6 +6026,9 @@ pub xui_rs::ServerStatus::unavailable_metrics: alloc::vec::Vec<alloc::string::St
 pub xui_rs::ServerStatus::uptime: u64
 pub xui_rs::ServerStatus::xray: xui_rs::XrayStatus
 pub struct xui_rs::SettingsApi<'client>
+impl xui_rs::SettingsApi<'_>
+pub async fn xui_rs::SettingsApi<'_>::all_detailed(self) -> xui_rs::error::Result<xui_rs::operations::PanelSettingsDetails>
+pub async fn xui_rs::SettingsApi<'_>::update_detailed(self, &xui_rs::PanelSettingsUpdate, &xui_rs::operations::PanelOptions) -> xui_rs::error::Result<()>
 impl<'client> xui_rs::SettingsApi<'client>
 pub async fn xui_rs::SettingsApi<'client>::all(self) -> xui_rs::error::Result<xui_rs::PanelSettingsView>
 pub async fn xui_rs::SettingsApi<'client>::api_tokens(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::ApiTokenMetadata>>
@@ -4808,6 +6047,12 @@ pub async fn xui_rs::SettingsApi<'client>::test_wechat(self) -> xui_rs::error::R
 pub async fn xui_rs::SettingsApi<'client>::update(self, &xui_rs::PanelSettingsUpdate) -> xui_rs::error::Result<()>
 pub async fn xui_rs::SettingsApi<'client>::update_user(self, &xui_rs::UserCredentialsUpdate) -> xui_rs::error::Result<()>
 pub async fn xui_rs::SettingsApi<'client>::validate_regex(self, &str) -> xui_rs::error::Result<()>
+#[non_exhaustive] pub struct xui_rs::SharedRouting
+pub xui_rs::SharedRouting::hash: alloc::string::String
+pub xui_rs::SharedRouting::node_ids: alloc::vec::Vec<i64>
+pub xui_rs::SharedRouting::rules: serde_json::value::Value
+impl core::fmt::Debug for xui_rs::operations::SharedRouting
+pub fn xui_rs::operations::SharedRouting::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::SkippedClient
 pub xui_rs::SkippedClient::email: alloc::string::String
 pub xui_rs::SkippedClient::reason: alloc::string::String
@@ -4861,6 +6106,12 @@ pub xui_rs::SponsorList::sponsors: alloc::vec::Vec<xui_rs::Sponsor>
 pub struct xui_rs::SponsorLogo
 pub xui_rs::SponsorLogo::bytes: alloc::vec::Vec<u8>
 pub xui_rs::SponsorLogo::content_type: core::option::Option<alloc::string::String>
+#[non_exhaustive] pub struct xui_rs::SubBalancerObservatory
+pub xui_rs::SubBalancerObservatory::destination: core::option::Option<alloc::string::String>
+pub xui_rs::SubBalancerObservatory::interval: core::option::Option<alloc::string::String>
+pub xui_rs::SubBalancerObservatory::sampling: core::option::Option<i64>
+impl core::fmt::Debug for xui_rs::operations::SubBalancerObservatory
+pub fn xui_rs::operations::SubBalancerObservatory::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::SubscriptionBalancer
 pub xui_rs::SubscriptionBalancer::created_at: i64
 pub xui_rs::SubscriptionBalancer::enabled: bool
@@ -4886,6 +6137,10 @@ pub xui_rs::SubscriptionBalancerProblem::code: xui_rs::SubscriptionBalancerProbl
 pub xui_rs::SubscriptionBalancerProblem::detail: core::option::Option<alloc::string::String>
 pub xui_rs::SubscriptionBalancerProblem::inbound_ids: alloc::vec::Vec<i64>
 pub struct xui_rs::SubscriptionBalancersApi<'client>
+impl xui_rs::SubscriptionBalancersApi<'_>
+pub async fn xui_rs::SubscriptionBalancersApi<'_>::create_with_observatory(self, &xui_rs::SubscriptionBalancerInput, &xui_rs::operations::SubBalancerObservatory) -> xui_rs::error::Result<xui_rs::operations::BalancerDetails>
+pub async fn xui_rs::SubscriptionBalancersApi<'_>::list_detailed(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::BalancerDetails>>
+pub async fn xui_rs::SubscriptionBalancersApi<'_>::update_with_observatory(self, i64, &xui_rs::SubscriptionBalancerInput, &xui_rs::operations::SubBalancerObservatory) -> xui_rs::error::Result<xui_rs::operations::BalancerDetails>
 impl<'client> xui_rs::SubscriptionBalancersApi<'client>
 pub async fn xui_rs::SubscriptionBalancersApi<'client>::create(self, &xui_rs::SubscriptionBalancerInput) -> xui_rs::error::Result<xui_rs::SubscriptionBalancer>
 pub async fn xui_rs::SubscriptionBalancersApi<'client>::delete(self, i64) -> xui_rs::error::Result<()>
@@ -5108,6 +6363,19 @@ pub xui_rs::TrafficPushRequest::master_guid: alloc::string::String
 pub xui_rs::TrafficPushRequest::traffics: alloc::vec::Vec<xui_rs::inbounds::ClientTrafficUsage>
 impl xui_rs::inbounds::TrafficPushRequest
 pub fn xui_rs::inbounds::TrafficPushRequest::new(impl core::convert::Into<alloc::string::String>, alloc::vec::Vec<xui_rs::inbounds::ClientTrafficUsage>) -> Self
+#[non_exhaustive] pub struct xui_rs::TrafficSnapshotParts
+pub xui_rs::TrafficSnapshotParts::active_inbound_tree: std::collections::hash::map::HashMap<alloc::string::String, core::option::Option<alloc::vec::Vec<alloc::string::String>>>
+pub xui_rs::TrafficSnapshotParts::clients: alloc::vec::Vec<xui_rs::inbounds::NodeClientTraffic>
+pub xui_rs::TrafficSnapshotParts::inbound_traffic: alloc::vec::Vec<xui_rs::inbounds::NodeInboundTraffic>
+pub xui_rs::TrafficSnapshotParts::last_online_map: core::option::Option<xui_rs::LastOnlineByEmail>
+pub xui_rs::TrafficSnapshotParts::online_emails: alloc::vec::Vec<alloc::string::String>
+pub xui_rs::TrafficSnapshotParts::online_tree: xui_rs::ClientsByGuid
+pub xui_rs::TrafficSnapshotParts::revision: alloc::string::String
+pub xui_rs::TrafficSnapshotParts::structure: core::option::Option<xui_rs::operations::NodeSnapshotTopology>
+pub xui_rs::TrafficSnapshotParts::structure_revision: core::option::Option<alloc::string::String>
+pub xui_rs::TrafficSnapshotParts::version: u32
+impl core::fmt::Debug for xui_rs::operations::TrafficSnapshotParts
+pub fn xui_rs::operations::TrafficSnapshotParts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::TuicServerSettings
 pub xui_rs::TuicServerSettings::alpn: alloc::vec::Vec<alloc::string::String>
 pub xui_rs::TuicServerSettings::authentication_timeout: i32
@@ -5135,6 +6403,36 @@ pub xui_rs::TunInboundSettings::name: alloc::string::String
 pub xui_rs::TunInboundSettings::user_level: u32
 impl core::default::Default for xui_rs::inbounds::TunInboundSettings
 pub fn xui_rs::inbounds::TunInboundSettings::default() -> Self
+#[non_exhaustive] pub struct xui_rs::UnattachedClientAuditItem
+pub xui_rs::UnattachedClientAuditItem::classification: alloc::string::String
+pub xui_rs::UnattachedClientAuditItem::created_at: i64
+pub xui_rs::UnattachedClientAuditItem::enable: bool
+pub xui_rs::UnattachedClientAuditItem::has_pending_delete: core::option::Option<bool>
+pub xui_rs::UnattachedClientAuditItem::has_pending_replica_retirement: core::option::Option<bool>
+pub xui_rs::UnattachedClientAuditItem::has_traffic: bool
+pub xui_rs::UnattachedClientAuditItem::id: i64
+pub xui_rs::UnattachedClientAuditItem::reason: alloc::string::String
+pub xui_rs::UnattachedClientAuditItem::sync_orphaned_at: core::option::Option<i64>
+impl core::fmt::Debug for xui_rs::operations::UnattachedClientAuditItem
+pub fn xui_rs::operations::UnattachedClientAuditItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::UnattachedClientAuditReport
+pub xui_rs::UnattachedClientAuditReport::has_more: bool
+pub xui_rs::UnattachedClientAuditReport::items: alloc::vec::Vec<xui_rs::operations::UnattachedClientAuditItem>
+pub xui_rs::UnattachedClientAuditReport::next_cursor: i64
+pub xui_rs::UnattachedClientAuditReport::summary: core::option::Option<xui_rs::operations::UnattachedClientAuditSummary>
+impl core::fmt::Debug for xui_rs::operations::UnattachedClientAuditReport
+pub fn xui_rs::operations::UnattachedClientAuditReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct xui_rs::UnattachedClientAuditSummary
+pub xui_rs::UnattachedClientAuditSummary::counts_by_class: alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>
+pub xui_rs::UnattachedClientAuditSummary::counts_by_reason: alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>
+pub xui_rs::UnattachedClientAuditSummary::enabled_count: i64
+pub xui_rs::UnattachedClientAuditSummary::former_peer_tracked: i64
+pub xui_rs::UnattachedClientAuditSummary::pending_replica_retirements: i64
+pub xui_rs::UnattachedClientAuditSummary::quarantined_retirements_by_reason: alloc::collections::btree::map::BTreeMap<alloc::string::String, i64>
+pub xui_rs::UnattachedClientAuditSummary::total_unattached: i64
+pub xui_rs::UnattachedClientAuditSummary::with_traffic_count: i64
+impl core::fmt::Debug for xui_rs::operations::UnattachedClientAuditSummary
+pub fn xui_rs::operations::UnattachedClientAuditSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::UserCredentialsUpdate
 pub xui_rs::UserCredentialsUpdate::new_password: alloc::string::String
 pub xui_rs::UserCredentialsUpdate::new_username: alloc::string::String
@@ -5279,6 +6577,15 @@ pub xui_rs::XrayObservatoryEntry::last_try_time: i64
 pub xui_rs::XrayObservatoryEntry::tag: alloc::string::String
 pub xui_rs::XrayObservatoryEntry::updated_at: i64
 pub struct xui_rs::XraySettingsApi<'client>
+impl xui_rs::XraySettingsApi<'_>
+pub async fn xui_rs::XraySettingsApi<'_>::apply_master_routing(self, &str, &[serde_json::value::Value]) -> xui_rs::error::Result<xui_rs::operations::MasterRoutingAck>
+pub async fn xui_rs::XraySettingsApi<'_>::master_routing(self) -> xui_rs::error::Result<alloc::vec::Vec<xui_rs::operations::MasterRouting>>
+pub async fn xui_rs::XraySettingsApi<'_>::openvpn_preflight(self, &xui_rs::operations::OpenVpnProfile) -> xui_rs::error::Result<xui_rs::operations::OpenVpnPreflightReport>
+pub async fn xui_rs::XraySettingsApi<'_>::openvpn_status(self) -> xui_rs::error::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, xui_rs::operations::OpenVpnStatus>>
+pub async fn xui_rs::XraySettingsApi<'_>::parse_outbound_link(self, &str, bool) -> xui_rs::error::Result<xui_rs::XrayConfig>
+pub async fn xui_rs::XraySettingsApi<'_>::reconnect_openvpn(self, &str) -> xui_rs::error::Result<()>
+pub async fn xui_rs::XraySettingsApi<'_>::register_pia_with_renewal(self, &str, &str, bool) -> xui_rs::error::Result<xui_rs::PiaAccount>
+pub async fn xui_rs::XraySettingsApi<'_>::remove_master_routing(self, &str) -> xui_rs::error::Result<()>
 impl<'client> xui_rs::XraySettingsApi<'client>
 pub async fn xui_rs::XraySettingsApi<'client>::add_pia_key(self, &str) -> xui_rs::error::Result<xui_rs::PiaKey>
 pub async fn xui_rs::XraySettingsApi<'client>::balancer_status(self, &[impl core::convert::AsRef<str>]) -> xui_rs::error::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, xui_rs::BalancerStatus>>

@@ -181,6 +181,18 @@ pub enum Error {
         source: serde_json::Error,
     },
 
+    /// The panel rejected a detailed client operation with partial results.
+    /// Both this variant and [`Self::Api`] have kind [`ErrorKind::Api`].
+    #[error("panel rejected {method} with a partial client result")]
+    ClientWrite {
+        /// HTTP method used for the request.
+        method: Method,
+        /// Endpoint origin with sensitive path components removed.
+        url: Box<Url>,
+        /// Partial results to inspect before reconciling.
+        report: Box<crate::ClientWriteFailure>,
+    },
+
     /// The panel returned HTTP success with `success: false`.
     #[error("panel rejected {method} {url}: {message}")]
     Api {
@@ -274,7 +286,7 @@ pub enum Error {
     },
 
     #[cfg(feature = "events")]
-    /// The panel sent a data-frame format not used by the v3.12.0 protocol.
+    /// The panel sent a data-frame format not used by the v3.13.0 protocol.
     #[error("unexpected WebSocket {kind} frame from {url}")]
     UnexpectedWebSocketFrame {
         /// WebSocket endpoint.
@@ -305,7 +317,7 @@ impl Error {
             Self::Transport { .. } => ErrorKind::Transport,
             Self::ResponseTooLarge { .. } => ErrorKind::ResponseTooLarge,
             Self::Encode { .. } => ErrorKind::Encode,
-            Self::Api { .. } => ErrorKind::Api,
+            Self::Api { .. } | Self::ClientWrite { .. } => ErrorKind::Api,
             Self::PrivateTarget { .. } => ErrorKind::PrivateTarget,
             Self::Decode { .. } => ErrorKind::Decode,
             Self::Utf8 { .. } => ErrorKind::Utf8,
@@ -347,6 +359,7 @@ impl Error {
             | Self::SubscriptionDeviceRejected { method, .. }
             | Self::Transport { method, .. }
             | Self::ResponseTooLarge { method, .. }
+            | Self::ClientWrite { method, .. }
             | Self::Api { method, .. }
             | Self::PrivateTarget { method, .. }
             | Self::Decode { method, .. }
@@ -365,6 +378,7 @@ impl Error {
             | Self::SubscriptionDeviceRejected { url, .. }
             | Self::Transport { url, .. }
             | Self::ResponseTooLarge { url, .. }
+            | Self::ClientWrite { url, .. }
             | Self::Api { url, .. }
             | Self::PrivateTarget { url, .. }
             | Self::Decode { url, .. }

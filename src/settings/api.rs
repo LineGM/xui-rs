@@ -34,7 +34,8 @@ impl<'client> SettingsApi<'client> {
         Self { client }
     }
 
-    /// Returns the complete browser-safe panel settings view.
+    /// Returns the browser-safe base settings and secret-presence flags.
+    /// Use [`Self::all_detailed`] for traffic alerts, inbound ordering and manual HWID import.
     pub async fn all(self) -> Result<PanelSettingsView> {
         self.post_object("all", None::<&()>).await
     }
@@ -65,9 +66,15 @@ impl<'client> SettingsApi<'client> {
         self.post_object("factoryDefaults", None::<&()>).await
     }
 
-    /// Replaces all persisted panel settings.
+    /// Replaces the base settings while preserving the four extended preferences.
+    ///
+    /// Reads the current options from `setting/all` before sending `setting/update`.
+    /// An unsuccessful or incomplete read prevents the write. Other writers can
+    /// change the panel between these requests. For an explicit replacement in
+    /// one call, supply all four options to [`Self::update_detailed`].
     pub async fn update(self, update: &PanelSettingsUpdate) -> Result<()> {
-        self.post_empty("update", Some(update)).await
+        self.update_detailed(update, &crate::PanelOptions::default())
+            .await
     }
 
     /// Validates a Go regular expression with the panel runtime.
@@ -831,4 +838,210 @@ fn encode_optional_json<T: Serialize + ?Sized>(
 
 fn segment(value: &str) -> String {
     utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
+}
+
+impl XraySettingsApi<'_> {
+    /// Read routing layers applied by managing panels.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn master_routing(self) -> Result<Vec<crate::MasterRouting>> {
+        self.get_object("masterRouting").await
+    }
+
+    /// Apply the routing layer for one master on a managed node.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn apply_master_routing(
+        self,
+        master_guid: &str,
+        rules: &[Value],
+    ) -> Result<crate::MasterRoutingAck> {
+        let path = "panel/api/xray/masterRouting";
+        let response = self
+            .client
+            .execute_master(
+                path,
+                master_guid,
+                &serde_json::json!({"masterGuid":master_guid,"rules":rules}),
+                crate::client::Rejection::Standard,
+            )
+            .await?;
+        required_object(self.client, Method::POST, path, response)
+    }
+
+    /// Remove one stored master routing layer.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn remove_master_routing(self, master_guid: &str) -> Result<()> {
+        self.client
+            .execute_form::<Value, _>(
+                Method::POST,
+                "panel/api/xray/masterRouting/remove",
+                &[("masterGuid", master_guid)],
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// Inspect the profile on a panel with experimental `OpenVPN` support enabled.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn openvpn_preflight(
+        self,
+        profile: &crate::OpenVpnProfile,
+    ) -> Result<crate::OpenVpnPreflightReport> {
+        let path = "panel/api/xray/openvpnPreflight";
+        let response = self
+            .client
+            .execute(
+                Method::POST,
+                path,
+                Some(profile),
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        required_object(self.client, Method::POST, path, response)
+    }
+
+    /// Read `OpenVPN` states by outbound tag.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn openvpn_status(self) -> Result<BTreeMap<String, crate::OpenVpnStatus>> {
+        self.get_object("openvpnStatus").await
+    }
+
+    /// Explicitly reconnect the selected `OpenVPN` outbound.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn reconnect_openvpn(self, tag: &str) -> Result<()> {
+        self.client
+            .execute_form::<Value, _>(
+                Method::POST,
+                "panel/api/xray/reconnectOpenVPN",
+                &[("tag", tag)],
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// Parse a sensitive outbound link, optionally accepting proxy imports.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn parse_outbound_link(self, link: &str, include_proxy: bool) -> Result<XrayConfig> {
+        self.post_form_object(
+            "parseOutboundLink",
+            &[
+                ("link", link),
+                ("includeProxy", if include_proxy { "true" } else { "false" }),
+            ],
+        )
+        .await
+    }
+
+    /// Register PIA credentials and explicitly choose automatic renewal.
+    ///
+    /// The panel requires `NODE_TOKEN_ENCRYPTION` when `auto_renew` is true
+    /// so it can store the password encrypted and renew the 24-hour token.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn register_pia_with_renewal(
+        self,
+        username: &str,
+        password: &str,
+        auto_renew: bool,
+    ) -> Result<PiaAccount> {
+        self.integration(
+            "pia",
+            "reg",
+            Some(&[
+                ("username", username),
+                ("password", password),
+                ("autoRenew", if auto_renew { "true" } else { "false" }),
+            ]),
+        )
+        .await
+    }
+}
+
+impl SettingsApi<'_> {
+    /// Read the panel settings and the additional alert, ordering and HWID options.
+    ///
+    /// # Errors
+    /// Returns an error on rejection, transport failure or an invalid response.
+    pub async fn all_detailed(self) -> Result<crate::PanelSettingsDetails> {
+        self.post_object("all", None::<&()>).await
+    }
+
+    /// Replace the base settings and apply explicit extended preferences.
+    ///
+    /// A complete set of options requires only the update request. If any field
+    /// is absent, read current preferences once and fill only the missing fields.
+    /// Explicit zero, false and empty strings are sent unchanged.
+    ///
+    /// # Errors
+    /// Returns an error if the panel rejects a request, a response is invalid,
+    /// transport fails or a required preference cannot be read. An unsuccessful
+    /// preliminary read prevents the update.
+    pub async fn update_detailed(
+        self,
+        update: &PanelSettingsUpdate,
+        extra: &crate::PanelOptions,
+    ) -> Result<()> {
+        #[derive(Serialize)]
+        struct Body<'a> {
+            #[serde(flatten)]
+            base: &'a PanelSettingsUpdate,
+            #[serde(flatten)]
+            extra: &'a crate::PanelOptions,
+        }
+        // Keep the read and replacement together across clones of this client.
+        let _guard = self.client.lock_settings_update().await;
+        let mut options = extra.clone();
+        if !complete_options(&options) {
+            let current: crate::PanelOptions = self.post_object("all", None::<&()>).await?;
+            options.client_traffic_alert_mb = options
+                .client_traffic_alert_mb
+                .or(current.client_traffic_alert_mb);
+            options.client_traffic_alert_minutes = options
+                .client_traffic_alert_minutes
+                .or(current.client_traffic_alert_minutes);
+            options.inbound_list_order = options.inbound_list_order.or(current.inbound_list_order);
+            options.sub_hwid_manual_import_on_page = options
+                .sub_hwid_manual_import_on_page
+                .or(current.sub_hwid_manual_import_on_page);
+            if !complete_options(&options) {
+                let path = format!("{SETTINGS_ROOT}/all");
+                return Err(Error::Decode {
+                    method: Method::POST,
+                    url: Box::new(self.client.endpoint(&path)?),
+                    source: serde::de::Error::custom("incomplete panel preferences"),
+                });
+            }
+        }
+        self.post_empty(
+            "update",
+            Some(&Body {
+                base: update,
+                extra: &options,
+            }),
+        )
+        .await
+    }
+}
+
+fn complete_options(options: &crate::PanelOptions) -> bool {
+    options.client_traffic_alert_mb.is_some()
+        && options.client_traffic_alert_minutes.is_some()
+        && options.inbound_list_order.is_some()
+        && options.sub_hwid_manual_import_on_page.is_some()
 }
