@@ -40,5 +40,11 @@ documents network history metrics, and marks sponsors as anonymous.
 
 Some response schemas are deliberately broad. Consult the controllers for
 peer move envelopes, replica outcomes and the audit cursor. A successful
-write can return a null object. The MCP GET route returns 405 when enabled
-and 404 when disabled. It does not open an event stream.
+write can return a null object. An authenticated MCP GET returns 405 when
+enabled. A 404 can also hide the endpoint from anonymous callers. Check the
+setting separately. The route does not open an event stream.
+
+The ordinary admin scope excludes the seven peer operations listed in
+`allPanelApiExcept`. The peer controller uses a separate authorization
+check for node-sync and node-admin identities, including verified mTLS.
+The authentication fixture lists peer routes explicitly under both scopes.

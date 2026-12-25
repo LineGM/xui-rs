@@ -9,7 +9,7 @@ A verified bearer token skips CSRF. Its scope controls the routes it can use.
 
 | Scope | Granted access |
 | --- | --- |
-| `Admin` | Panel API operations, including MCP when enabled in settings |
+| `Admin` | Panel API operations except the inbound move peer protocol, including MCP when enabled |
 | `Monitor` | Server status, metric/history, version, and node history reads |
 | `NodeSync` | Inbound synchronization, traffic snapshots and counters, selected client mutations, Xray restart, host list, and node topology |
 | `NodeAdmin` | The node-sync operations plus `inbounds/summary`, a master-routing push and direct `server/updatePanel` and `setting/restartPanel` |
@@ -94,5 +94,8 @@ replica retirement and depleted-session cutoff. A binding probe is a
 conditional GET with `deleteBinding` and `X-3x-Master-Push: 1`. Node-admin
 additionally permits the summary and master-routing push. Peer moves require
 a node-sync or node-admin identity. A browser session or general admin token
-alone cannot authorize the peer protocol. An authenticated GET probe of the
-stateless MCP endpoint returns 405 when enabled and 404 when disabled.
+alone cannot authorize the peer protocol. A GET probe of the stateless MCP
+endpoint observes HTTP 405 when enabled for the authenticated caller.
+HTTP 404 is ambiguous. Missing credentials, an incorrect path or a disabled
+endpoint can each produce it. Verify the setting with authenticated
+`settings().all()` before reporting MCP as disabled.

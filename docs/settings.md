@@ -3,7 +3,7 @@
 3x-ui v3.13.0 splits this surface between `SettingController` and
 `XraySettingController`. `Client::settings()` covers the 17 panel-settings,
 credential, notification, and API-token routes. `Client::xray_settings()`
-covers all 26 Xray settings and integration routes. All 43 operations are
+covers all 33 Xray settings and integration routes. All 50 operations are
 documented by the tagged OpenAPI and independently pinned from the Go routers.
 
 ## Full-replacement panel settings
@@ -14,17 +14,18 @@ security, subscription, and LDAP groups. Serde flattens the groups back to the
 exact lower-camel 3x-ui body, including acronym spellings such as
 `trustedProxyCIDRs`, `tgBotAPIServer`, `subURI`, and `ldapDefaultTotalGB`.
 
-Always fetch `settings().all()` before editing an existing deployment. Starting
-from `PanelSettings::default()` would deliberately send zero/blank values as a
-full replacement and is only suitable when every required value is filled in.
+Fetch `settings().all_detailed()` before editing an existing deployment.
+Pass the returned options back with the replacement. The simpler `all()`
+and `update()` pair omits traffic alert thresholds, inbound ordering and
+manual HWID import. A replacement can reset omitted fields to zero or blank.
 
 ```rust
 use xui_rs::{Client, PanelSettingsUpdate};
 async fn example(client: &Client) -> xui_rs::Result<()> {
-    let view = client.settings().all().await?;
-    let mut update = PanelSettingsUpdate::new(view.settings);
+    let current = client.settings().all_detailed().await?;
+    let mut update = PanelSettingsUpdate::new(current.view.settings);
     update.settings.display.page_size = 100;
-    client.settings().update(&update).await?;
+    client.settings().update_detailed(&update, &current.options).await?;
     Ok(())
 }
 ```

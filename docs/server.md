@@ -1,6 +1,6 @@
 # Server and Xray API
 
-`Client::server()` covers all 41 routes registered and documented by the 3x-ui
+`Client::server()` covers all 42 routes registered and documented by the 3x-ui
 v3.13.0 server controller.
 
 | Area | SDK methods |

@@ -98,7 +98,6 @@ async fn live_cookie_http_and_websocket_smoke() -> TestResult {
         csrf.expose() != client.auth().csrf_token().await?.expose(),
         "login did not rotate the pre-authentication CSRF token",
     )?;
-    check_panel_reads(&client).await?;
     client.server().network_interfaces().await?;
     client
         .server()
@@ -120,6 +119,7 @@ async fn live_cookie_http_and_websocket_smoke() -> TestResult {
     )?;
 
     let status = wait_for_server_status(&client).await?;
+    check_panel_reads(&client).await?;
     require(
         normalized_version(&status.panel_version) == normalized_version(&config.expected_version),
         format!(
@@ -212,6 +212,7 @@ async fn live_token_and_inbound_round_trip_with_cleanup() -> TestResult {
         bearer.settings().all().await?;
         wait_for_server_status(&bearer).await?;
         check_disabled_token(&client, &bearer, token_id).await?;
+        check_peer_identity(&bearer, false).await?;
 
         let inbound = live_inbound_config();
 
@@ -548,7 +549,8 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     )?;
     let config = LiveConfig::from_env()?;
     let client = config.authenticated_client().await?;
-    let mut settings = client.settings().all().await?.settings;
+    let details = client.settings().all_detailed().await?;
+    let mut settings = details.view.settings;
     let original_mcp_enabled = settings.security.mcp_enable;
     if !original_mcp_enabled {
         require(
@@ -559,10 +561,18 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     settings.security.mcp_enable = true;
     client
         .settings()
-        .update(&xui_rs::PanelSettingsUpdate::new(settings.clone()))
+        .update_detailed(
+            &xui_rs::PanelSettingsUpdate::new(settings.clone()),
+            &details.options,
+        )
         .await?;
 
     let outcome = async {
+        let anonymous = config.client()?;
+        require(
+            anonymous.mcp().probe_get().await?.as_u16() == 404,
+            "anonymous GET must not reveal that MCP is enabled",
+        )?;
         let mcp = client.mcp().with_toolsets(&[xui_rs::McpToolset::Server]);
         require(
             mcp.probe_get().await?.as_u16() == 405,
@@ -625,7 +635,7 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     settings.security.mcp_enable = original_mcp_enabled;
     let restored = client
         .settings()
-        .update(&xui_rs::PanelSettingsUpdate::new(settings))
+        .update_detailed(&xui_rs::PanelSettingsUpdate::new(settings), &details.options)
         .await
         .map_err(Into::into);
     outcome.and(restored)
@@ -654,6 +664,7 @@ async fn check_live_token_scope(
                 && capabilities.contains(&xui_rs::NodeCapability::TrafficSnapshotV1),
             "panel did not advertise its node transport capabilities",
         )?;
+        check_peer_identity(&scoped, scope != ApiTokenScope::Monitor).await?;
         let snapshot = scoped.inbounds().traffic_snapshot(None).await;
         if scope == ApiTokenScope::Monitor {
             require(
@@ -904,4 +915,16 @@ async fn check_panel_reads(client: &Client) -> TestResult {
     client.clients().unattached_audit(0, 10, true).await?;
     client.subscription_balancers().list_detailed().await?;
     Ok(())
+}
+
+async fn check_peer_identity(client: &Client, allowed: bool) -> TestResult {
+    let identity = client.inbound_move_peer().identity().await;
+    if allowed {
+        require(!identity?.guid.is_empty(), "peer GUID was empty")
+    } else {
+        require(
+            identity.is_err_and(|error| error.kind() == ErrorKind::Forbidden),
+            "non-peer credential accessed the move protocol",
+        )
+    }
 }

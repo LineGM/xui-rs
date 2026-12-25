@@ -366,10 +366,15 @@ struct RpcRequest<P> {
 }
 
 impl McpApi<'_> {
-    /// Probe the stateless MCP transport. The tagged panel returns HTTP 405 when enabled and 404 when disabled. No SSE stream is opened.
+    /// Observe the HTTP status of a stateless MCP GET without opening a stream.
+    ///
+    /// HTTP 405 means GET is unsupported. HTTP 404 is ambiguous. A missing
+    /// session, a wrong base path or a disabled endpoint can all produce it.
+    /// Verify the setting separately with an authenticated [`crate::SettingsApi::all`]
+    /// call before concluding that MCP is disabled.
     ///
     /// # Errors
-    /// Returns an error on rejection, transport failure or an invalid response.
+    /// Returns an error for any other status (including 401 and 403) or transport failure.
     pub async fn probe_get(&self) -> Result<reqwest::StatusCode> {
         match self
             .client

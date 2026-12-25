@@ -5,11 +5,55 @@
     "internal/web/middleware/security.go",
     "internal/web/session/session.go",
     "internal/web/middleware/config_envelope.go",
-    "internal/util/wirecodec/wirecodec.go"
+    "internal/util/wirecodec/wirecodec.go",
+    "internal/web/controller/inbound_move_peer.go"
   ],
   "scopes": {
     "admin": {
-      "allPanelApi": true
+      "allPanelApiExcept": [
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/apply"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/enroll"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/inboundMovePeer/identity"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/preflight"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/recoveryStatus"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/reserve"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/status"
+        }
+      ]
     },
     "monitor": {
       "allowed": [
@@ -287,6 +331,48 @@
             "get"
           ],
           "path": "/panel/api/hosts/list"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/apply"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/enroll"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/inboundMovePeer/identity"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/preflight"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/recoveryStatus"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/reserve"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/status"
         }
       ],
       "conditional": [
@@ -328,6 +414,48 @@
             "post"
           ],
           "path": "/panel/api/xray/masterRouting"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/apply"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/enroll"
+        },
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/inboundMovePeer/identity"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/preflight"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/recoveryStatus"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/reserve"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/inboundMovePeer/status"
         }
       ]
     }
