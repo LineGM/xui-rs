@@ -41,8 +41,23 @@ jobs:
           python3 scripts/check-release.py
           python3 scripts/test-release.py
       - name: Check formatting
+        id: format
         run: cargo fmt --all -- --check
+      - name: Prepare formatting patch
+        if: failure() && steps.format.outcome == 'failure'
+        run: |
+          cargo fmt --all
+          git diff --binary -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
+          git apply -R "$RUNNER_TEMP/rustfmt.patch"
+      - name: Retain formatting patch
+        if: failure() && steps.format.outcome == 'failure'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rustfmt-${{ github.sha }}
+          path: ${{ runner.temp }}/rustfmt.patch
+          retention-days: 2
       - name: Lint all targets
+        if: success() || (failure() && steps.format.outcome == 'failure')
         run: |
           cargo clippy --locked --all-targets --all-features -- -D warnings
           cargo clippy --locked --all-targets --no-default-features -- -D warnings
