@@ -110,6 +110,12 @@
           "methods": [
             "get"
           ],
+          "path": "/panel/api/inbounds/catalog"
+        },
+        {
+          "methods": [
+            "get"
+          ],
           "path": "/panel/api/inbounds/trafficSnapshot"
         },
         {
@@ -134,6 +140,12 @@
           "methods": [
             "post"
           ],
+          "path": "/panel/api/inbounds/{id}/guardedRemark"
+        },
+        {
+          "methods": [
+            "post"
+          ],
           "path": "/panel/api/inbounds/{id}/subSortIndex"
         },
         {
@@ -150,9 +162,16 @@
         },
         {
           "methods": [
-            "post"
+            "post",
+            "delete"
           ],
           "path": "/panel/api/clients/del"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/clients/retireReplica"
         },
         {
           "methods": [
@@ -171,6 +190,12 @@
             "post"
           ],
           "path": "/panel/api/clients/update"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/server/dropDepletedSessions"
         },
         {
           "methods": [
@@ -263,11 +288,29 @@
           ],
           "path": "/panel/api/hosts/list"
         }
+      ],
+      "conditional": [
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/clients/get",
+          "query": "deleteBinding",
+          "headers": {
+            "X-3x-Master-Push": "1"
+          }
+        }
       ]
     },
     "node-admin": {
       "inherits": "node-sync",
       "allowed": [
+        {
+          "methods": [
+            "get"
+          ],
+          "path": "/panel/api/inbounds/summary"
+        },
         {
           "methods": [
             "post"
@@ -279,6 +322,12 @@
             "post"
           ],
           "path": "/panel/api/setting/restartPanel"
+        },
+        {
+          "methods": [
+            "post"
+          ],
+          "path": "/panel/api/xray/masterRouting"
         }
       ]
     }
@@ -304,7 +353,17 @@
       "awg-kernel",
       "preserve-client-traffic",
       "wg-devices",
-      "traffic-snapshot-v1"
-    ]
+      "traffic-snapshot-v1",
+      "traffic-snapshot-structure-parts-v1",
+      "client-delete-outcome-v1",
+      "bound-client-delete-v1",
+      "conditional-replica-retire-v1",
+      "scoped-inbound-remark-v1",
+      "depletion-cutoff-v1",
+      "master-routing-v1",
+      "protobuf-v1"
+    ],
+    "masterGuidHeader": "X-3x-Master-Guid",
+    "snapshotPartTokenHeader": "X-3x-Snapshot-Part-Token"
   }
 }

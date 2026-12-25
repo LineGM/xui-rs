@@ -70,7 +70,7 @@ def check_spec(folder, version, script):
         return one(rf"^\| {re.escape(name)} \| `([^`]+)` \|$", pin, name)
 
     exact("upstream", field("Release"), f"v{version}")
-    exact("source commit", field("Commit"), "0ed4e0355cf1fe94a396d60cb637745a2ded28ec")
+    exact("source commit", field("Commit"), "522ad1e4b1da642e3acb3c22af0e920b585ca5ce")
     exact("source path", field("OpenAPI source"), "docs/public/openapi.json")
     digest = field("GHCR image index")
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "Invalid image digest")
@@ -86,9 +86,12 @@ def check_spec(folder, version, script):
     exact("spec checksums", actual, manifest)
     source = folder / f"{prefix}openapi.json"
     exact("OpenAPI checksum", hashlib.sha256(source.read_bytes()).hexdigest(), field("OpenAPI SHA-256"))
-    paths = json.loads(source.read_bytes())["paths"]
+    document = json.loads(source.read_bytes())
+    paths = document["paths"]
+    exact("OpenAPI path count", len(paths), 251)
+    exact("OpenAPI schema count", len(document["components"]["schemas"]), 133)
     documented = {(m, path) for path, operations in paths.items() for m in METHODS & operations.keys()}
-    exact("OpenAPI operation count", len(documented), 224)
+    exact("OpenAPI operation count", len(documented), 268)
     websocket = json.loads((folder / f"{prefix}websocket-contract.json").read_bytes())
     route = websocket["route"]
     upgrade = (route["method"], route["path"])
@@ -135,7 +138,7 @@ def main():
     version, body = validate(ROOT, args.tag, args.live_version)
     if args.notes:
         args.notes.write_text(body, encoding="utf-8", newline="\n")
-    print(f"Verified xui-rs {version} against 3x-ui v{version}: 224 operations and 5 source routes")
+    print(f"Verified xui-rs {version} against 3x-ui v{version}: 268 operations and 5 source routes")
 
 
 if __name__ == "__main__":

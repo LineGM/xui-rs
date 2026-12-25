@@ -115,6 +115,10 @@
       "method": "get",
       "path": "/sponsors/logo/{name}",
       "openapi": false
+    },
+    {
+      "method": "get",
+      "path": "/panel/api/mcp"
     }
   ]
 }

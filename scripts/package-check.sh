@@ -81,8 +81,8 @@ for required in \
     src/lib.rs \
     tests/public_api.rs \
     tests/live.rs \
-    spec/3x-ui-v3.12.0.openapi.json \
-    spec/3x-ui-v3.12.0.authentication-contract.json \
+    spec/3x-ui-v3.13.0.openapi.json \
+    spec/3x-ui-v3.13.0.authentication-contract.json \
     api/public-api.txt \
     docs/api-stability.md \
     docs/clients.md \

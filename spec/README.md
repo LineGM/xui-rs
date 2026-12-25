@@ -3,14 +3,14 @@
 | Item | Pinned value |
 | --- | --- |
 | Repository | `MHSanaei/3x-ui` |
-| Release | `v3.12.0` |
-| Commit | `0ed4e0355cf1fe94a396d60cb637745a2ded28ec` |
+| Release | `v3.13.0` |
+| Commit | `522ad1e4b1da642e3acb3c22af0e920b585ca5ce` |
 | OpenAPI source | `docs/public/openapi.json` |
-| OpenAPI SHA-256 | `5fb87c79381d1be03a3d8b0e85dceb32af03bec1a3c61ffadf0f728e8cc03fbd` |
-| Documented HTTP operations | 224, including the WebSocket upgrade |
-| GHCR image index | `sha256:5c7afa4188dcc2220b3f8a19993b0a8c8f9ff1804803259d3dad2595bc7c9ed5` |
+| OpenAPI SHA-256 | `aa5fe669d667ecb8a6f0433de58e62d8c9afe32ac8f5a92cafaf6ba777522bf1` |
+| Documented HTTP operations | 268, including the WebSocket upgrade |
+| GHCR image index | `sha256:d67f2c5eaf7e7fb137541cb747ff4879393558dc48c8d8746d085ea151c052b2` |
 
-`3x-ui-v3.12.0.openapi.json` is copied verbatim from the tagged source.
+`3x-ui-v3.13.0.openapi.json` is copied verbatim from the tagged source.
 The per-domain inventories were checked against the tagged Go router groups.
 The actual subscription controller adds four conditional GET and HEAD alias
 operations for `/mihomo/{subid}` and `/clash-legacy/{subid}`. These aliases
@@ -31,23 +31,14 @@ The authentication contract records the Go allowlists for all four token
 scopes, session rotation, node mTLS precedence, and capability and envelope
 headers. Scope restrictions are exercised against the tagged panel.
 
-## OpenAPI discrepancies in 3x-ui v3.12.0
+## Contract notes
 
-The OpenAPI snapshot preserves the tagged bytes and SHA-256. The SDK follows
-the tagged implementation for the discrepancies reported upstream in
-[3x-ui issue #7520](https://github.com/MHSanaei/3x-ui/issues/7520).
+[Upstream PR #7522](https://github.com/MHSanaei/3x-ui/pull/7522) addresses
+[issue #7520](https://github.com/MHSanaei/3x-ui/issues/7520). The tagged spec
+uses boolean Incy detection, nullable external link and snapshot objects,
+documents network history metrics, and marks sponsors as anonymous.
 
-- `AllSetting.subIncyAppAutoDetect` and `AllSettingView.subIncyAppAutoDetect`
-  are booleans. When enabled, the panel uses the request's user agent to detect
-  Incy and apply its headers. The empty-string omission rule applies to the
-  individual string directives.
-- `BulkAdjustResult.externalLinks` and `NodeTrafficSnapshotV1.structure` are
-  optional object fields. The Go responses omit them when inapplicable. The
-  SDK also accepts explicit `null`. In OpenAPI 3.0, `nullable` beside `allOf`
-  without a local `type` does not permit null. An `anyOf` with the existing
-  reference and a separate null-only branch expresses both alternatives.
-- The node history route accepts `cpu`, `mem`, `netUp`, and `netDown`.
-  The tagged metric description lists only the first two.
-- `GET /sponsors` is anonymous. Its operation has no `security: []` override
-  in the tagged OpenAPI, so a client generator may incorrectly inherit the
-  global bearer and cookie authentication requirements.
+Some response schemas are deliberately broad. Consult the controllers for
+peer move envelopes, replica outcomes and the audit cursor. A successful
+write can return a null object. The MCP GET route returns 405 when enabled
+and 404 when disabled. It does not open an event stream.
