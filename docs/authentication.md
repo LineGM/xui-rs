@@ -1,7 +1,7 @@
 # Authentication design
 
 xui-rs supports API tokens, cookie sessions, and node mutual TLS for 3x-ui
-v3.12.0.
+v3.13.0.
 
 ## API tokens and node certificates
 
@@ -12,14 +12,14 @@ A verified bearer token skips CSRF. Its scope controls the routes it can use.
 | `Admin` | Panel API operations, including MCP when enabled in settings |
 | `Monitor` | Server status, metric/history, version, and node history reads |
 | `NodeSync` | Inbound synchronization, traffic snapshots and counters, selected client mutations, Xray restart, host list, and node topology |
-| `NodeAdmin` | The node-sync operations plus direct `server/updatePanel` and `setting/restartPanel` |
+| `NodeAdmin` | The node-sync operations plus `inbounds/summary`, a master-routing push and direct `server/updatePanel` and `setting/restartPanel` |
 
 `ClientBuilder::node_tls_identity` loads a client chain and private key for
 the node HTTPS API. Supply the panel server's private CA bundle as the second
 argument when needed. The SDK keeps certificate-authenticated requests on
 the configured endpoint by rejecting redirects. Upstream treats a verified
 certificate as node-sync unless it also verifies a node-admin bearer token.
-[3x-ui API authentication and scope allowlists](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/controller/api.go)
+[3x-ui API authentication and scope allowlists](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/controller/api.go)
 
 Invalid or disabled bearer tokens can produce HTTP 401. Missing credentials
 and wrong base paths can also surface as HTTP 404. The NodeSync scope allows
@@ -54,14 +54,14 @@ API calls and panel requests authenticated with node mTLS skip this recovery.
 If the refresh fails, the dispatcher returns that error without resending the
 write. A second 403 ends the operation. There is no exactly-once guarantee.
 
-For the pinned v3.12.0 `bulkAdjust` route, the built-in CSRF, domain-validation,
+For the pinned v3.13.0 `bulkAdjust` route, the built-in CSRF, domain-validation,
 and token-scope middleware reject requests before the mutation handler runs.
 The handler reports service failures through API envelopes. A reverse proxy
 or modified server may generate HTTP 403 after a mutation.
-See the tagged [CSRF middleware](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/middleware/security.go),
-[domain validator](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/middleware/domainValidator.go),
-[API middleware registration](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/controller/api.go),
-and [client controller](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/controller/client.go).
+See the tagged [CSRF middleware](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/middleware/security.go),
+[domain validator](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/middleware/domainValidator.go),
+[API middleware registration](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/controller/api.go),
+and [client controller](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/controller/client.go).
 
 Transport errors, timeouts, HTTP 429 or 5xx, response-reading, decoding and
 API-envelope failures do not trigger another SDK-dispatcher attempt. The outcome
@@ -76,7 +76,7 @@ including domain/path/secure/expiry rules. See [the event-stream guide](events.m
 
 ## Upstream references
 
-This design is based on the v3.12.0 implementations in:
+This design is based on the v3.13.0 implementations in:
 
 - `internal/web/controller/index.go`
 - `internal/web/controller/api.go`
@@ -84,3 +84,15 @@ This design is based on the v3.12.0 implementations in:
 - `internal/web/session/csrf.go`
 - `internal/web/session/session.go`
 - `internal/web/controller/websocket.go`
+
+## Scoped operations
+
+Consult the [contract map](panel-contract.md) and the tagged allowlist in
+[the authentication fixture](../spec/3x-ui-v3.13.0.authentication-contract.json).
+Node-sync also allows the catalog, guarded remarks, record-bound deletion,
+replica retirement and depleted-session cutoff. A binding probe is a
+conditional GET with `deleteBinding` and `X-3x-Master-Push: 1`. Node-admin
+additionally permits the summary and master-routing push. Peer moves require
+a node-sync or node-admin identity. A browser session or general admin token
+alone cannot authorize the peer protocol. An authenticated GET probe of the
+stateless MCP endpoint returns 405 when enabled and 404 when disabled.

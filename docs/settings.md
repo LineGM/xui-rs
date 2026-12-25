@@ -1,6 +1,6 @@
 # Panel and Xray settings APIs
 
-3x-ui v3.12.0 splits this surface between `SettingController` and
+3x-ui v3.13.0 splits this surface between `SettingController` and
 `XraySettingController`. `Client::settings()` covers the 17 panel-settings,
 credential, notification, and API-token routes. `Client::xray_settings()`
 covers all 26 Xray settings and integration routes. All 43 operations are
@@ -42,7 +42,7 @@ tokens. `create_api_token()` accepts `ApiTokenCreateRequest` with a typed
 admin, monitor, or node-sync scope and optional expiry, then returns
 `CreatedApiToken`; copy its token to secure storage immediately because the
 panel shows it only once. Delete and enable operations require the expected
-scope, matching v3.12.0's confused-deputy protection. `Debug` never prints the
+scope, matching v3.13.0's confused-deputy protection. `Debug` never prints the
 token.
 
 SMTP testing is an intentional exception to the normal 3x-ui envelope: an
@@ -94,7 +94,7 @@ Outbound subscription create/update inputs include `user_agent`; use
 `parse_outbound_subscription_with_user_agent` for previews with the same header.
 Xray settings snapshots include typed `geodata_sources` presets.
 
-## 3.12.0 settings
+## 3.13.0 settings
 
 The round-trip model includes 203 persisted setting fields. WeChat webhook URLs
 and tokens are redacted in browser views and debug formatting. Their explicit
@@ -112,4 +112,20 @@ Reconnect using the effective settings. For Xray v26.11.9, check geodata
 schedules and private-range outbound destinations before applying a document.
 Validation failure can leave the prior configuration running with a nonempty
 status error. A private-target diagnostic is exposed as `ErrorKind::PrivateTarget`.
-See the [panel release notes](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0).
+See the [panel release notes](https://github.com/MHSanaei/3x-ui/releases/tag/v3.13.0).
+
+## Routing and runtime diagnostics
+
+`all_detailed` returns the settings view with traffic alerts, inbound ordering
+and manual HWID import preferences. Keep its options with the full replacement
+passed to `update_detailed`. The Xray settings endpoint wraps JSON in a string.
+Edit the retained template and preserve unknown fields, including direct address
+fields in outbound settings. Runtime subscription outbounds stay separate.
+`parse_outbound_link` returns the outbound object and accepts an explicit
+proxy-import choice. Keep links, OpenVPN profiles and parsed documents private.
+
+Check `openvpn_preflight` findings and truncation before use. The experimental
+feature may be disabled. Read `openvpn_status` by tag. Only an explicit
+`reconnect_openvpn` request restarts a connection. Balancer observatory
+configuration is encoded once as JSON in the form field. Supply it explicitly
+when replacing a balancer. PIA registration can opt in to automatic renewal.

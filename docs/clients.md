@@ -1,7 +1,7 @@
 # Client API
 
 `Client::clients()` covers all 62 routes registered and documented by the
-v3.12.0 client and group controllers.
+v3.13.0 client and group controllers.
 
 | Area | SDK methods |
 |---|---|
@@ -48,7 +48,7 @@ millisecond, plus 30 periods of 86,400,000 ms. It does not consult the
 old expiry or local calendar. See [create_client](../examples/create_client.rs).
 
 Use [renew_client](../examples/renew_client.rs) to extend a stored term.
-For `add_days: 30`, v3.12.0 adds 2,592,000,000 to a positive timestamp
+For `add_days: 30`, v3.13.0 adds 2,592,000,000 to a positive timestamp
 (even an expired one), subtracts that amount from a negative delay, and
 skips unlimited expiry. Check whether a formerly expired client is now
 active. Do not infer this from the adjustment count.
@@ -66,7 +66,7 @@ first occurrence of each ID. Without `--apply` it sends no requests. With a
 bearer token it sends one create. A successful `node_pending` response means
 the panel saved the change. Wait for node synchronization.
 
-The [tagged controller](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/controller/client.go#L265-L287)
+The [tagged controller](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/controller/client.go#L265-L287)
 can return a failure after committing a subset of attachments. A timeout or
 lost response also leaves the outcome uncertain. Read `clients().get(email)`
 and compare `ClientDetails.inbound_ids` as a set with the requested IDs.
@@ -87,7 +87,7 @@ creates an enabled client with unlimited quota and lets the server generate the
 protocol credential appropriate for each target inbound. The writable fields
 cover VMess/VLESS, Trojan, Shadowsocks, Hysteria, WireGuard, MTProto,
 per-inbound allowed IPs and forwarded ports, HWID limits, and the expanded
-v3.12.0 traffic-reset policy.
+v3.13.0 traffic-reset policy.
 
 `ClientRecord` is the canonical database-backed response. The different types
 are deliberate: for example, writable WireGuard `allowedIPs` is an array while
@@ -99,7 +99,7 @@ A newly constructed configuration includes defaults that can overwrite
 stored values. Both `patch_on_inbounds` and `update_on_inbounds` support an
 attachment filter.
 
-`update_on_inbounds` sends the v3.12.0 `inboundIds` query filter when only
+`update_on_inbounds` sends the v3.13.0 `inboundIds` query filter when only
 selected attachments should have their settings JSON rewritten. Canonical
 record fields such as group and enabled state remain global; an empty filter
 has the server's ordinary unfiltered-update meaning.
@@ -142,14 +142,14 @@ expiry time, and name prefix when calling `set_external_links()`.
 
 ### Bulk adjustment retries and partial results
 
-In 3x-ui v3.12.0, `bulk_adjust` trims surrounding whitespace from emails,
+In 3x-ui v3.13.0, `bulk_adjust` trims surrounding whitespace from emails,
 discards empty entries, and removes exact duplicates within one request.
 Deduplication is case-sensitive; it does not combine differently cased emails.
 The SDK sends the supplied list unchanged. This request-local deduplication
 does not make separate calls idempotent: repeating `add_days` or `add_bytes`
 can apply the increment again. The endpoint provides no idempotency key.
-These rules come from the tagged [bulk-adjust service](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/service/client_bulk.go)
-and [email helpers](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/service/inbound_util.go).
+These rules come from the tagged [bulk-adjust service](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/service/client_bulk.go)
+and [email helpers](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/service/inbound_util.go).
 
 An adjustment is not an atomic transaction across every client and attachment.
 Inspect both `adjusted` and `skipped`, even after a successful response. A
@@ -157,7 +157,7 @@ Inspect both `adjusted` and `skipped`, even after a successful response. A
 for example, a finite expiry can be extended while an unlimited quota stays
 unchanged. The same client can therefore contribute to `adjusted` and appear
 in `skipped`. An error also does not establish that all earlier work rolled
-back; the [service performs several separate writes](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/internal/web/service/client_bulk.go).
+back; the [service performs several separate writes](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/internal/web/service/client_bulk.go).
 
 After a timeout, connection loss, unreadable response, or partial result:
 
@@ -203,7 +203,7 @@ windows and must not be subtracted from the current allowance.
 ## HWID devices
 
 `hwid_devices`, `clear_hwid_devices`, and `delete_hwid_device` expose the
-v3.12.0 device-limit controller. Returned hardware identifiers are redacted
+v3.13.0 device-limit controller. Returned hardware identifiers are redacted
 from `Debug`; the explicit field remains available for administration.
 
 ## Paths and secrets
@@ -259,3 +259,37 @@ peer and the device limit.
 Use `bulk_append_external_links` for the external-link variant of bulk
 adjustment. The controller rejects requests combining link appends with
 expiry, quota, flow, or HWID adjustments.
+
+## Selection and reconciliation
+
+Use `create_detailed`, `patch_detailed` and `update_detailed` when propagation
+matters. A successful null object acknowledges the panel request without
+confirming any remote result. Inspect `node_pending`, each `node_results` entry,
+`delete_outcome` and `delete_pending_reason`. The convenience status remains
+`Copy`. A timeout or failed response can follow a local write. Read back the
+record before taking further action. A read may itself require broader access.
+
+For `bulk_adjust_detailed`, compare `local.adjusted` with both `local.skipped`
+and `skipped_count`. A shortened error list is only a sample. An adjusted row
+can also be skipped for another field. The renewal example checks identity,
+attachments, quota and expiry even after partial success.
+
+`bulk_detach` takes emails and returns lists. For selection mode, inspect
+`detach_candidates`, call `freeze_detach` for one inbound and review membership
+with that scope token. Send `start_bulk_detach` once with a request ID and
+explicit IDs or `AllMatching` with exclusions. Save the job ID and call
+`bulk_detach_status` until the job stops. Check error, result, counters and
+pending propagation. The detach history window is 15 minutes. A stale selection
+requires another review. An expired job provides no proof of rollback.
+
+Use `group_client_page` to freeze group membership. Keep the same search and
+token when applying exclusions. TSV exports include sensitive emails and
+links. `lookup_sub_links` accepts emails and returns subscription identities.
+An error is distinct from an empty successful list. Follow the exclusive
+`next_cursor` while the unattached audit reports more pages.
+
+Ordinary POST deletion accepts `TrafficPolicy`. For a node push, first use
+`delete_binding` and keep the original identity and record ID for
+`delete_bound` (DELETE). Never substitute a fresh record on retry.
+`retire_replica` verifies master ownership separately. Review conflicts and
+pending reasons before any follow-up.

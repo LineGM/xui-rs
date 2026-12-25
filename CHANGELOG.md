@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.13.0] - 2026-12-25
+
+Target [3x-ui v3.13.0](https://github.com/MHSanaei/3x-ui/releases/tag/v3.13.0).
+Pin `xui-rs = "=3.13.0"` for this panel contract. Rust 1.88 remains supported.
+
+- Inspect inbound summaries, paged client badges, catalog entries and mixed
+  links. Validate bounded peer exports and explicitly preview, reserve and
+  control inbound moves. Node peer exchanges use a separate API.
+- Look up subscription identities, export group links and audit unattached
+  clients. Freeze selections and poll detach jobs independently from synchronous
+  email operations. Detailed write methods retain node and deletion outcomes.
+- Read fleet telemetry, shared routing and split topology snapshots. Check
+  echoed part tokens before accepting data. Add conditional replica retirement,
+  record-bound deletion and session cutoff.
+- Inspect OpenVPN profiles and runtime state, parse outbound links and edit
+  observatory settings. Distinguish the two expected MCP GET status codes.
+- Update rustls, Tokio, tracing, tracing-subscriber and the pinned cargo-deny
+  action. WebSocket TLS uses the application's provider when present and
+  otherwise uses the SDK's AWS-LC provider with safe protocol defaults.
+
 ## [3.12.0] - 2026-12-19
 
 xui-rs 3.12.0 is a typed async Rust SDK for

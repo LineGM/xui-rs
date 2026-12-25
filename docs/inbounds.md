@@ -1,6 +1,6 @@
 # Inbound API
 
-`Client::inbounds()` covers every inbound route registered by 3x-ui v3.12.0:
+`Client::inbounds()` covers every inbound route registered by 3x-ui v3.13.0:
 
 | SDK method | Upstream operation |
 |---|---|
@@ -72,16 +72,16 @@ The helpers reject non-object containers without changing the configuration.
 Keep using raw JSON for protocol settings, custom headers and extensions.
 Pass objects directly to create and update. The SDK handles the separate
 import form encoding. The field names follow the tagged panel's
-[TCP](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/src/schemas/protocols/stream/tcp.ts),
-[WebSocket](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/src/schemas/protocols/stream/ws.ts)
-and [sniffing](https://github.com/MHSanaei/3x-ui/blob/v3.12.0/frontend/src/schemas/primitives/sniffing.ts)
+[TCP](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/frontend/src/schemas/protocols/stream/tcp.ts),
+[WebSocket](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/frontend/src/schemas/protocols/stream/ws.ts)
+and [sniffing](https://github.com/MHSanaei/3x-ui/blob/v3.13.0/frontend/src/schemas/primitives/sniffing.ts)
 schemas.
 
 These fragments can contain client credentials and private keys. Their values,
 along with client UUID and subscription IDs, are redacted from `Debug` output.
 
 `InboundProtocol::Amneziawg` and `AmneziaWgServerSettings` cover the panel's
-v3.12.0 AmneziaWG configuration. `InboundConfig::disable_flow` and
+v3.13.0 AmneziaWG configuration. `InboundConfig::disable_flow` and
 `InboundOption::awg_server` preserve the other new wire fields.
 
 ## Import and traffic synchronization
@@ -90,7 +90,7 @@ v3.12.0 AmneziaWG configuration. `InboundConfig::disable_flow` and
 the supplied `client_stats` rows while the server replaces panel-local IDs.
 This differs from an ordinary create and is why it has a separate SDK method.
 
-`push_client_traffic` accepts only the fields the receiving v3.12.0 service
+`push_client_traffic` accepts only the fields the receiving v3.13.0 service
 actually consumes: master GUID, client email, upload bytes, and download
 bytes. Unknown clients are ignored by the panel and each master's latest
 snapshot replaces its previous values.
@@ -107,3 +107,22 @@ Use `MasqueInboundSettings`, `TunInboundSettings`, and
 Serialize the selected struct to `InboundConfig::settings` with
 `serde_json::to_value`. The open-ended inbound fields also retain
 Xray options beyond the panel's editor schema.
+
+## Inspect and move
+
+Read `summary` for counts and timestamps, `catalog` for the compact node view
+and `info` for a single page. Check badge availability, revision and staleness
+before using `clients`. Mixed links and peer pages contain credentials. The
+download limit applies to the whole NDJSON response. Each page must have
+1–50 peers, the same inbound ID and total, consecutive offsets and a final
+newline. Discard the entire export on failure.
+
+Call `check_tag` before renaming. Clearing incompatible fallbacks requires
+`update_clearing_fallbacks`. A master can restrict a remark change with
+the expected tag and repeated `deleteFenceEmail` fields via `guarded_remark`.
+
+Inspect both ends and the digest from `preview_move`. Only after approval
+pass the reviewed preview to `reserve_move`. Check `move_status` before an
+explicit `start_move`, `cancel_move` or `recover_move`. Enrollment is separate.
+The SDK never starts a move during inspection. `Client::inbound_move_peer`
+is intended for authenticated node coordination and recovery evidence.

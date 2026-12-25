@@ -10,7 +10,7 @@
 [![crates.io](https://img.shields.io/crates/v/xui-rs.svg)](https://crates.io/crates/xui-rs)
 [![docs.rs](https://docs.rs/xui-rs/badge.svg)](https://docs.rs/xui-rs)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88.0-dea584.svg)](https://www.rust-lang.org)
-[![3x-ui](https://img.shields.io/badge/3x--ui-v3.12.0-0ea5e9.svg)](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0)
+[![3x-ui](https://img.shields.io/badge/3x--ui-v3.13.0-0ea5e9.svg)](https://github.com/MHSanaei/3x-ui/releases/tag/v3.13.0)
 [![License](https://img.shields.io/badge/license-Unlicense-blue.svg)](LICENSE)
 
 </div>
@@ -19,10 +19,10 @@
 
 ## Installation
 
-Use Rust 1.88.0 or newer. The SDK version **3.12.0** matches the supported
-[3x-ui v3.12.0](https://github.com/MHSanaei/3x-ui/releases/tag/v3.12.0) tag.
+Use Rust 1.88.0 or newer. The SDK version **3.13.0** matches the supported
+[3x-ui v3.13.0](https://github.com/MHSanaei/3x-ui/releases/tag/v3.13.0) tag.
 Pin the dependency exactly for reproducible builds. In an existing project,
-run `cargo add xui-rs@=3.12.0`.
+run `cargo add xui-rs@=3.13.0`.
 
 ## Quick Start
 
@@ -31,7 +31,7 @@ empty dependencies section in `Cargo.toml` with this one.
 
 ```toml
 [dependencies]
-xui-rs = "=3.12.0"
+xui-rs = "=3.13.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -172,3 +172,11 @@ and [release procedure](docs/releasing.md).
 ## License
 
 Released into the public domain under the [Unlicense](LICENSE).
+
+## Panel workflows
+
+See the [contract map](docs/panel-contract.md) for per-operation references.
+Use [detailed client writes](docs/clients.md) to reconcile partial results,
+[inbound previews](docs/inbounds.md) before moves, and [node snapshots](docs/nodes.md)
+to fetch topology changes separately from traffic. The operator and node
+interfaces have different authorization requirements.

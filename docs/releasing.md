@@ -33,7 +33,7 @@ must retain the full SHA and its human-readable release comment.
    Verify the independent upstream commit, OpenAPI bytes, domain inventories,
    WebSocket contract, SHA-256 manifest and container image digest.
 2. Update both READMEs with the exact dependency and the dated CHANGELOG
-   section. Run `python3 scripts/check-release.py --tag v3.12.0` and
+   section. Run `python3 scripts/check-release.py --tag v3.13.0` and
    `python3 scripts/test-release.py`. The notes file is the reviewed body
    of this section through the end of the file.
 3. Review both API diffs, dependency reports, package contents, live results
@@ -47,10 +47,10 @@ must retain the full SHA and its human-readable release comment.
    commit, then push only that tag.
 
    ```bash
-   git tag -a v3.12.0 "$verified_main_sha" -m "xui-rs 3.12.0"
-   test "$(git cat-file -t refs/tags/v3.12.0)" = tag
-   test "$(git rev-parse 'v3.12.0^{commit}')" = "$verified_main_sha"
-   git push origin refs/tags/v3.12.0
+   git tag -a v3.13.0 "$verified_main_sha" -m "xui-rs 3.13.0"
+   test "$(git cat-file -t refs/tags/v3.13.0)" = tag
+   test "$(git rev-parse 'v3.13.0^{commit}')" = "$verified_main_sha"
+   git push origin refs/tags/v3.13.0
    ```
 
 6. Release checks provenance against `origin/main`, builds and tests the
@@ -62,11 +62,11 @@ must retain the full SHA and its human-readable release comment.
 ## Verification and recovery
 
 Verify the Git tag, GitHub assets and notes, registry checksum, attestation,
-read-only registry Quick Start job and [docs.rs](https://docs.rs/xui-rs/3.12.0/).
+read-only registry Quick Start job and [docs.rs](https://docs.rs/xui-rs/3.13.0/).
 Documentation indexing is independent of package publication.
 
 ```console
-gh attestation verify xui-rs-3.12.0.crate --repo LineGM/xui-rs
+gh attestation verify xui-rs-3.13.0.crate --repo LineGM/xui-rs
 ```
 
 If a job fails, inventory what already exists before retrying. On the same

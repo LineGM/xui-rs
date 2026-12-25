@@ -55,7 +55,7 @@ Thanks for helping build a reliable Rust SDK for 3x-ui.
 
 - Keep the Cargo version aligned with the independent [panel pin](spec/README.md).
   Review the [feature matrix](docs/cargo-features.md) for all transport changes.
-- Treat the pinned 3x-ui OpenAPI document and v3.12.0 source as the contract.
+- Treat the pinned 3x-ui OpenAPI document and v3.13.0 source as the contract.
 - Use explicit domain re-exports; a glob can accidentally make a helper part of
   the permanent public API.
 - Mark enums that may gain variants `#[non_exhaustive]`, and prefer generic

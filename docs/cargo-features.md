@@ -5,14 +5,14 @@ without defaults. Pin the version that matches the target panel.
 
 ```toml
 [dependencies]
-xui-rs = { version = "=3.12.0", default-features = false }
+xui-rs = { version = "=3.13.0", default-features = false }
 ```
 
 To receive events through an explicit proxy, select both features.
 
 ```toml
 [dependencies]
-xui-rs = { version = "=3.12.0", default-features = false, features = ["events", "proxy"] }
+xui-rs = { version = "=3.13.0", default-features = false, features = ["events", "proxy"] }
 ```
 
 | Feature | Public surface | Transport |
