@@ -28,7 +28,9 @@ fn master(server: &MockServer) -> Client {
 }
 
 fn ok(obj: Value) -> ResponseTemplate {
-    ResponseTemplate::new(200).set_body_json(json!({"success":true,"obj":obj}))
+    let mut envelope = json!({"success":true});
+    envelope["obj"] = obj;
+    ResponseTemplate::new(200).set_body_json(envelope)
 }
 
 async fn route(server: &MockServer, verb: &str, suffix: &str, object: Value) {
@@ -132,8 +134,11 @@ async fn selection_is_distinct_from_the_email_operation() {
         .and(body_json(json!({"inboundIds":[8],"requestId":"cfb3fc19-b22b-4fdc-ad84-04e6dc932748","selection":{"mode":"allMatching","scopeToken":"private","excludedClientIds":[11]}})))
         .respond_with(ok(json!({"jobId":"cfb3fc19-b22b-4fdc-ad84-04e6dc932748"}))).expect(1).mount(&server).await;
     assert!(api.start_bulk_detach("", 8, &selection).await.is_err());
-    let job = api.start_bulk_detach("cfb3fc19-b22b-4fdc-ad84-04e6dc932748", 8, &selection).await.unwrap();
-    route(&server,"GET","clients/bulkDetach/cfb3fc19-b22b-4fdc-ad84-04e6dc932748",json!({"running":false,"processed":1,"total":1,"result":{"detached":1,"skipped":0,"errors":0,"nodePending":true}})).await;
+    let job = api
+        .start_bulk_detach("cfb3fc19-b22b-4fdc-ad84-04e6dc932748", 8, &selection)
+        .await
+        .unwrap();
+    route(&server,"GET","clients/bulkDetach/cfb3fc19%2Db22b%2D4fdc%2Dad84%2D04e6dc932748",json!({"running":false,"processed":1,"total":1,"result":{"detached":1,"skipped":0,"errors":0,"nodePending":true}})).await;
     let status = api.bulk_detach_status(&job.job_id).await.unwrap();
     assert_eq!(status.result.unwrap().node_pending, Some(true));
     assert!(api.bulk_detach_status("..").await.is_err());
@@ -664,41 +669,144 @@ async fn detailed_reads_preserve_false_and_zero() {
 }
 
 #[tokio::test]
-async fn failed_client_report_retains_progress_without_logging_payload(){
-    let server=MockServer::start().await;
-    let client=panel(&server);
+async fn failed_client_report_retains_progress_without_logging_payload() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
     Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).set_body_json(json!({
         "success":false,"msg":"private","obj":{"nodePending":true,"nodeResults":[{"nodeId":3,"status":"failed","reason":"private"}],"adjusted":1,"skippedCount":21}
     }))).expect(1).mount(&server).await;
-    let err=client.clients().bulk_adjust_detailed(&BulkAdjustRequest::default()).await.unwrap_err();
-    assert_eq!(err.kind(),ErrorKind::Api);
+    let err = client
+        .clients()
+        .bulk_adjust_detailed(&BulkAdjustRequest::default())
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::Api);
     assert!(!format!("{err:?} {err}").contains("private"));
-    let xui_rs::Error::ClientWrite{report,..}=err else {panic!("missing report")};
+    let xui_rs::Error::ClientWrite { report, .. } = err else {
+        panic!("missing report")
+    };
     assert!(report.propagation.needs_reconciliation());
-    assert_eq!(report.details["adjusted"],1);
-    assert_eq!(report.details["skippedCount"],21);
+    assert_eq!(report.details["adjusted"], 1);
+    assert_eq!(report.details["skippedCount"], 21);
 }
 
 #[tokio::test]
-async fn group_bulk_writes_send_exactly_one_target_scope(){
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.clients();
-    let mut request=BulkAdjustRequest::default();
-    assert!(api.adjust_group("g","",&request).await.is_err());
+async fn group_bulk_writes_send_exactly_one_target_scope() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.clients();
+    let mut request = BulkAdjustRequest::default();
+    assert!(api.adjust_group("g", "", &request).await.is_err());
     request.emails.push("email".into());
-    assert!(api.adjust_group("g","scope",&request).await.is_err());
+    assert!(api.adjust_group("g", "scope", &request).await.is_err());
     request.emails.clear();
-    route(&server,"POST","clients/bulkAdjust",json!({"adjusted":2,"skippedCount":20,"skipped":[]})).await;
-    let report=api.adjust_group("g","scope",&request).await.unwrap();
-    assert_eq!(report.skipped_count,Some(20));
-    assert!(api.delete_group_members("g","",TrafficPolicy::Delete).await.is_err());
-    route(&server,"POST","clients/bulkDel",json!({"deleted":1,"skippedCount":1})).await;
-    api.delete_group_members("g","scope",TrafficPolicy::Keep).await.unwrap();
-    for req in server.received_requests().await.unwrap(){
-        let obj:Value=req.body_json().unwrap();
-        assert_eq!(obj["scopeToken"],"scope");
-        assert_eq!(obj["group"],"g");
+    route(
+        &server,
+        "POST",
+        "clients/bulkAdjust",
+        json!({"adjusted":2,"skippedCount":20,"skipped":[]}),
+    )
+    .await;
+    let report = api.adjust_group("g", "scope", &request).await.unwrap();
+    assert_eq!(report.skipped_count, Some(20));
+    assert!(
+        api.delete_group_members("g", "", TrafficPolicy::Delete)
+            .await
+            .is_err()
+    );
+    route(
+        &server,
+        "POST",
+        "clients/bulkDel",
+        json!({"deleted":1,"skippedCount":1}),
+    )
+    .await;
+    api.delete_group_members("g", "scope", TrafficPolicy::Keep)
+        .await
+        .unwrap();
+    for req in server.received_requests().await.unwrap() {
+        let obj: Value = req.body_json().unwrap();
+        assert_eq!(obj["scopeToken"], "scope");
+        assert_eq!(obj["group"], "g");
         assert!(obj.get("emails").is_none());
+    }
+}
+
+#[tokio::test]
+async fn extended_reads_and_forms_use_panel_names() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.inbounds();
+    route(&server, "GET", "inbounds/summary", json!([])).await;
+    route(&server, "GET", "inbounds/catalog", json!([])).await;
+    route(&server, "GET", "inbounds/options", json!([])).await;
+    let page = json!({"inbound":inbound(),"peerOffset":0,"totalPeers":1});
+    route(&server, "GET", "inbounds/7/info", page).await;
+    api.summary().await.unwrap();
+    api.catalog().await.unwrap();
+    api.options_detailed().await.unwrap();
+    assert_eq!(api.info(7, 1).await.unwrap().total_peers, 1);
+    let suggestions = json!({"emails":["fixture"]});
+    route(&server, "GET", "clients/userSuggestions", suggestions).await;
+    let clients = client.clients();
+    clients.user_suggestions("fix").await.unwrap();
+    let audit = json!({"items":[],"nextCursor":0,"hasMore":false});
+    route(&server, "GET", "clients/unattachedAudit", audit).await;
+    assert!(!clients.unattached_audit(0, 10, true).await.unwrap().has_more);
+    let affected = json!({"affected":1});
+    route(&server, "POST", "clients/groups/bulkAdd", affected).await;
+    clients.group_add_inbound("demo", 7).await.unwrap();
+    let update = ClientConfig::new("x");
+    let patch = xui_rs::ClientPatch::default();
+    route(&server, "POST", "clients/update/x", Value::Null).await;
+    route(&server, "POST", "clients/update/y", Value::Null).await;
+    clients.update_detailed("x", &update, &[7]).await.unwrap();
+    clients.patch_detailed("y", &patch, &[]).await.unwrap();
+    route(&server, "POST", "setting/all", json!({})).await;
+    route(&server, "POST", "setting/update", Value::Null).await;
+    let settings = client.settings();
+    let current = settings.all_detailed().await.unwrap();
+    let update = xui_rs::PanelSettingsUpdate::new(current.view.settings);
+    settings
+        .update_detailed(&update, &current.options)
+        .await
+        .unwrap();
+    route(&server, "POST", "xray/pia/reg", json!({})).await;
+    client
+        .xray_settings()
+        .register_pia_with_renewal("test", "fixture", false)
+        .await
+        .unwrap();
+    let cert = json!(["hash"]);
+    route(&server, "POST", "server/getRemoteCertHash", cert).await;
+    client
+        .server()
+        .remote_certificate_hashes_with_sni("example.org", "example.org", false)
+        .await
+        .unwrap();
+    let requests = server.received_requests().await.unwrap();
+    let body = |i: usize| String::from_utf8_lossy(&requests[i].body);
+    assert!(body(requests.len() - 2).contains("autoRenew=false"));
+    assert!(body(requests.len() - 1).contains("sni=example.org"));
+}
+
+#[tokio::test]
+async fn observatory_is_encoded_once_per_form() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.subscription_balancers();
+    let row = json!({"id":1,"observatory":{"interval":"5s","sampling":2}});
+    route(&server, "GET", "sub-balancers", json!([row])).await;
+    route(&server, "POST", "sub-balancers", row.clone()).await;
+    route(&server, "POST", "sub-balancers/1", row).await;
+    let input = xui_rs::SubscriptionBalancerInput::new("demo", vec![7]);
+    let list = api.list_detailed().await.unwrap();
+    let probe = list[0].observatory.as_ref().unwrap();
+    api.create_with_observatory(&input, probe).await.unwrap();
+    api.update_with_observatory(1, &input, probe).await.unwrap();
+    for request in server.received_requests().await.unwrap().iter().skip(1) {
+        let mut form = url::form_urlencoded::parse(&request.body);
+        let (_, value) = form.find(|(k, _)| k == "observatory").unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&value).unwrap(), json!(probe));
     }
 }

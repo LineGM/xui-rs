@@ -64,10 +64,10 @@ convergence. See [clients](clients.md), [inbounds](inbounds.md),
 | Revised | `GET /csrf-token` | `.go` | `csrf_token` | `live` |
 | Revised | `POST /panel/api/clients/activeInbounds` | `client.go` | `active_inbounds_by_guid` | `clients` |
 | Revised | `POST /panel/api/clients/add` | `client.go` | `create_detailed` | `panel_v313` |
-| Revised | `POST /panel/api/clients/bulkAdjust` | `client.go` | `bulk_adjust_detailed` | `panel_v313` |
+| Revised | `POST /panel/api/clients/bulkAdjust` | `client.go` | `bulk_adjust_detailed`, `adjust_group` | `panel_v313` |
 | Revised | `POST /panel/api/clients/bulkAttach` | `client.go` | `bulk_attach_detailed` | `clients` |
 | Revised | `POST /panel/api/clients/bulkCreate` | `client.go` | `bulk_create_detailed` | `clients` |
-| Revised | `POST /panel/api/clients/bulkDel` | `client.go` | `bulk_delete_detailed` | `clients` |
+| Revised | `POST /panel/api/clients/bulkDel` | `client.go` | `bulk_delete_detailed`, `delete_group_members` | `clients` |
 | Revised | `POST /panel/api/clients/bulkDetach` | `client.go` | `start_bulk_detach` | `panel_v313` |
 | Revised | `POST /panel/api/clients/bulkDisable` | `client.go` | `bulk_disable_detailed` | `clients` |
 | Revised | `POST /panel/api/clients/bulkEnable` | `client.go` | `bulk_enable_detailed` | `clients` |
@@ -87,7 +87,7 @@ convergence. See [clients](clients.md), [inbounds](inbounds.md),
 | Revised | `POST /panel/api/inbounds/update/{id}` | `inbound.go` | `update_clearing_fallbacks` | `inbounds` |
 | Revised | `POST /panel/api/mcp` | `api.go` | `call_tool` | `live` |
 | Revised | `POST /panel/api/nodes/add` | `node.go` | `create` | `nodes` |
-| Revised | `GET /panel/api/nodes/get/{id}` | `node.go` | `get_detailed` | `nodes` |
+| Revised | `GET /panel/api/nodes/get/{id}` | `node.go` | `get_detailed` | `panel_v313` |
 | Revised | `GET /panel/api/nodes/history/{id}/{metric}/{bucket}` | `node.go` | `history` | `nodes` |
 | Revised | `GET /panel/api/nodes/list` | `node.go` | `list_detailed` | `panel_v313` |
 | Revised | `POST /panel/api/server/getRemoteCertHash` | `server.go` | `remote_certificate_hashes_with_sni` | `server` |

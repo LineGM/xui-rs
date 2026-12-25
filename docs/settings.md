@@ -39,7 +39,7 @@ redacted `Debug` implementations.
 
 `api_tokens()` returns `ApiTokenMetadata`, which cannot contain plaintext
 tokens. `create_api_token()` accepts `ApiTokenCreateRequest` with a typed
-admin, monitor, or node-sync scope and optional expiry, then returns
+admin, monitor, node-sync, or node-admin scope and optional expiry, then returns
 `CreatedApiToken`; copy its token to secure storage immediately because the
 panel shows it only once. Delete and enable operations require the expected
 scope, matching v3.13.0's confused-deputy protection. `Debug` never prints the
@@ -96,7 +96,7 @@ Xray settings snapshots include typed `geodata_sources` presets.
 
 ## 3.13.0 settings
 
-The round-trip model includes 203 persisted setting fields. WeChat webhook URLs
+The extended view and update cover all 207 persisted settings. WeChat webhook URLs
 and tokens are redacted in browser views and debug formatting. Their explicit
 clear flags follow the same update pattern as the Telegram, LDAP, and SMTP
 fields. `telegram_bot_capabilities` reads the running bot's inline-mode and
