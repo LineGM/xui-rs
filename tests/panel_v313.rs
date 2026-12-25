@@ -752,7 +752,13 @@ async fn extended_reads_and_forms_use_panel_names() {
     clients.user_suggestions("fix").await.unwrap();
     let audit = json!({"items":[],"nextCursor":0,"hasMore":false});
     route(&server, "GET", "clients/unattachedAudit", audit).await;
-    assert!(!clients.unattached_audit(0, 10, true).await.unwrap().has_more);
+    assert!(
+        !clients
+            .unattached_audit(0, 10, true)
+            .await
+            .unwrap()
+            .has_more
+    );
     let affected = json!({"affected":1});
     route(&server, "POST", "clients/groups/bulkAdd", affected).await;
     clients.group_add_inbound("demo", 7).await.unwrap();
