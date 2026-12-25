@@ -850,7 +850,8 @@ impl Client {
                         ]
                         .iter()
                         .any(|key| obj.get(key).is_some())
-                        && let Ok(mut report) = serde_json::from_value::<crate::ClientWriteFailure>(obj)
+                        && let Ok(mut report) =
+                            serde_json::from_value::<crate::ClientWriteFailure>(obj)
                     {
                         report.message = message;
                         let mut origin = url;

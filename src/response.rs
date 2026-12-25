@@ -35,7 +35,8 @@ where
 #[derive(Deserialize)]
 #[serde(transparent)]
 pub(crate) struct ActivityReports(
-    #[serde(deserialize_with = "null_default")] std::collections::HashMap<String, Option<Vec<String>>>,
+    #[serde(deserialize_with = "null_default")]
+    std::collections::HashMap<String, Option<Vec<String>>>,
 );
 
 impl ActivityReports {

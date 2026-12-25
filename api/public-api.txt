@@ -1742,6 +1742,8 @@ pub fn xui_rs::operations::ClientSubLinkIdentity::fmt(&self, &mut core::fmt::For
 #[non_exhaustive] pub struct xui_rs::operations::ClientWriteFailure
 pub xui_rs::operations::ClientWriteFailure::details: alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
 pub xui_rs::operations::ClientWriteFailure::propagation: xui_rs::operations::ClientNodeApplyResponse
+impl xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::rejection_message(&self) -> &str
 impl core::fmt::Debug for xui_rs::operations::ClientWriteFailure
 pub fn xui_rs::operations::ClientWriteFailure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub struct xui_rs::operations::DeleteBinding
@@ -2055,7 +2057,7 @@ pub fn xui_rs::operations::NodeOnlineObservation::fmt(&self, &mut core::fmt::For
 #[non_exhaustive] pub struct xui_rs::operations::NodeOverview
 pub xui_rs::operations::NodeOverview::fleet: xui_rs::operations::NodeFleetCounts
 pub xui_rs::operations::NodeOverview::master: xui_rs::operations::NodeMasterView
-pub xui_rs::operations::NodeOverview::nodes: alloc::vec::Vec<xui_rs::operations::NodeDetails>
+pub xui_rs::operations::NodeOverview::nodes: alloc::vec::Vec<core::option::Option<xui_rs::operations::NodeDetails>>
 impl core::fmt::Debug for xui_rs::operations::NodeOverview
 pub fn xui_rs::operations::NodeOverview::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub struct xui_rs::operations::NodeSnapshotInboundRef
@@ -2182,7 +2184,7 @@ pub xui_rs::operations::SubBalancerObservatory::sampling: core::option::Option<i
 impl core::fmt::Debug for xui_rs::operations::SubBalancerObservatory
 pub fn xui_rs::operations::SubBalancerObservatory::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub struct xui_rs::operations::TrafficSnapshotParts
-pub xui_rs::operations::TrafficSnapshotParts::active_inbound_tree: xui_rs::ActiveInboundsByGuid
+pub xui_rs::operations::TrafficSnapshotParts::active_inbound_tree: std::collections::hash::map::HashMap<alloc::string::String, core::option::Option<alloc::vec::Vec<alloc::string::String>>>
 pub xui_rs::operations::TrafficSnapshotParts::clients: alloc::vec::Vec<xui_rs::inbounds::NodeClientTraffic>
 pub xui_rs::operations::TrafficSnapshotParts::inbound_traffic: alloc::vec::Vec<xui_rs::inbounds::NodeInboundTraffic>
 pub xui_rs::operations::TrafficSnapshotParts::last_online_map: core::option::Option<xui_rs::LastOnlineByEmail>
@@ -4682,6 +4684,8 @@ pub xui_rs::ClientWithAttachments::traffic: core::option::Option<xui_rs::inbound
 #[non_exhaustive] pub struct xui_rs::ClientWriteFailure
 pub xui_rs::ClientWriteFailure::details: alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value>
 pub xui_rs::ClientWriteFailure::propagation: xui_rs::operations::ClientNodeApplyResponse
+impl xui_rs::operations::ClientWriteFailure
+pub fn xui_rs::operations::ClientWriteFailure::rejection_message(&self) -> &str
 impl core::fmt::Debug for xui_rs::operations::ClientWriteFailure
 pub fn xui_rs::operations::ClientWriteFailure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::ClientsApi<'client>
@@ -5744,7 +5748,7 @@ pub fn xui_rs::operations::NodeOnlineObservation::fmt(&self, &mut core::fmt::For
 #[non_exhaustive] pub struct xui_rs::NodeOverview
 pub xui_rs::NodeOverview::fleet: xui_rs::operations::NodeFleetCounts
 pub xui_rs::NodeOverview::master: xui_rs::operations::NodeMasterView
-pub xui_rs::NodeOverview::nodes: alloc::vec::Vec<xui_rs::operations::NodeDetails>
+pub xui_rs::NodeOverview::nodes: alloc::vec::Vec<core::option::Option<xui_rs::operations::NodeDetails>>
 impl core::fmt::Debug for xui_rs::operations::NodeOverview
 pub fn xui_rs::operations::NodeOverview::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct xui_rs::NodeProbeResult
@@ -6720,7 +6724,7 @@ pub xui_rs::TrafficPushRequest::traffics: alloc::vec::Vec<xui_rs::inbounds::Clie
 impl xui_rs::inbounds::TrafficPushRequest
 pub fn xui_rs::inbounds::TrafficPushRequest::new(impl core::convert::Into<alloc::string::String>, alloc::vec::Vec<xui_rs::inbounds::ClientTrafficUsage>) -> Self
 #[non_exhaustive] pub struct xui_rs::TrafficSnapshotParts
-pub xui_rs::TrafficSnapshotParts::active_inbound_tree: xui_rs::ActiveInboundsByGuid
+pub xui_rs::TrafficSnapshotParts::active_inbound_tree: std::collections::hash::map::HashMap<alloc::string::String, core::option::Option<alloc::vec::Vec<alloc::string::String>>>
 pub xui_rs::TrafficSnapshotParts::clients: alloc::vec::Vec<xui_rs::inbounds::NodeClientTraffic>
 pub xui_rs::TrafficSnapshotParts::inbound_traffic: alloc::vec::Vec<xui_rs::inbounds::NodeInboundTraffic>
 pub xui_rs::TrafficSnapshotParts::last_online_map: core::option::Option<xui_rs::LastOnlineByEmail>
