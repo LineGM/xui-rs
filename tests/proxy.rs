@@ -492,7 +492,11 @@ async fn untrusted_https_proxy_fails_before_connect_without_falling_back() {
     use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
 
     let identity = include_bytes!("fixtures/websocket-test-identity.pem");
-    let tls = rustls::ServerConfig::builder()
+    let tls = rustls::ServerConfig::builder_with_provider(
+        std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+    )
+    .with_safe_default_protocol_versions()
+    .unwrap()
         .with_no_client_auth()
         .with_single_cert(
             vec![CertificateDer::from_pem_slice(identity).unwrap()],

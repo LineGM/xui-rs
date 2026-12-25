@@ -327,7 +327,7 @@ async fn connect_socket(client: &Client) -> Result<(Url, Socket)> {
         #[cfg(not(feature = "proxy"))]
         let transport = open_direct(&endpoint).await?;
         let connector = if client.accepts_invalid_certs() {
-            Some(insecure_rustls_connector())
+            Some(insecure_rustls_connector().map_err(Error::Configuration)?)
         } else if client.server_roots().is_empty() {
             None
         } else {
@@ -371,6 +371,18 @@ fn target_address(endpoint: &Url) -> Result<(&str, u16)> {
     Ok((host, port))
 }
 
+fn tls_builder() -> std::result::Result<
+    rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier>,
+    String,
+> {
+    let provider = rustls::crypto::CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
+    ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|error| format!("cannot configure TLS protocol versions: {error}"))
+}
+
 fn verified_tls_config(
     server_roots: &[CertificateDer<'static>],
 ) -> std::result::Result<Arc<ClientConfig>, String> {
@@ -385,7 +397,7 @@ fn verified_tls_config(
         return Err("no trusted root CA certificates were found".to_owned());
     }
     Ok(Arc::new(
-        ClientConfig::builder()
+        tls_builder()?
             .with_root_certificates(roots)
             .with_no_client_auth(),
     ))
@@ -419,12 +431,12 @@ fn socket_error(endpoint: Url, source: tokio_tungstenite::tungstenite::Error) ->
     }
 }
 
-fn insecure_rustls_connector() -> Connector {
-    let config = rustls::ClientConfig::builder()
+fn insecure_rustls_connector() -> std::result::Result<Connector, String> {
+    let config = tls_builder()?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(NoCertificateVerification))
         .with_no_client_auth();
-    Connector::Rustls(Arc::new(config))
+    Ok(Connector::Rustls(Arc::new(config)))
 }
 
 #[derive(Debug)]
@@ -675,6 +687,6 @@ mod tests {
             )
             .unwrap();
         assert_eq!(verifier.supported_verify_schemes().len(), 13);
-        assert!(matches!(insecure_rustls_connector(), Connector::Rustls(_)));
+        assert!(matches!(insecure_rustls_connector(), Ok(Connector::Rustls(_))));
     }
 }
