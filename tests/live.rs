@@ -568,11 +568,7 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
         .await?;
 
     let outcome = async {
-        let anonymous = config.client()?;
-        require(
-            anonymous.mcp().probe_get().await?.as_u16() == 404,
-            "anonymous GET must not reveal that MCP is enabled",
-        )?;
+        check_anonymous_mcp(&config.client()?).await?;
         let mcp = client.mcp().with_toolsets(&[xui_rs::McpToolset::Server]);
         require(
             mcp.probe_get().await?.as_u16() == 405,
@@ -635,10 +631,33 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     settings.security.mcp_enable = original_mcp_enabled;
     let restored = client
         .settings()
-        .update_detailed(&xui_rs::PanelSettingsUpdate::new(settings), &details.options)
+        .update_detailed(
+            &xui_rs::PanelSettingsUpdate::new(settings),
+            &details.options,
+        )
         .await
         .map_err(Into::into);
     outcome.and(restored)
+}
+
+async fn check_anonymous_mcp(client: &Client) -> TestResult {
+    let rejected = client.mcp().probe_get().await;
+    require(
+        rejected.is_err_and(|error| error.kind() == ErrorKind::Unauthorized),
+        "an unauthenticated SDK request with the XHR header must return 401",
+    )?;
+    let bare = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(5))
+        .build()?
+        .get(client.base_url().join("panel/api/mcp")?)
+        .send()
+        .await?;
+    require(
+        bare.status() == reqwest::StatusCode::NOT_FOUND,
+        "a bare anonymous GET must not reveal that MCP is enabled",
+    )
 }
 
 async fn check_live_token_scope(

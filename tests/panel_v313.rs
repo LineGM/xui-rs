@@ -377,7 +377,11 @@ async fn topology_parts_require_an_exact_echo() {
     let server = MockServer::start().await;
     let client = delayed_panel(&server, 1).await;
     let part = serde_json::from_value(json!({"id":7,"token":"private-part"})).unwrap();
-    let error = client.inbounds().traffic_snapshot_part(&part).await.unwrap_err();
+    let error = client
+        .inbounds()
+        .traffic_snapshot_part(&part)
+        .await
+        .unwrap_err();
     assert_redacted_timeout(&error);
 }
 
@@ -474,10 +478,11 @@ async fn peer_protocol_and_master_routing() {
 
 #[tokio::test]
 async fn mcp_get_is_not_an_event_stream() {
-    for status in [404, 405, 401, 200] {
+    for status in [404, 405, 401, 403, 200] {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/nested/path/panel/api/mcp"))
+            .and(header("X-Requested-With", "XMLHttpRequest"))
             .respond_with(ResponseTemplate::new(status))
             .expect(1)
             .mount(&server)

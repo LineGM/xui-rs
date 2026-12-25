@@ -41,7 +41,8 @@ documents network history metrics, and marks sponsors as anonymous.
 Some response schemas are deliberately broad. Consult the controllers for
 peer move envelopes, replica outcomes and the audit cursor. A successful
 write can return a null object. An authenticated MCP GET returns 405 when
-enabled. A 404 can also hide the endpoint from anonymous callers. Check the
+enabled. A 404 can also hide the endpoint from bare anonymous callers.
+Without credentials the SDK's XHR header triggers 401 instead. Check the
 setting separately. The route does not open an event stream.
 
 The ordinary admin scope excludes the seven peer operations listed in

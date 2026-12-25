@@ -96,6 +96,8 @@ additionally permits the summary and master-routing push. Peer moves require
 a node-sync or node-admin identity. A browser session or general admin token
 alone cannot authorize the peer protocol. A GET probe of the stateless MCP
 endpoint observes HTTP 405 when enabled for the authenticated caller.
-HTTP 404 is ambiguous. Missing credentials, an incorrect path or a disabled
-endpoint can each produce it. Verify the setting with authenticated
-`settings().all()` before reporting MCP as disabled.
+HTTP 404 is ambiguous. An incorrect path, a disabled endpoint or a bare
+anonymous GET can each produce it. The SDK sends the XHR header
+(`X-Requested-With: XMLHttpRequest`), so missing credentials normally
+produce HTTP 401. Verify the setting with authenticated `settings().all()`
+before reporting MCP as disabled.

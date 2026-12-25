@@ -368,8 +368,9 @@ struct RpcRequest<P> {
 impl McpApi<'_> {
     /// Observe the HTTP status of a stateless MCP GET without opening a stream.
     ///
-    /// HTTP 405 means GET is unsupported. HTTP 404 is ambiguous. A missing
-    /// session, a wrong base path or a disabled endpoint can all produce it.
+    /// HTTP 405 means GET is unsupported. HTTP 404 is ambiguous. A disabled
+    /// endpoint, a wrong base path or a bare anonymous request can produce it.
+    /// The SDK sends the XHR header, so a missing session normally yields 401.
     /// Verify the setting separately with an authenticated [`crate::SettingsApi::all`]
     /// call before concluding that MCP is disabled.
     ///
