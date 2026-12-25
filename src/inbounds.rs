@@ -636,8 +636,8 @@ pub struct NodeTrafficSnapshot {
     /// Online clients keyed by their reporting panel GUID.
     #[serde(deserialize_with = "crate::response::null_default")]
     pub online_tree: crate::ClientsByGuid,
-    /// Inbound tags with active clients, keyed by their reporting panel GUID.
-    #[serde(deserialize_with = "crate::response::null_default")]
+    /// Observed tags by GUID. Unknown activity is absent. An empty list means idle.
+    #[serde(deserialize_with = "crate::response::observed_activity")]
     pub active_inbound_tree: crate::ActiveInboundsByGuid,
     /// Last seen timestamp by client email.
     #[serde(deserialize_with = "crate::response::null_default")]
@@ -1418,6 +1418,7 @@ impl InboundsApi<'_> {
                 path,
                 AuthenticationScope::PanelApi,
                 self.client.response_body_limit(),
+                crate::transport::ErrorUrlPolicy::Redact,
                 |r| {
                     r.query(&[
                         ("structurePart", part.id.to_string()),

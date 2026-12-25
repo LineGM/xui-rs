@@ -565,9 +565,9 @@ pub struct NodeOverview {
     pub fleet: NodeFleetCounts,
     /// Master.
     pub master: NodeMasterView,
-    /// Nodes.
+    /// Node slots in panel order. A null slot has no current observation.
     #[serde(deserialize_with = "crate::response::null_default")]
-    pub nodes: Vec<NodeDetails>,
+    pub nodes: Vec<Option<NodeDetails>>,
 }
 
 /// Node snapshot inbound ref.
@@ -1068,12 +1068,13 @@ pub struct TrafficSnapshotParts {
         deserialize_with = "crate::response::null_default"
     )]
     pub online_tree: crate::ClientsByGuid,
-    /// Active inbound tree.
+    /// Activity by GUID. A null value means a legacy node, an empty list means idle,
+    /// and a missing key means no usable report. The NUL tag marks a partial sample.
     #[serde(
         rename = "activeInboundTree",
         deserialize_with = "crate::response::null_default"
     )]
-    pub active_inbound_tree: crate::ActiveInboundsByGuid,
+    pub active_inbound_tree: std::collections::HashMap<String, Option<Vec<String>>>,
     /// Last online times, absent when omitted to reduce the response.
     #[serde(rename = "lastOnlineMap")]
     pub last_online_map: Option<crate::LastOnlineByEmail>,
@@ -1427,6 +1428,8 @@ impl ClientNodeApplyResponse {
 #[derive(Clone, Deserialize)]
 #[non_exhaustive]
 pub struct ClientWriteFailure {
+    #[serde(skip)]
+    pub(crate) message: String,
     /// Node results reported alongside the rejection.
     #[serde(flatten)]
     pub propagation: ClientNodeApplyResponse,
@@ -1435,3 +1438,11 @@ pub struct ClientWriteFailure {
     pub details: std::collections::BTreeMap<String, Value>,
 }
 redacted!(ClientWriteFailure);
+
+impl ClientWriteFailure {
+    /// Borrow the panel's rejection message. It can contain sensitive data.
+    /// Debug and display output deliberately omit this value.
+    pub fn rejection_message(&self) -> &str {
+        &self.message
+    }
+}

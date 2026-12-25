@@ -843,8 +843,9 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when retrieval or decoding fails.
     pub async fn active_inbounds_by_guid(self) -> Result<ActiveInboundsByGuid> {
-        self.post_object::<ActiveInboundsByGuid, ()>("activeInbounds", None)
+        self.post_object::<crate::response::ActivityReports, ()>("activeInbounds", None)
             .await
+            .map(crate::response::ActivityReports::observed)
     }
 
     /// Returns last-online timestamps keyed by client email.
@@ -1701,6 +1702,7 @@ impl ClientsApi<'_> {
                 "panel/api/clients/groups/subLinks/export",
                 AuthenticationScope::PanelApi,
                 self.client.download_body_limit(),
+                crate::transport::ErrorUrlPolicy::Redact,
                 |r| r.query(&[("group", group)]),
             )
             .await?;

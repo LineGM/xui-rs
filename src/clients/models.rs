@@ -1268,6 +1268,8 @@ pub struct ClientIpInfo {
 pub type ClientsByGuid = HashMap<String, Vec<String>>;
 
 /// Active inbound tags grouped by stable panel GUID.
+/// A missing key has no usable observation. An empty list means measured inactivity.
+/// The reserved NUL tag marks partial observations.
 pub type ActiveInboundsByGuid = HashMap<String, Vec<String>>;
 
 /// Per-client IP observations grouped by panel GUID and email.

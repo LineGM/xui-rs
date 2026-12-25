@@ -1,6 +1,6 @@
 # Remote nodes
 
-`Client::nodes()` covers all 18 routes registered by the 3x-ui v3.13.0
+`Client::nodes()` covers all 21 routes registered by the 3x-ui v3.13.0
 `NodeController`: registration, connectivity tests, remote inbound discovery,
 health/history, panel updates, certificate pinning, and node mTLS.
 
@@ -161,3 +161,9 @@ traffic and structure revisions. Pass each returned reference to
 (`SNAPSHOT_PART_STALE`) discard the incomplete topology and fetch current
 references. Do not mix parts from different revisions. Omitted last-online
 data carries no observation.
+
+The overview retains null node slots without losing fleet and master counts.
+In a split snapshot each GUID maps to an optional tag list. Null indicates
+a legacy node without activity reporting. An empty list means confirmed
+inactivity. An absent GUID means no usable sample. A NUL tag marks partial
+coverage, so unlisted tags have unknown activity.

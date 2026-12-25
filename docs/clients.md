@@ -1,6 +1,6 @@
 # Client API
 
-`Client::clients()` covers all 62 routes registered and documented by the
+`Client::clients()` covers all 72 routes registered and documented by the
 v3.13.0 client and group controllers.
 
 | Area | SDK methods |

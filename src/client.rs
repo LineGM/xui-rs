@@ -742,6 +742,7 @@ impl Client {
                 self.endpoint(path)?,
                 AuthenticationScope::PanelApi,
                 false,
+                ErrorUrlPolicy::Preserve,
                 |request| request,
             )
             .await?;
@@ -759,6 +760,7 @@ impl Client {
             path,
             scope,
             self.inner.download_body_limit,
+            ErrorUrlPolicy::Preserve,
             |request| request,
         )
         .await
@@ -770,16 +772,15 @@ impl Client {
         path: &str,
         scope: AuthenticationScope,
         limit: usize,
+        policy: ErrorUrlPolicy,
         configure: impl FnOnce(RequestBuilder) -> RequestBuilder,
     ) -> Result<(header::HeaderMap, Vec<u8>)> {
         let url = self.endpoint(path)?;
         let response = self
-            .execute_raw_once(method.clone(), url.clone(), scope, false, configure)
+            .execute_raw_once(method.clone(), url.clone(), scope, false, policy, configure)
             .await?;
         let headers = response.headers().clone();
-        let bytes =
-            transport::read_response_body(response, &method, &url, limit, ErrorUrlPolicy::Preserve)
-                .await?;
+        let bytes = transport::read_response_body(response, &method, &url, limit, policy).await?;
         Ok((headers, bytes))
     }
 
@@ -849,8 +850,9 @@ impl Client {
                         ]
                         .iter()
                         .any(|key| obj.get(key).is_some())
-                        && let Ok(report) = serde_json::from_value::<crate::ClientWriteFailure>(obj)
+                        && let Ok(mut report) = serde_json::from_value::<crate::ClientWriteFailure>(obj)
                     {
+                        report.message = message;
                         let mut origin = url;
                         origin.set_path("/");
                         return Err(Error::ClientWrite {
@@ -924,12 +926,15 @@ impl Client {
         } else {
             None
         };
+        // A configured request can add sensitive query values after the diagnostic
+        // URL was captured. Strip the final URL from nested transport errors too.
         let first = self
             .execute_raw_once(
                 method.clone(),
                 url.clone(),
                 scope,
                 unsafe_session_request,
+                ErrorUrlPolicy::Redact,
                 &configure,
             )
             .await;
@@ -940,6 +945,7 @@ impl Client {
                 url.clone(),
                 scope,
                 unsafe_session_request,
+                ErrorUrlPolicy::Redact,
                 &configure,
             )
             .await?
@@ -951,7 +957,7 @@ impl Client {
             &method,
             &url,
             self.inner.response_body_limit,
-            ErrorUrlPolicy::Preserve,
+            ErrorUrlPolicy::Redact,
         )
         .await?;
         Ok((method, url, bytes))
@@ -963,6 +969,7 @@ impl Client {
         url: Url,
         scope: AuthenticationScope,
         csrf_required: bool,
+        policy: ErrorUrlPolicy,
         configure: F,
     ) -> Result<reqwest::Response>
     where
@@ -981,8 +988,7 @@ impl Client {
         }
         request = configure(request);
 
-        let response =
-            transport::send_request(request, &method, &url, ErrorUrlPolicy::Preserve).await?;
+        let response = transport::send_request(request, &method, &url, policy).await?;
         let status = response.status();
         match status {
             StatusCode::UNAUTHORIZED => Err(Error::Unauthorized {

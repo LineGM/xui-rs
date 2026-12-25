@@ -373,6 +373,12 @@ async fn topology_parts_require_an_exact_echo() {
             assert!(!format!("{error:?}").contains(token));
         }
     }
+
+    let server = MockServer::start().await;
+    let client = delayed_panel(&server, 1).await;
+    let part = serde_json::from_value(json!({"id":7,"token":"private-part"})).unwrap();
+    let error = client.inbounds().traffic_snapshot_part(&part).await.unwrap_err();
+    assert_redacted_timeout(&error);
 }
 
 #[tokio::test]
@@ -673,7 +679,7 @@ async fn failed_client_report_retains_progress_without_logging_payload() {
     let server = MockServer::start().await;
     let client = panel(&server);
     Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).set_body_json(json!({
-        "success":false,"msg":"private","obj":{"nodePending":true,"nodeResults":[{"nodeId":3,"status":"failed","reason":"private"}],"adjusted":1,"skippedCount":21}
+        "success":false,"msg":"private rejection","obj":{"nodePending":true,"nodeResults":[{"nodeId":3,"status":"failed","reason":"private"}],"adjusted":1,"skippedCount":21}
     }))).expect(1).mount(&server).await;
     let err = client
         .clients()
@@ -686,6 +692,8 @@ async fn failed_client_report_retains_progress_without_logging_payload() {
         panic!("missing report")
     };
     assert!(report.propagation.needs_reconciliation());
+    assert_eq!(report.rejection_message(), "private rejection");
+    assert!(!format!("{report:?}").contains("private"));
     assert_eq!(report.details["adjusted"], 1);
     assert_eq!(report.details["skippedCount"], 21);
 }
@@ -815,4 +823,92 @@ async fn observatory_is_encoded_once_per_form() {
         let (_, value) = form.find(|(k, _)| k == "observatory").unwrap();
         assert_eq!(serde_json::from_str::<Value>(&value).unwrap(), json!(probe));
     }
+}
+
+async fn delayed_panel(server: &MockServer, requests: u64) -> Client {
+    use std::time::Duration;
+
+    Mock::given(wiremock::matchers::any())
+        .respond_with(ok(Value::Null).set_delay(Duration::from_secs(5)))
+        .expect(requests)
+        .mount(server)
+        .await;
+    Client::builder(format!("{}/nested/path/", server.uri()))
+        .unwrap()
+        .bearer_token("fixture")
+        .node_push(NodeConfigEncoding::Identity)
+        .timeout(Duration::from_millis(300))
+        .build()
+        .unwrap()
+}
+
+fn assert_redacted_timeout(error: &xui_rs::Error) {
+    assert!(error.is_timeout());
+    assert!(!format!("{error:?} {error}").contains("private"));
+    let xui_rs::Error::Transport { source, url, .. } = error else {
+        panic!("expected a transport error");
+    };
+    assert!(url.query().is_none());
+    assert!(source.url().is_none());
+}
+
+#[tokio::test]
+async fn scoped_query_timeouts_never_disclose_selection_or_binding_values() {
+    let server = MockServer::start().await;
+    let client = delayed_panel(&server, 4).await;
+    let api = client.clients();
+    let email = "private-email";
+    let identity = "private-identity";
+    let page = api.detach_candidates(7, 1, "private-filter", Some("private-scope"));
+    assert_redacted_timeout(&page.await.unwrap_err());
+    assert_redacted_timeout(&api.delete_binding(email, identity).await.unwrap_err());
+    assert_redacted_timeout(&api.delete_bound(email, identity, 2).await.unwrap_err());
+    assert_redacted_timeout(&api.group_sub_links_tsv("private-group").await.unwrap_err());
+}
+
+#[tokio::test]
+async fn null_node_slots_preserve_the_fleet_and_other_observations() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let counts = json!({
+        "activeCount":1,"clientCount":2,"depletedCount":0,"disabledCount":1,
+        "inboundCount":1,"onlineCount":1
+    });
+    let body = json!({
+        "fleet":counts, "master":{"counts":counts}, "nodes":[null,{"id":42}]
+    });
+    route(&server, "GET", "nodes/overview", body).await;
+    let view = client.nodes().overview().await.unwrap();
+    assert_eq!(view.fleet.client_count, 2);
+    assert_eq!(view.master.counts.active_count, 1);
+    assert!(view.nodes[0].is_none());
+    assert_eq!(view.nodes[1].as_ref().unwrap().node.id, 42);
+    let empty = json!({"fleet":counts,"master":{"counts":counts},"nodes":null});
+    let view: xui_rs::NodeOverview = serde_json::from_value(empty).unwrap();
+    assert!(view.nodes.is_empty());
+}
+
+#[tokio::test]
+async fn legacy_activity_is_not_measured_inactivity() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let activity = json!({"legacy":null,"idle":[],"active":["tag"],"partial":["\0"]});
+    let body = json!({
+        "version":1,"revision":"rev","clients":[],"inboundTraffic":[],
+        "activeInboundTree":activity,"onlineTree":{},"onlineEmails":[],
+        "lastOnlineMap":{}
+    });
+    let split: xui_rs::TrafficSnapshotParts = serde_json::from_value(body.clone()).unwrap();
+    assert_eq!(split.active_inbound_tree.get("legacy"), Some(&None));
+    assert_eq!(split.active_inbound_tree["idle"], Some(vec![]));
+    assert!(!split.active_inbound_tree.contains_key("absent"));
+    route(&server, "GET", "inbounds/trafficSnapshot", body).await;
+    route(&server, "POST", "clients/activeInbounds", activity).await;
+    let snapshot = client.inbounds().traffic_snapshot(None).await.unwrap();
+    let observed = client.clients().active_inbounds_by_guid().await.unwrap();
+    assert_eq!(snapshot.active_inbound_tree, observed);
+    assert!(!observed.contains_key("legacy"));
+    assert!(observed["idle"].is_empty());
+    assert_eq!(observed["active"], ["tag"]);
+    assert_eq!(observed["partial"], ["\0"]);
 }

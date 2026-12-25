@@ -29,3 +29,29 @@ where
 {
     Option::<T>::deserialize(deserializer).map(Option::unwrap_or_default)
 }
+
+// The public compatibility maps cannot express null values. Only report GUIDs
+// with observations, keeping an explicit empty slice for measured inactivity.
+#[derive(Deserialize)]
+#[serde(transparent)]
+pub(crate) struct ActivityReports(
+    #[serde(deserialize_with = "null_default")] std::collections::HashMap<String, Option<Vec<String>>>,
+);
+
+impl ActivityReports {
+    pub(crate) fn observed(self) -> crate::ActiveInboundsByGuid {
+        self.0
+            .into_iter()
+            .filter_map(|(guid, tags)| tags.map(|tags| (guid, tags)))
+            .collect()
+    }
+}
+
+pub(crate) fn observed_activity<'de, D>(
+    deserializer: D,
+) -> std::result::Result<crate::ActiveInboundsByGuid, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    ActivityReports::deserialize(deserializer).map(ActivityReports::observed)
+}

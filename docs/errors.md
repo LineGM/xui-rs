@@ -101,3 +101,9 @@ identifier with a fixed redacted segment.
 
 See the [transport guide](transport.md) for response-body limits and the
 privacy contract of SDK-generated `tracing` events.
+
+A rejected client write with a partial result exposes the panel's original
+message through `report.rejection_message()` on `Error::ClientWrite`. Treat
+that text and the report details as sensitive. The error display and debug
+representations omit them. The transport strips query URLs from nested
+request errors on scoped operations and snapshot downloads.

@@ -151,3 +151,9 @@ an application intentionally needs their contents.
 The upgrade still requires a session cookie. Treat status payloads as samples.
 For a fresh read with sample age, use `server().sample()`. Fleet telemetry and
 online observation metadata are available from `nodes().overview()`.
+
+A legacy node can report null activity. The existing `active_inbounds`
+map omits GUIDs without usable data, as do the ordinary snapshot and
+`clients().active_inbounds_by_guid()`. An explicit empty list is measured
+inactivity. A NUL tag marks partial data. Use the split snapshot for the
+distinction between a missing GUID and a confirmed legacy node.

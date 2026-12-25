@@ -170,8 +170,8 @@ pub struct TrafficUpdate {
     /// Online client emails grouped by panel GUID.
     #[serde(deserialize_with = "deserialize_null_default")]
     pub online_by_guid: ClientsByGuid,
-    /// Active inbound tags grouped by panel GUID.
-    #[serde(deserialize_with = "deserialize_null_default")]
+    /// Observed tags by GUID. Unknown activity is absent. An empty list means idle.
+    #[serde(deserialize_with = "crate::response::observed_activity")]
     pub active_inbounds: ActiveInboundsByGuid,
     /// Last-online timestamps in milliseconds keyed by client email.
     #[serde(deserialize_with = "deserialize_null_default")]
@@ -596,6 +596,31 @@ mod tests {
                 assert!(!output.contains(secret));
             }
         }
+    }
+
+    #[test]
+    fn legacy_nodes_do_not_discard_traffic_or_claim_inactivity() {
+        let wire = serde_json::json!({
+            "type":"traffic","time":7,
+            "payload":{
+                "activeInbounds":{"legacy":null,"idle":[],"partial":["\0","tag"]},
+                "onlineClients":["client"]
+            }
+        });
+        let event = PanelEvent::decode(&wire.to_string()).unwrap();
+        let PanelEventKind::Traffic(update) = event.kind else {
+            panic!("expected a traffic event");
+        };
+        assert_eq!(update.online_clients, ["client"]);
+        assert!(!update.active_inbounds.contains_key("legacy"));
+        assert!(update.active_inbounds["idle"].is_empty());
+        assert_eq!(update.active_inbounds["partial"], ["\0", "tag"]);
+        let mut malformed = wire;
+        malformed["payload"]["activeInbounds"]["legacy"] = serde_json::json!(42);
+        assert!(matches!(
+            PanelEvent::decode(&malformed.to_string()),
+            Err(Error::EventDecode { .. })
+        ));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Inbound API
 
-`Client::inbounds()` covers every inbound route registered by 3x-ui v3.13.0:
+`Client::inbounds()` provides the operator-facing inbound API for 3x-ui v3.13.0.
 
 | SDK method | Upstream operation |
 |---|---|
@@ -15,7 +15,7 @@
 | `traffic_snapshot` | Revisioned topology and live node traffic counters |
 | `amneziawg_kernel_readiness` | Kernel-mode readiness and blockers |
 
-Upstream OpenAPI and the tagged router both contain all 20 routes. The SDK
+The 42 inbound operations include seven dedicated peer routes. The SDK
 contract test compares both inventories, so documentation or controller drift
 cannot silently remove a supported operation.
 
