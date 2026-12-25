@@ -327,7 +327,8 @@ async fn connect_socket(client: &Client) -> Result<(Url, Socket)> {
         #[cfg(not(feature = "proxy"))]
         let transport = open_direct(&endpoint).await?;
         let connector = if client.accepts_invalid_certs() {
-            Some(insecure_rustls_connector().map_err(Error::Configuration)?)
+            let config = insecure_tls_config().map_err(Error::Configuration)?;
+            Some(Connector::Rustls(config))
         } else if client.server_roots().is_empty() {
             None
         } else {
@@ -429,12 +430,12 @@ fn socket_error(endpoint: Url, source: tokio_tungstenite::tungstenite::Error) ->
     }
 }
 
-fn insecure_rustls_connector() -> std::result::Result<Connector, String> {
+fn insecure_tls_config() -> std::result::Result<Arc<ClientConfig>, String> {
     let config = tls_builder()?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(NoCertificateVerification))
         .with_no_client_auth();
-    Ok(Connector::Rustls(Arc::new(config)))
+    Ok(Arc::new(config))
 }
 
 #[derive(Debug)]
@@ -685,9 +686,6 @@ mod tests {
             )
             .unwrap();
         assert_eq!(verifier.supported_verify_schemes().len(), 13);
-        assert!(matches!(
-            insecure_rustls_connector(),
-            Ok(Connector::Rustls(_))
-        ));
+        assert!(insecure_tls_config().is_ok());
     }
 }
