@@ -340,12 +340,6 @@
         },
         {
           "methods": [
-            "post"
-          ],
-          "path": "/panel/api/inboundMovePeer/enroll"
-        },
-        {
-          "methods": [
             "get"
           ],
           "path": "/panel/api/inboundMovePeer/identity"

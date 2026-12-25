@@ -298,7 +298,10 @@ Supply a nonzero lowercase UUID as the detach request ID. The panel retains
 at most eight detach scopes, so a token can expire before its time limit.
 For `adjust_group` or `delete_group_members`, freeze an unfiltered remove
 selection. Keep the token and group together and leave email targets empty.
-Use `Error::ClientWrite` to inspect partial progress on rejected operations.
-This remains an `ErrorKind::Api` error. A master push marked `legacyOnly=1`
-is refused by a receiver supporting bound deletion. Never fall back to an
-unconditional deletion after a rejected binding.
+Detailed writes can return `Error::ClientWrite` with partial progress.
+The corresponding local-result methods keep `Error::Api`. Reconcile both
+through [`ErrorKind::Api`](errors.md#reconciling-rejected-client-writes).
+
+A receiver supporting bound deletion refuses a master push marked
+`legacyOnly=1`. Never fall back to an unconditional deletion after a
+rejected binding.

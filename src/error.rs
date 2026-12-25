@@ -181,7 +181,8 @@ pub enum Error {
         source: serde_json::Error,
     },
 
-    /// The panel rejected a client operation after reporting partial results.
+    /// The panel rejected a detailed client operation with partial results.
+    /// Both this variant and [`Self::Api`] have kind [`ErrorKind::Api`].
     #[error("panel rejected {method} with a partial client result")]
     ClientWrite {
         /// HTTP method used for the request.

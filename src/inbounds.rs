@@ -1773,7 +1773,8 @@ impl InboundMovePeerApi<'_> {
             .required(method, self.client.endpoint(path)?)
     }
 
-    /// Exchange one authenticated peer `enroll` message.
+    /// Enroll a coordinator with a node-admin credential.
+    /// Node-sync and verified mTLS alone cannot authorize enrollment.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.

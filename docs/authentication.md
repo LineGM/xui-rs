@@ -92,10 +92,14 @@ Consult the [contract map](panel-contract.md) and the tagged allowlist in
 Node-sync also allows the catalog, guarded remarks, record-bound deletion,
 replica retirement and depleted-session cutoff. A binding probe is a
 conditional GET with `deleteBinding` and `X-3x-Master-Push: 1`. Node-admin
-additionally permits the summary and master-routing push. Peer moves require
-a node-sync or node-admin identity. A browser session or general admin token
-alone cannot authorize the peer protocol. A GET probe of the stateless MCP
-endpoint observes HTTP 405 when enabled for the authenticated caller.
+additionally permits the summary and master-routing push. Six peer operations
+accept either node-sync or node-admin. Only node-admin can enroll a coordinator
+with `POST /panel/api/inboundMovePeer/enroll`. With verified mTLS, supply
+an explicit node-admin bearer token for enrollment. A browser session or
+general admin token alone cannot authorize the peer protocol.
+
+An authenticated GET probe of the stateless MCP endpoint returns HTTP 405
+when enabled.
 HTTP 404 is ambiguous. An incorrect path, a disabled endpoint or a bare
 anonymous GET can each produce it. The SDK sends the XHR header
 (`X-Requested-With: XMLHttpRequest`), so missing credentials normally

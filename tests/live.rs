@@ -684,6 +684,15 @@ async fn check_live_token_scope(
             "panel did not advertise its node transport capabilities",
         )?;
         check_peer_identity(&scoped, scope != ApiTokenScope::Monitor).await?;
+        if scope == ApiTokenScope::NodeSync {
+            // No peer or coordinator is supplied. Authorization precedes body validation.
+            let request = xui_rs::InboundMovePeerRequest::default();
+            let enrollment = scoped.inbound_move_peer().enroll(&request).await;
+            require(
+                enrollment.is_err_and(|error| error.kind() == ErrorKind::Forbidden),
+                "node-sync must not authorize peer enrollment",
+            )?;
+        }
         let snapshot = scoped.inbounds().traffic_snapshot(None).await;
         if scope == ApiTokenScope::Monitor {
             require(

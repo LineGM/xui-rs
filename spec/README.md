@@ -48,4 +48,5 @@ setting separately. The route does not open an event stream.
 The ordinary admin scope excludes the seven peer operations listed in
 `allPanelApiExcept`. The peer controller uses a separate authorization
 check for node-sync and node-admin identities, including verified mTLS.
-The authentication fixture lists peer routes explicitly under both scopes.
+Node-sync permits six routes. Only node-admin permits all seven, including
+`POST /panel/api/inboundMovePeer/enroll`. Verified mTLS alone grants node-sync.

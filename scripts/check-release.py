@@ -63,6 +63,23 @@ def check_links(root):
                     require(unquote(url.fragment) in anchors, f"Missing heading: {link}")
 
 
+def check_peer_scopes(scopes, documented):
+    prefix = "/panel/api/inboundMovePeer/"
+    peers = {route for route in documented if route[1].startswith(prefix)}
+    exact("peer route count", len(peers), 7)
+    enrollment = ("post", prefix + "enroll")
+    require(enrollment in peers, "Missing peer enrollment")
+    for scope, key, expected in (
+        ("admin", "allPanelApiExcept", peers),
+        ("node-sync", "allowed", peers - {enrollment}),
+        ("node-admin", "allowed", peers),
+        ("monitor", "allowed", set()),
+    ):
+        actual = {(method, entry["path"]) for entry in scopes[scope][key]
+                  if entry["path"].startswith(prefix) for method in entry["methods"]}
+        exact(f"{scope} peer scope", actual, expected)
+
+
 def check_spec(folder, version, script):
     pin = (folder / "README.md").read_text(encoding="utf-8")
 
@@ -101,13 +118,7 @@ def check_spec(folder, version, script):
     exact("WebSocket envelope", websocket["envelopeFields"], ["type", "payload", "time"])
     exact("message count", len(websocket["messageTypes"]), 10)
     scopes = json.loads((folder / f"{prefix}authentication-contract.json").read_bytes())["scopes"]
-    peers = {route for route in documented if route[1].startswith("/panel/api/inboundMovePeer/")}
-    exact("peer route count", len(peers), 7)
-    for scope, key in (("admin", "allPanelApiExcept"), ("node-sync", "allowed"),
-                       ("node-admin", "allowed"), ("monitor", "allowed")):
-        actual = {(m, entry["path"]) for entry in scopes[scope][key] for m in entry["methods"]
-                  if entry["path"].startswith("/panel/api/inboundMovePeer/")}
-        exact(f"{scope} peer scope", actual, set() if scope == "monitor" else peers)
+    check_peer_scopes(scopes, documented)
     inventory = {upgrade}
     additional = set()
     for path in folder.glob(f"{prefix}*-routes.json"):

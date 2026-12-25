@@ -858,6 +858,7 @@ impl XraySettingsApi<'_> {
                 path,
                 master_guid,
                 &serde_json::json!({"masterGuid":master_guid,"rules":rules}),
+                crate::client::Rejection::Standard,
             )
             .await?;
         required_object(self.client, Method::POST, path, response)
@@ -940,6 +941,9 @@ impl XraySettingsApi<'_> {
     }
 
     /// Register PIA credentials and explicitly choose automatic renewal.
+    ///
+    /// The panel requires `NODE_TOKEN_ENCRYPTION` when `auto_renew` is true
+    /// so it can store the password encrypted and renew the 24-hour token.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.

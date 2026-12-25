@@ -32,6 +32,12 @@ pub const DEFAULT_API_RESPONSE_BODY_LIMIT: usize = 64 * 1024 * 1024;
 /// Default maximum size of an explicit database or migration download: 512 MiB.
 pub const DEFAULT_DOWNLOAD_RESPONSE_BODY_LIMIT: usize = 512 * 1024 * 1024;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Rejection {
+    Standard,
+    ClientWrite,
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum AuthenticationScope {
     Public,
@@ -569,13 +575,36 @@ impl Client {
         T: DeserializeOwned,
         B: Serialize + ?Sized,
     {
+        self.execute_json(method, path, body, scope, Rejection::Standard, |r| r)
+            .await
+    }
+
+    pub(crate) async fn execute_json<T, B, F>(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&B>,
+        scope: AuthenticationScope,
+        rejection: Rejection,
+        configure: F,
+    ) -> Result<ApiResponse<T>>
+    where
+        T: DeserializeOwned,
+        B: Serialize + ?Sized,
+        F: Fn(RequestBuilder) -> RequestBuilder,
+    {
         let envelope = self.prepare_node_envelope(&method, scope, body)?;
-        self.execute_with(method, path, scope, |request| match (&envelope, body) {
-            (Some(envelope), _) => envelope.apply(request),
-            (None, Some(body)) => request.json(body),
-            (None, None) => request,
-        })
-        .await
+        let (method, url, bytes) = self
+            .execute_configured(method, path, scope, |request| {
+                let request = configure(request);
+                match (&envelope, body) {
+                    (Some(envelope), _) => envelope.apply(request),
+                    (None, Some(body)) => request.json(body),
+                    (None, None) => request,
+                }
+            })
+            .await?;
+        Self::decode_response(method, url, &bytes, rejection)
     }
 
     pub(crate) fn require_node_push(&self) -> Result<()> {
@@ -592,16 +621,16 @@ impl Client {
         path: &str,
         guid: &str,
         body: &B,
+        rejection: Rejection,
     ) -> Result<ApiResponse<T>> {
         self.require_node_push()?;
-        let envelope = self
-            .prepare_node_envelope(&Method::POST, AuthenticationScope::PanelApi, Some(body))?
-            .ok_or_else(|| Error::Configuration("missing node envelope".into()))?;
-        self.execute_with(
+        self.execute_json(
             Method::POST,
             path,
+            Some(body),
             AuthenticationScope::PanelApi,
-            |request| envelope.apply(request.header("X-3x-Master-Guid", guid)),
+            rejection,
+            |request| request.header("X-3x-Master-Guid", guid),
         )
         .await
     }
@@ -706,15 +735,10 @@ impl Client {
         Q: Serialize + ?Sized,
         B: Serialize + ?Sized,
     {
-        let envelope = self.prepare_node_envelope(&method, scope, Some(body))?;
-        self.execute_with(method, path, scope, |request| {
-            let request = request.query(query);
-            match &envelope {
-                Some(envelope) => envelope.apply(request),
-                None => request.json(body),
-            }
-        })
-        .await
+        let apply = |request: RequestBuilder| request.query(query);
+        let rejection = Rejection::Standard;
+        self.execute_json(method, path, Some(body), scope, rejection, apply)
+            .await
     }
 
     pub(crate) async fn execute_multipart<T>(
@@ -806,6 +830,15 @@ impl Client {
         url: Url,
         bytes: &[u8],
     ) -> Result<ApiResponse<T>> {
+        Self::decode_response(method, url, bytes, Rejection::Standard)
+    }
+
+    fn decode_response<T: DeserializeOwned>(
+        method: Method,
+        url: Url,
+        bytes: &[u8],
+        rejection: Rejection,
+    ) -> Result<ApiResponse<T>> {
         let decoded = serde_json::from_slice::<ApiResponse<T>>(bytes);
         match decoded {
             Ok(envelope) if envelope.success => Ok(envelope),
@@ -832,7 +865,7 @@ impl Client {
                             message,
                         });
                     }
-                    if url.path().contains("/panel/api/clients/")
+                    if matches!(rejection, Rejection::ClientWrite)
                         && let Some(obj) = failure.obj
                         && [
                             "nodeResults",

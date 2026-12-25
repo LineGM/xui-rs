@@ -1,5 +1,6 @@
 """Exercise release checks without touching the working tree or the network."""
 
+import json
 import runpy
 import unittest
 from pathlib import Path
@@ -29,6 +30,23 @@ class ReleaseTests(unittest.TestCase):
             CHECK["check_spec"](ROOT / "spec", "3.13.01", script)
         with self.assertRaisesRegex(ValueError, "live image"):
             CHECK["check_spec"](ROOT / "spec", "3.13.0", script.replace("@sha256:", "@sha256:0"))
+
+    def test_peer_enrollment_requires_node_admin(self):
+        spec = ROOT / "spec"
+        paths = json.loads((spec / "3x-ui-v3.13.0.openapi.json").read_bytes())["paths"]
+        documented = {(m, p) for p, ops in paths.items() for m in CHECK["METHODS"] & ops.keys()}
+        auth = spec / "3x-ui-v3.13.0.authentication-contract.json"
+        enrollment = {"methods": ["post"], "path": "/panel/api/inboundMovePeer/enroll"}
+        for scope in ("admin", "node-sync", "node-admin", "monitor"):
+            with self.subTest(scope=scope):
+                scopes = json.loads(auth.read_bytes())["scopes"]
+                entries = scopes[scope]["allPanelApiExcept" if scope == "admin" else "allowed"]
+                if scope in ("admin", "node-admin"):
+                    entries.remove(enrollment)
+                else:
+                    entries.append(enrollment)
+                with self.assertRaisesRegex(ValueError, f"{scope} peer scope"):
+                    CHECK["check_peer_scopes"](scopes, documented)
 
     def test_last_section_includes_final_line_without_newline(self):
         text = "# Changelog\n\n## [3.13.0] - 2026-12-19\n\nFirst\n\n### API\nLast"

@@ -67,6 +67,11 @@ available explicitly without appearing in logs.
 
 The typed PIA integration covers country, region, and server discovery,
 registration, persisted account state, deletion, and key creation.
+To renew 24-hour PIA tokens automatically, enable `NODE_TOKEN_ENCRYPTION`
+on the panel and call `register_pia_with_renewal` with `auto_renew = true`.
+The panel needs encryption to store the password and rejects the opt-in
+when encryption is disabled.
+
 Private keys and credentials remain redacted. Geodata file, category, entry,
 pagination, and token-validation responses are also fully typed.
 
@@ -129,4 +134,4 @@ Check `openvpn_preflight` findings and truncation before use. The experimental
 feature may be disabled. Read `openvpn_status` by tag. Only an explicit
 `reconnect_openvpn` request restarts a connection. Balancer observatory
 configuration is encoded once as JSON in the form field. Supply it explicitly
-when replacing a balancer. PIA registration can opt in to automatic renewal.
+when replacing a balancer.

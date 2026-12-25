@@ -683,14 +683,30 @@ async fn detailed_reads_preserve_false_and_zero() {
 async fn failed_client_report_retains_progress_without_logging_payload() {
     let server = MockServer::start().await;
     let client = panel(&server);
-    Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).set_body_json(json!({
-        "success":false,"msg":"private rejection","obj":{"nodePending":true,"nodeResults":[{"nodeId":3,"status":"failed","reason":"private"}],"adjusted":1,"skippedCount":21}
-    }))).expect(1).mount(&server).await;
-    let err = client
-        .clients()
-        .bulk_adjust_detailed(&BulkAdjustRequest::default())
-        .await
-        .unwrap_err();
+    let body = json!({
+        "success": false, "msg": "private rejection",
+        "obj": {
+            "nodePending": true, "adjusted": 1, "skippedCount": 21,
+            "nodeResults": [{"nodeId": 3, "status": "failed", "reason": "private"}]
+        }
+    });
+    Mock::given(method("POST"))
+        .and(path("/nested/path/panel/api/clients/bulkAdjust"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let api = client.clients();
+    let request = BulkAdjustRequest::default();
+    let original = api.bulk_adjust(&request).await.unwrap_err();
+    assert_eq!(original.kind(), ErrorKind::Api);
+    let xui_rs::Error::Api { url, message, .. } = original else {
+        panic!("existing reconciliation handler was bypassed");
+    };
+    assert_eq!(url.path(), "/nested/path/panel/api/clients/bulkAdjust");
+    assert_eq!(message, "private rejection");
+
+    let err = api.bulk_adjust_detailed(&request).await.unwrap_err();
     assert_eq!(err.kind(), ErrorKind::Api);
     assert!(!format!("{err:?} {err}").contains("private"));
     let xui_rs::Error::ClientWrite { report, .. } = err else {
@@ -701,6 +717,36 @@ async fn failed_client_report_retains_progress_without_logging_payload() {
     assert!(!format!("{report:?}").contains("private"));
     assert_eq!(report.details["adjusted"], 1);
     assert_eq!(report.details["skippedCount"], 21);
+}
+
+#[tokio::test]
+async fn only_detailed_writes_opt_into_partial_rejections() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.clients();
+    let body = json!({"success": false, "msg": "rejected", "obj": {"nodePending": true}});
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .expect(6)
+        .mount(&server)
+        .await;
+    let request = ClientCreateRequest::new(ClientConfig::new("test"), vec![7]);
+    let policy = TrafficPolicy::Keep;
+    let config = &request.client;
+    for error in [
+        api.create(&request).await.unwrap_err(),
+        api.update("test", config).await.unwrap_err(),
+        api.delete_with_policy("test", policy).await.unwrap_err(),
+    ] {
+        assert!(matches!(error, xui_rs::Error::Api { .. }));
+    }
+    for error in [
+        api.create_detailed(&request).await.unwrap_err(),
+        api.update_detailed("test", config, &[7]).await.unwrap_err(),
+        api.delete_detailed("test", policy).await.unwrap_err(),
+    ] {
+        assert!(matches!(error, xui_rs::Error::ClientWrite { .. }));
+    }
 }
 
 #[tokio::test]

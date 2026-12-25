@@ -18,7 +18,9 @@ use super::operations::{
     WireGuardDevicePatch, WireGuardDevices,
 };
 use crate::{
-    Client, ClientTraffic, Error, Result, client::AuthenticationScope, response::ApiResponse,
+    Client, ClientTraffic, Error, Result,
+    client::{AuthenticationScope, Rejection},
+    response::ApiResponse,
 };
 
 const ROOT: &str = "panel/api/clients";
@@ -27,11 +29,24 @@ const ROOT: &str = "panel/api/clients";
 #[derive(Clone, Copy, Debug)]
 pub struct ClientsApi<'client> {
     client: &'client Client,
+    rejection: Rejection,
 }
 
 impl<'client> ClientsApi<'client> {
     pub(crate) const fn new(client: &'client Client) -> Self {
-        Self { client }
+        Self {
+            client,
+            rejection: Rejection::ClientWrite,
+        }
+    }
+
+    // Local-result adapters must preserve Error::Api for existing match arms.
+    // The policy is copied for this call only and never stored on the shared client.
+    fn standard_errors(self) -> Self {
+        Self {
+            rejection: Rejection::Standard,
+            ..self
+        }
     }
 
     /// Lists all clients with full records, attachments, and traffic.
@@ -450,6 +465,7 @@ impl<'client> ClientsApi<'client> {
         inbound_ids: &[i64],
     ) -> Result<ClientMutationStatus> {
         Ok(self
+            .standard_errors()
             .update_report(email, body, inbound_ids)
             .await?
             .unwrap_or_default())
@@ -474,12 +490,13 @@ impl<'client> ClientsApi<'client> {
         let path = format!("{ROOT}/{suffix}");
         let envelope = self
             .client
-            .execute_query_json(
+            .execute_json(
                 Method::POST,
                 &path,
-                &query,
-                body,
+                Some(body),
                 AuthenticationScope::PanelApi,
+                self.rejection,
+                |request| request.query(&query),
             )
             .await?;
         Ok(envelope.obj)
@@ -652,9 +669,11 @@ impl<'client> ClientsApi<'client> {
     /// # Errors
     ///
     /// Returns an error when adjustment or decoding fails. Earlier server-side
-    /// changes may already have committed; an error does not guarantee rollback.
+    /// changes may already have committed. Panel rejections retain [`Error::Api`].
+    /// Use [`Self::bulk_adjust_detailed`] for partial progress on rejection.
     pub async fn bulk_adjust(self, request: &BulkAdjustRequest) -> Result<BulkAdjustResult> {
-        Ok(self.bulk_adjust_detailed(request).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_adjust_detailed(request).await?.local)
     }
 
     /// Appends external links to multiple clients through the bulk-adjust endpoint.
@@ -667,6 +686,7 @@ impl<'client> ClientsApi<'client> {
         external_links: &[ClientExternalLinkInput],
     ) -> Result<BulkAdjustResult> {
         Ok(self
+            .standard_errors()
             .bulk_append_external_links_detailed(emails, external_links)
             .await?
             .local)
@@ -688,7 +708,8 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when the bulk operation or decoding fails.
     pub async fn bulk_enable(self, emails: &[impl AsRef<str>]) -> Result<BulkSetEnabledResult> {
-        Ok(self.bulk_enable_detailed(emails).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_enable_detailed(emails).await?.local)
     }
 
     /// Disables multiple clients.
@@ -697,7 +718,8 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when the bulk operation or decoding fails.
     pub async fn bulk_disable(self, emails: &[impl AsRef<str>]) -> Result<BulkSetEnabledResult> {
-        Ok(self.bulk_disable_detailed(emails).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_disable_detailed(emails).await?.local)
     }
 
     /// Deletes multiple clients.
@@ -710,7 +732,8 @@ impl<'client> ClientsApi<'client> {
         emails: &[impl AsRef<str>],
         keep_traffic: bool,
     ) -> Result<BulkDeleteResult> {
-        Ok(self.bulk_delete_detailed(emails, keep_traffic).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_delete_detailed(emails, keep_traffic).await?.local)
     }
 
     /// Creates multiple clients and reports per-item skips.
@@ -719,7 +742,8 @@ impl<'client> ClientsApi<'client> {
     ///
     /// Returns an error when the bulk operation or decoding fails.
     pub async fn bulk_create(self, clients: &[ClientCreateRequest]) -> Result<BulkCreateResult> {
-        Ok(self.bulk_create_detailed(clients).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_create_detailed(clients).await?.local)
     }
 
     /// Attaches multiple clients to multiple inbounds.
@@ -732,7 +756,8 @@ impl<'client> ClientsApi<'client> {
         emails: &[impl AsRef<str>],
         inbound_ids: &[i64],
     ) -> Result<BulkAttachResult> {
-        Ok(self.bulk_attach_detailed(emails, inbound_ids).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_attach_detailed(emails, inbound_ids).await?.local)
     }
 
     /// Detaches multiple clients from multiple inbounds.
@@ -745,7 +770,8 @@ impl<'client> ClientsApi<'client> {
         emails: &[impl AsRef<str>],
         inbound_ids: &[i64],
     ) -> Result<BulkDetachResult> {
-        Ok(self.bulk_detach_detailed(emails, inbound_ids).await?.local)
+        let api = self.standard_errors();
+        Ok(api.bulk_detach_detailed(emails, inbound_ids).await?.local)
     }
 
     /// Resets traffic for multiple clients and returns the affected count.
@@ -1115,12 +1141,7 @@ impl<'client> ClientsApi<'client> {
         T: DeserializeOwned,
         B: Serialize + ?Sized,
     {
-        let path = format!("{ROOT}/{suffix}");
-        let envelope = self
-            .client
-            .execute(Method::POST, &path, body, AuthenticationScope::PanelApi)
-            .await?;
-        self.required_object(Method::POST, &path, envelope)
+        self.standard_errors().post_report(suffix, body).await
     }
 
     async fn post_status<B: Serialize + ?Sized>(
@@ -1128,7 +1149,11 @@ impl<'client> ClientsApi<'client> {
         suffix: &str,
         body: &B,
     ) -> Result<ClientMutationStatus> {
-        Ok(self.write_report(suffix, body).await?.unwrap_or_default())
+        Ok(self
+            .standard_errors()
+            .write_report(suffix, body)
+            .await?
+            .unwrap_or_default())
     }
 
     async fn write_report<T: DeserializeOwned, B>(self, suffix: &str, body: &B) -> Result<Option<T>>
@@ -1136,16 +1161,34 @@ impl<'client> ClientsApi<'client> {
         B: Serialize + ?Sized,
     {
         let path = format!("{ROOT}/{suffix}");
-        let envelope = self
-            .client
-            .execute(
+        Ok(self.post_envelope(&path, Some(body)).await?.obj)
+    }
+
+    async fn post_report<T, B>(self, suffix: &str, body: Option<&B>) -> Result<T>
+    where
+        T: DeserializeOwned,
+        B: Serialize + ?Sized,
+    {
+        let path = format!("{ROOT}/{suffix}");
+        let envelope = self.post_envelope(&path, body).await?;
+        self.required_object(Method::POST, &path, envelope)
+    }
+
+    async fn post_envelope<T, B>(self, path: &str, body: Option<&B>) -> Result<ApiResponse<T>>
+    where
+        T: DeserializeOwned,
+        B: Serialize + ?Sized,
+    {
+        self.client
+            .execute_json(
                 Method::POST,
-                &path,
-                Some(body),
+                path,
+                body,
                 AuthenticationScope::PanelApi,
+                self.rejection,
+                |request| request,
             )
-            .await?;
-        Ok(envelope.obj)
+            .await
     }
 
     async fn post_empty<B>(self, suffix: &str, body: Option<&B>) -> Result<()>
@@ -1309,7 +1352,8 @@ impl ClientsApi<'_> {
     /// Like [`Self::bulk_adjust`], retaining node results and full skip counts.
     ///
     /// # Errors
-    /// Returns an error on rejection, transport failure or an invalid response.
+    /// Rejections with recognized progress return [`Error::ClientWrite`].
+    /// Other panel rejections, transport failures and invalid replies also return errors.
     pub async fn bulk_adjust_detailed(
         self,
         request: &BulkAdjustRequest,
@@ -1349,9 +1393,12 @@ impl ClientsApi<'_> {
         if group.trim().is_empty() || scope_token.trim().is_empty() {
             return Err(Error::Configuration("missing frozen group scope".into()));
         }
-        self.post_object("bulkDel",Some(&serde_json::json!({
-            "group":group,"scopeToken":scope_token,"keepTraffic":matches!(policy,TrafficPolicy::Keep)
-        }))).await
+        let body = serde_json::json!({
+            "group": group,
+            "scopeToken": scope_token,
+            "keepTraffic": matches!(policy, TrafficPolicy::Keep)
+        });
+        self.post_report("bulkDel", Some(&body)).await
     }
 
     async fn adjust_selected(
@@ -1377,7 +1424,7 @@ impl ClientsApi<'_> {
             ad_tag: &'a str,
         }
 
-        self.post_object(
+        self.post_report(
             "bulkAdjust",
             Some(&Body {
                 group: scope.map(|(group, _)| group),
@@ -1404,7 +1451,7 @@ impl ClientsApi<'_> {
         clients
             .iter()
             .try_for_each(|request| validate_keep_alive_for_write(request.client.keep_alive))?;
-        self.post_object("bulkCreate", Some(clients)).await
+        self.post_report("bulkCreate", Some(clients)).await
     }
 
     /// Like [`Self::bulk_append_external_links`], retaining node results and full skip counts.
@@ -1423,7 +1470,7 @@ impl ClientsApi<'_> {
             external_links: &'a [ClientExternalLinkInput],
         }
 
-        self.post_object(
+        self.post_report(
             "bulkAdjust",
             Some(&Body {
                 emails: owned_strings(emails),
@@ -1443,7 +1490,7 @@ impl ClientsApi<'_> {
         inbound_ids: &[i64],
     ) -> Result<crate::BulkReport<BulkAttachResult>> {
         let emails = owned_strings(emails);
-        self.post_object(
+        self.post_report(
             "bulkAttach",
             Some(&BulkAttachmentBody {
                 emails: &emails,
@@ -1463,7 +1510,7 @@ impl ClientsApi<'_> {
         inbound_ids: &[i64],
     ) -> Result<crate::BulkReport<BulkDetachResult>> {
         let emails = owned_strings(emails);
-        self.post_object(
+        self.post_report(
             "bulkDetach",
             Some(&BulkAttachmentBody {
                 emails: &emails,
@@ -1490,7 +1537,7 @@ impl ClientsApi<'_> {
         }
 
         let emails = owned_strings(emails);
-        self.post_object(
+        self.post_report(
             "bulkDel",
             Some(&Body {
                 emails: &emails,
@@ -1509,7 +1556,7 @@ impl ClientsApi<'_> {
         emails: &[impl AsRef<str>],
     ) -> Result<crate::BulkReport<BulkSetEnabledResult>> {
         let emails = owned_strings(emails);
-        self.post_object("bulkEnable", Some(&EmailsBody { emails: &emails }))
+        self.post_report("bulkEnable", Some(&EmailsBody { emails: &emails }))
             .await
     }
 
@@ -1522,7 +1569,7 @@ impl ClientsApi<'_> {
         emails: &[impl AsRef<str>],
     ) -> Result<crate::BulkReport<BulkSetEnabledResult>> {
         let emails = owned_strings(emails);
-        self.post_object("bulkDisable", Some(&EmailsBody { emails: &emails }))
+        self.post_report("bulkDisable", Some(&EmailsBody { emails: &emails }))
             .await
     }
 
@@ -1621,7 +1668,12 @@ impl ClientsApi<'_> {
                 "expected a canonical nonzero UUID and positive inbound ID".into(),
             ));
         }
-        self.post_object("bulkDetach",Some(&serde_json::json!({"requestId":request_id,"inboundIds":[inbound_id],"selection":selection}))).await
+        let body = serde_json::json!({
+            "requestId": request_id,
+            "inboundIds": [inbound_id],
+            "selection": selection
+        });
+        self.post_report("bulkDetach", Some(&body)).await
     }
 
     /// Poll once. An expired job is not evidence that the mutation failed.
@@ -1655,7 +1707,7 @@ impl ClientsApi<'_> {
         group: &str,
         selection: &crate::GroupSelection,
     ) -> Result<AffectedCount> {
-        self.post_object(
+        self.post_report(
             "groups/bulkAdd",
             Some(&serde_json::json!({"group":group,"selection":selection})),
         )
@@ -1671,7 +1723,7 @@ impl ClientsApi<'_> {
         group: &str,
         selection: &crate::GroupSelection,
     ) -> Result<AffectedCount> {
-        self.post_object(
+        self.post_report(
             "groups/bulkRemove",
             Some(&serde_json::json!({"group":group,"selection":selection})),
         )
@@ -1683,7 +1735,7 @@ impl ClientsApi<'_> {
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
     pub async fn group_add_inbound(self, group: &str, inbound_id: i64) -> Result<AffectedCount> {
-        self.post_object(
+        self.post_report(
             "groups/bulkAdd",
             Some(&serde_json::json!({"group":group,"inboundId":inbound_id})),
         )
@@ -1746,20 +1798,16 @@ impl ClientsApi<'_> {
         if record_id < 0 {
             return Err(Error::Configuration("negative record ID".into()));
         }
-        Ok(self
-            .client
-            .execute_query(
-                Method::DELETE,
-                "panel/api/clients/del",
-                &[
-                    ("email", email),
-                    ("identity", identity),
-                    ("recordId", &record_id.to_string()),
-                ],
-                AuthenticationScope::PanelApi,
-            )
-            .await?
-            .obj)
+        let record_id = record_id.to_string();
+        self.delete_report(
+            Method::DELETE,
+            &[
+                ("email", email),
+                ("identity", identity),
+                ("recordId", &record_id),
+            ],
+        )
+        .await
     }
 
     /// Delete by email with optional node outcome reporting. A null result acknowledges only the local request.
@@ -1776,20 +1824,34 @@ impl ClientsApi<'_> {
         } else {
             "0"
         };
-        Ok(self
+        self.delete_report(
+            Method::POST,
+            &[
+                ("email", email),
+                ("keepTraffic", keep),
+                ("deleteOutcome", "1"),
+            ],
+        )
+        .await
+    }
+
+    async fn delete_report(
+        self,
+        method: Method,
+        query: &[(&str, &str)],
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
+        let envelope = self
             .client
-            .execute_query(
-                Method::POST,
+            .execute_json(
+                method,
                 "panel/api/clients/del",
-                &[
-                    ("email", email),
-                    ("keepTraffic", keep),
-                    ("deleteOutcome", "1"),
-                ],
+                None::<&()>,
                 AuthenticationScope::PanelApi,
+                self.rejection,
+                |request| request.query(query),
             )
-            .await?
-            .obj)
+            .await?;
+        Ok(envelope.obj)
     }
 
     /// Conditionally retire an owned replica with its frozen identity and master GUID.
@@ -1809,6 +1871,7 @@ impl ClientsApi<'_> {
                 path,
                 master_guid,
                 &serde_json::json!({"email":email,"identity":identity,"masterGuid":master_guid}),
+                self.rejection,
             )
             .await?;
         self.required_object(Method::POST, path, response)
