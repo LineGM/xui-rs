@@ -571,10 +571,20 @@ fn panel_settings_cover_every_v313_all_setting_field() {
     let mut settings = PanelSettings::default();
     settings.subscriptions.restart_xray_on_client_depleted = Some(false);
     let actual = serde_json::to_value(settings).unwrap();
+    let options: xui_rs::PanelOptions = serde_json::from_value(json!({
+        "clientTrafficAlertMB": 0,
+        "clientTrafficAlertMinutes": 5,
+        "inboundListOrder": "id",
+        "subHwidManualImportOnPage": false
+    }))
+    .unwrap();
+    let extra = serde_json::to_value(options).unwrap();
+    assert_eq!(extra.as_object().unwrap().len(), 4);
     let actual = actual
         .as_object()
         .unwrap()
         .keys()
+        .chain(extra.as_object().unwrap().keys())
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
     let spec: Value =
@@ -585,7 +595,7 @@ fn panel_settings_cover_every_v313_all_setting_field() {
         .keys()
         .map(String::as_str)
         .collect::<BTreeSet<_>>();
-    assert_eq!(actual.len(), 203);
+    assert_eq!(actual.len(), 207);
     assert_eq!(actual, expected);
 }
 

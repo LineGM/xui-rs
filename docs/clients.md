@@ -293,3 +293,12 @@ Ordinary POST deletion accepts `TrafficPolicy`. For a node push, first use
 `delete_bound` (DELETE). Never substitute a fresh record on retry.
 `retire_replica` verifies master ownership separately. Review conflicts and
 pending reasons before any follow-up.
+
+Supply a nonzero lowercase UUID as the detach request ID. The panel retains
+at most eight detach scopes, so a token can expire before its time limit.
+For `adjust_group` or `delete_group_members`, freeze an unfiltered remove
+selection. Keep the token and group together and leave email targets empty.
+Use `Error::ClientWrite` to inspect partial progress on rejected operations.
+This remains an `ErrorKind::Api` error. A master push marked `legacyOnly=1`
+is refused by a receiver supporting bound deletion. Never fall back to an
+unconditional deletion after a rejected binding.

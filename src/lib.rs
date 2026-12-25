@@ -41,7 +41,7 @@ pub mod inbounds;
 pub mod mcp;
 pub mod nodes;
 pub mod operations;
-pub use operations::{
+pub use operations::{ClientWriteFailure,
     BalancerDetails, BulkReport, CatalogInbound, ClientEmailSuggestions, ClientNodeApplyOutcome,
     ClientNodeApplyResponse, ClientSubLinkIdentity, DeleteBinding, DetachCandidate,
     DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary, DetachSelection,

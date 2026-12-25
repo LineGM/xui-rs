@@ -879,7 +879,7 @@ impl XraySettingsApi<'_> {
         Ok(())
     }
 
-    /// Inspect the profile on a panel with experimental OpenVPN support enabled.
+    /// Inspect the profile on a panel with experimental `OpenVPN` support enabled.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
@@ -900,7 +900,7 @@ impl XraySettingsApi<'_> {
         required_object(self.client, Method::POST, path, response)
     }
 
-    /// Read OpenVPN states by outbound tag.
+    /// Read `OpenVPN` states by outbound tag.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
@@ -908,7 +908,7 @@ impl XraySettingsApi<'_> {
         self.get_object("openvpnStatus").await
     }
 
-    /// Explicitly reconnect the selected OpenVPN outbound.
+    /// Explicitly reconnect the selected `OpenVPN` outbound.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
@@ -971,7 +971,7 @@ impl SettingsApi<'_> {
         self.post_object("all", None::<&()>).await
     }
 
-    /// Submit a full replacement with the additional settings and any explicitly preserved extension fields.
+    /// Submit a full replacement with the additional settings and the current preferences.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.

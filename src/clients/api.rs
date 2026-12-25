@@ -1269,6 +1269,14 @@ fn segment(value: &str) -> String {
     utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
 }
 
+fn valid_detach_request_id(id:&str) -> bool {
+    id.len()==36 && id!="00000000-0000-0000-0000-000000000000"
+        && id.bytes().enumerate().all(|(i,b)| match i {
+            8|13|18|23 => b==b'-',
+            _ => matches!(b,b'0'..=b'9'|b'a'..=b'f'),
+        })
+}
+
 fn require_path_identifier(value: &str, operation: &str) -> Result<()> {
     if matches!(value, "." | "..") {
         return Err(Error::Configuration(format!(
@@ -1304,10 +1312,43 @@ impl ClientsApi<'_> {
         self,
         request: &BulkAdjustRequest,
     ) -> Result<crate::BulkReport<BulkAdjustResult>> {
+        self.adjust_selected(request,None).await
+    }
+
+    /// Adjust an unfiltered frozen group. Email targets cannot be mixed into a group request.
+    ///
+    /// # Errors
+    /// Returns an error on mixed targets, an empty scope, a stale selection or a failed write.
+    pub async fn adjust_group(self,group:&str,scope_token:&str,request:&BulkAdjustRequest) -> Result<crate::BulkReport<BulkAdjustResult>>{
+        if !request.emails.is_empty() || group.trim().is_empty() || scope_token.trim().is_empty() {
+            return Err(Error::Configuration("expected only a frozen group scope".into()));
+        }
+        self.adjust_selected(request,Some((group,scope_token))).await
+    }
+
+    /// Delete the members of an unfiltered frozen group, keeping the group itself.
+    ///
+    /// # Errors
+    /// Returns an error on a missing or stale scope, rejection or transport failure.
+    pub async fn delete_group_members(self,group:&str,scope_token:&str,policy:TrafficPolicy) -> Result<crate::BulkReport<BulkDeleteResult>>{
+        if group.trim().is_empty() || scope_token.trim().is_empty(){
+            return Err(Error::Configuration("missing frozen group scope".into()));
+        }
+        self.post_object("bulkDel",Some(&serde_json::json!({
+            "group":group,"scopeToken":scope_token,"keepTraffic":matches!(policy,TrafficPolicy::Keep)
+        }))).await
+    }
+
+    async fn adjust_selected(self,request:&BulkAdjustRequest,scope:Option<(&str,&str)>)->Result<crate::BulkReport<BulkAdjustResult>>{
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Body<'a> {
-            emails: &'a [String],
+            #[serde(skip_serializing_if="Option::is_none")]
+            group: Option<&'a str>,
+            #[serde(skip_serializing_if="Option::is_none")]
+            scope_token: Option<&'a str>,
+            #[serde(skip_serializing_if="Option::is_none")]
+            emails: Option<&'a [String]>,
             add_days: i32,
             add_bytes: i64,
             flow: &'static str,
@@ -1320,7 +1361,9 @@ impl ClientsApi<'_> {
         self.post_object(
             "bulkAdjust",
             Some(&Body {
-                emails: &request.emails,
+                group:scope.map(|(group,_)|group),
+                scope_token:scope.map(|(_,token)|token),
+                emails:scope.is_none().then_some(request.emails.as_slice()),
                 add_days: request.add_days,
                 add_bytes: request.add_bytes,
                 flow: request.flow.as_str(),
@@ -1542,7 +1585,8 @@ impl ClientsApi<'_> {
         .await
     }
 
-    /// Submit one detach job. Keep its request ID with the original scope.
+    /// Submit one detach job. The request ID must be a canonical lowercase,
+    /// nonzero UUID. Keep it with the original scope.
     /// No automatic resubmission or scope refresh is performed.
     ///
     /// # Errors
@@ -1553,9 +1597,9 @@ impl ClientsApi<'_> {
         inbound_id: i64,
         selection: &crate::DetachSelection,
     ) -> Result<crate::DetachJob> {
-        if request_id.trim().is_empty() || inbound_id <= 0 {
+        if !valid_detach_request_id(request_id) || inbound_id <= 0 {
             return Err(Error::Configuration(
-                "missing request ID or invalid inbound ID".into(),
+                "expected a canonical nonzero UUID and positive inbound ID".into(),
             ));
         }
         self.post_object("bulkDetach",Some(&serde_json::json!({"requestId":request_id,"inboundIds":[inbound_id],"selection":selection}))).await

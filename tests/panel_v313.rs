@@ -129,11 +129,11 @@ async fn selection_is_distinct_from_the_email_operation() {
         excluded_client_ids: vec![11],
     };
     Mock::given(method("POST")).and(path("/nested/path/panel/api/clients/bulkDetach"))
-        .and(body_json(json!({"inboundIds":[8],"requestId":"same","selection":{"mode":"allMatching","scopeToken":"private","excludedClientIds":[11]}})))
-        .respond_with(ok(json!({"jobId":"job"}))).expect(1).mount(&server).await;
+        .and(body_json(json!({"inboundIds":[8],"requestId":"cfb3fc19-b22b-4fdc-ad84-04e6dc932748","selection":{"mode":"allMatching","scopeToken":"private","excludedClientIds":[11]}})))
+        .respond_with(ok(json!({"jobId":"cfb3fc19-b22b-4fdc-ad84-04e6dc932748"}))).expect(1).mount(&server).await;
     assert!(api.start_bulk_detach("", 8, &selection).await.is_err());
-    let job = api.start_bulk_detach("same", 8, &selection).await.unwrap();
-    route(&server,"GET","clients/bulkDetach/job",json!({"running":false,"processed":1,"total":1,"result":{"detached":1,"skipped":0,"errors":0,"nodePending":true}})).await;
+    let job = api.start_bulk_detach("cfb3fc19-b22b-4fdc-ad84-04e6dc932748", 8, &selection).await.unwrap();
+    route(&server,"GET","clients/bulkDetach/cfb3fc19-b22b-4fdc-ad84-04e6dc932748",json!({"running":false,"processed":1,"total":1,"result":{"detached":1,"skipped":0,"errors":0,"nodePending":true}})).await;
     let status = api.bulk_detach_status(&job.job_id).await.unwrap();
     assert_eq!(status.result.unwrap().node_pending, Some(true));
     assert!(api.bulk_detach_status("..").await.is_err());
@@ -168,7 +168,7 @@ async fn stale_scope_and_lookup_errors_do_not_become_empty_success() {
         client
             .clients()
             .start_bulk_detach(
-                "id",
+                "cfb3fc19-b22b-4fdc-ad84-04e6dc932748",
                 1,
                 &DetachSelection::Explicit {
                     client_ids: vec![3]
@@ -661,4 +661,44 @@ async fn detailed_reads_preserve_false_and_zero() {
     let report: xui_rs::ClientNodeApplyResponse =
         serde_json::from_value(json!({"nodeResults":null})).unwrap();
     assert!(report.node_results.is_none());
+}
+
+#[tokio::test]
+async fn failed_client_report_retains_progress_without_logging_payload(){
+    let server=MockServer::start().await;
+    let client=panel(&server);
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).set_body_json(json!({
+        "success":false,"msg":"private","obj":{"nodePending":true,"nodeResults":[{"nodeId":3,"status":"failed","reason":"private"}],"adjusted":1,"skippedCount":21}
+    }))).expect(1).mount(&server).await;
+    let err=client.clients().bulk_adjust_detailed(&BulkAdjustRequest::default()).await.unwrap_err();
+    assert_eq!(err.kind(),ErrorKind::Api);
+    assert!(!format!("{err:?} {err}").contains("private"));
+    let xui_rs::Error::ClientWrite{report,..}=err else {panic!("missing report")};
+    assert!(report.propagation.needs_reconciliation());
+    assert_eq!(report.details["adjusted"],1);
+    assert_eq!(report.details["skippedCount"],21);
+}
+
+#[tokio::test]
+async fn group_bulk_writes_send_exactly_one_target_scope(){
+    let server=MockServer::start().await;
+    let client=panel(&server);
+    let api=client.clients();
+    let mut request=BulkAdjustRequest::default();
+    assert!(api.adjust_group("g","",&request).await.is_err());
+    request.emails.push("email".into());
+    assert!(api.adjust_group("g","scope",&request).await.is_err());
+    request.emails.clear();
+    route(&server,"POST","clients/bulkAdjust",json!({"adjusted":2,"skippedCount":20,"skipped":[]})).await;
+    let report=api.adjust_group("g","scope",&request).await.unwrap();
+    assert_eq!(report.skipped_count,Some(20));
+    assert!(api.delete_group_members("g","",TrafficPolicy::Delete).await.is_err());
+    route(&server,"POST","clients/bulkDel",json!({"deleted":1,"skippedCount":1})).await;
+    api.delete_group_members("g","scope",TrafficPolicy::Keep).await.unwrap();
+    for req in server.received_requests().await.unwrap(){
+        let obj:Value=req.body_json().unwrap();
+        assert_eq!(obj["scopeToken"],"scope");
+        assert_eq!(obj["group"],"g");
+        assert!(obj.get("emails").is_none());
+    }
 }

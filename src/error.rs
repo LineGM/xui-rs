@@ -181,6 +181,17 @@ pub enum Error {
         source: serde_json::Error,
     },
 
+    /// The panel rejected a client operation after reporting partial results.
+    #[error("panel rejected {method} with a partial client result")]
+    ClientWrite {
+        /// HTTP method used for the request.
+        method: Method,
+        /// Endpoint origin with sensitive path components removed.
+        url: Box<Url>,
+        /// Partial results to inspect before reconciling.
+        report: Box<crate::ClientWriteFailure>,
+    },
+
     /// The panel returned HTTP success with `success: false`.
     #[error("panel rejected {method} {url}: {message}")]
     Api {
@@ -305,7 +316,7 @@ impl Error {
             Self::Transport { .. } => ErrorKind::Transport,
             Self::ResponseTooLarge { .. } => ErrorKind::ResponseTooLarge,
             Self::Encode { .. } => ErrorKind::Encode,
-            Self::Api { .. } => ErrorKind::Api,
+            Self::Api { .. } | Self::ClientWrite { .. } => ErrorKind::Api,
             Self::PrivateTarget { .. } => ErrorKind::PrivateTarget,
             Self::Decode { .. } => ErrorKind::Decode,
             Self::Utf8 { .. } => ErrorKind::Utf8,
@@ -347,6 +358,7 @@ impl Error {
             | Self::SubscriptionDeviceRejected { method, .. }
             | Self::Transport { method, .. }
             | Self::ResponseTooLarge { method, .. }
+            | Self::ClientWrite { method, .. }
             | Self::Api { method, .. }
             | Self::PrivateTarget { method, .. }
             | Self::Decode { method, .. }
@@ -365,6 +377,7 @@ impl Error {
             | Self::SubscriptionDeviceRejected { url, .. }
             | Self::Transport { url, .. }
             | Self::ResponseTooLarge { url, .. }
+            | Self::ClientWrite { url, .. }
             | Self::Api { url, .. }
             | Self::PrivateTarget { url, .. }
             | Self::Decode { url, .. }
