@@ -28,6 +28,9 @@ The ignored `tests/live.rs` target checks:
   and post-logout rejection lifecycle;
 - settings, server status, runtime OpenAPI, full/slim inbound lists, and an
   authenticated WebSocket handshake plus a decoded status event and timestamp;
+- preservation of nonzero traffic alert thresholds, inbound order and manual
+  HWID import across a page size change through the base settings API,
+  followed by restoration of the original settings
 - API-token creation, bearer authentication, listing, disabling (HTTP 401),
   re-enabling, and deletion;
 - a disabled VLESS inbound create/read/update/list/options/reset/delete round

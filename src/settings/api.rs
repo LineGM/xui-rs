@@ -34,7 +34,8 @@ impl<'client> SettingsApi<'client> {
         Self { client }
     }
 
-    /// Returns the complete browser-safe panel settings view.
+    /// Returns the browser-safe base settings and secret-presence flags.
+    /// Use [`Self::all_detailed`] for traffic alerts, inbound ordering and manual HWID import.
     pub async fn all(self) -> Result<PanelSettingsView> {
         self.post_object("all", None::<&()>).await
     }
@@ -65,9 +66,15 @@ impl<'client> SettingsApi<'client> {
         self.post_object("factoryDefaults", None::<&()>).await
     }
 
-    /// Replaces all persisted panel settings.
+    /// Replaces the base settings while preserving the four extended preferences.
+    ///
+    /// Reads the current options from `setting/all` before sending `setting/update`.
+    /// An unsuccessful or incomplete read prevents the write. Other writers can
+    /// change the panel between these requests. For an explicit replacement in
+    /// one call, supply all four options to [`Self::update_detailed`].
     pub async fn update(self, update: &PanelSettingsUpdate) -> Result<()> {
-        self.post_empty("update", Some(update)).await
+        self.update_detailed(update, &crate::PanelOptions::default())
+            .await
     }
 
     /// Validates a Go regular expression with the panel runtime.
@@ -975,10 +982,16 @@ impl SettingsApi<'_> {
         self.post_object("all", None::<&()>).await
     }
 
-    /// Submit a full replacement with the additional settings and the current preferences.
+    /// Replace the base settings and apply explicit extended preferences.
+    ///
+    /// A complete set of options requires only the update request. If any field
+    /// is absent, read current preferences once and fill only the missing fields.
+    /// Explicit zero, false and empty strings are sent unchanged.
     ///
     /// # Errors
-    /// Returns an error on rejection, transport failure or an invalid response.
+    /// Returns an error if the panel rejects a request, a response is invalid,
+    /// transport fails or a required preference cannot be read. An unsuccessful
+    /// preliminary read prevents the update.
     pub async fn update_detailed(
         self,
         update: &PanelSettingsUpdate,
@@ -991,13 +1004,44 @@ impl SettingsApi<'_> {
             #[serde(flatten)]
             extra: &'a crate::PanelOptions,
         }
+        // Keep the read and replacement together across clones of this client.
+        let _guard = self.client.lock_settings_update().await;
+        let mut options = extra.clone();
+        if !complete_options(&options) {
+            let current: crate::PanelOptions = self.post_object("all", None::<&()>).await?;
+            options.client_traffic_alert_mb = options
+                .client_traffic_alert_mb
+                .or(current.client_traffic_alert_mb);
+            options.client_traffic_alert_minutes = options
+                .client_traffic_alert_minutes
+                .or(current.client_traffic_alert_minutes);
+            options.inbound_list_order = options.inbound_list_order.or(current.inbound_list_order);
+            options.sub_hwid_manual_import_on_page = options
+                .sub_hwid_manual_import_on_page
+                .or(current.sub_hwid_manual_import_on_page);
+            if !complete_options(&options) {
+                let path = format!("{SETTINGS_ROOT}/all");
+                return Err(Error::Decode {
+                    method: Method::POST,
+                    url: Box::new(self.client.endpoint(&path)?),
+                    source: serde::de::Error::custom("incomplete panel preferences"),
+                });
+            }
+        }
         self.post_empty(
             "update",
             Some(&Body {
                 base: update,
-                extra,
+                extra: &options,
             }),
         )
         .await
     }
+}
+
+fn complete_options(options: &crate::PanelOptions) -> bool {
+    options.client_traffic_alert_mb.is_some()
+        && options.client_traffic_alert_minutes.is_some()
+        && options.inbound_list_order.is_some()
+        && options.sub_hwid_manual_import_on_page.is_some()
 }

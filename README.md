@@ -180,3 +180,7 @@ Use [detailed client writes](docs/clients.md) to reconcile partial results,
 [inbound previews](docs/inbounds.md) before moves, and [node snapshots](docs/nodes.md)
 to fetch topology changes separately from traffic. The operator and node
 interfaces have different authorization requirements.
+
+When [saving panel settings](docs/settings.md), `settings().update()` reads
+the current traffic alerts, inbound order and manual HWID import preference
+before writing. Use `all_detailed()` and `update_detailed()` to edit them.

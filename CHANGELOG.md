@@ -14,6 +14,9 @@ Pin `xui-rs = "=3.13.0"` for this panel contract. Rust 1.88 remains supported.
 - Read fleet telemetry, shared routing and split topology snapshots. Check
   echoed part tokens before accepting data. Add conditional replica retirement,
   record-bound deletion and session cutoff.
+- Preserve traffic alerts, inbound ordering and manual HWID import when saving
+  base settings. The SDK reads omitted options before replacing settings and
+  stops before writing if it cannot recover a required value.
 - Inspect OpenVPN profiles and runtime state, parse outbound links and edit
   observatory settings. Distinguish the two expected MCP GET status codes.
 - Update rustls, Tokio, tracing, tracing-subscriber and the pinned cargo-deny

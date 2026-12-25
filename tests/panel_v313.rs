@@ -791,6 +791,103 @@ async fn group_bulk_writes_send_exactly_one_target_scope() {
     }
 }
 
+fn saved_options() -> Value {
+    json!({
+        "clientTrafficAlertMB": 8192, "clientTrafficAlertMinutes": 15,
+        "inboundListOrder": "protocol", "subHwidManualImportOnPage": true
+    })
+}
+
+#[tokio::test]
+async fn partial_settings_preserve_omissions_and_send_explicit_resets() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    route(&server, "POST", "setting/all", saved_options()).await;
+    route(&server, "POST", "setting/update", Value::Null).await;
+    let options = serde_json::from_value(json!({
+        "clientTrafficAlertMB": 0, "inboundListOrder": "", "subHwidManualImportOnPage": false
+    }))
+    .unwrap();
+    let mut update = xui_rs::PanelSettingsUpdate {
+        clear_smtp_password: true,
+        ..xui_rs::PanelSettingsUpdate::default()
+    };
+    update.settings.display.page_size = 50;
+    client
+        .settings()
+        .update_detailed(&update, &options)
+        .await
+        .unwrap();
+
+    let requests = server.received_requests().await.unwrap();
+    let body: Value = requests[1].body_json().unwrap();
+    assert_eq!(body["clientTrafficAlertMB"], 0);
+    assert_eq!(body["clientTrafficAlertMinutes"], 15);
+    assert_eq!(body["inboundListOrder"], "");
+    assert_eq!(body["subHwidManualImportOnPage"], false);
+    assert_eq!(body["clearSmtpPassword"], true);
+    assert_eq!(body["pageSize"], 50);
+}
+
+#[tokio::test]
+async fn unsafe_settings_reads_block_the_replacement() {
+    let mut missing = saved_options();
+    let values = missing.as_object_mut().unwrap();
+    values.remove("clientTrafficAlertMB").unwrap();
+    let mut null = saved_options();
+    null["inboundListOrder"] = Value::Null;
+    let mut malformed = saved_options();
+    malformed["subHwidManualImportOnPage"] = json!(42);
+    for (response, expected) in [
+        (ok(missing), ErrorKind::Decode),
+        (ok(null), ErrorKind::Decode),
+        (ok(malformed), ErrorKind::Decode),
+        (ok(Value::Null), ErrorKind::MissingObject),
+        (ResponseTemplate::new(403), ErrorKind::Forbidden),
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/nested/path/panel/api/setting/all"))
+            .respond_with(response)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = panel(&server);
+        let update = xui_rs::PanelSettingsUpdate::default();
+        let error = client.settings().update(&update).await.unwrap_err();
+        assert_eq!(error.kind(), expected);
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn cloned_clients_keep_each_settings_read_next_to_its_write() {
+    let server = MockServer::start().await;
+    for (suffix, reply) in [("all", saved_options()), ("update", Value::Null)] {
+        Mock::given(method("POST"))
+            .and(path(format!("/nested/path/panel/api/setting/{suffix}")))
+            .respond_with(ok(reply))
+            .expect(2)
+            .mount(&server)
+            .await;
+    }
+    let client = panel(&server);
+    let other = client.clone();
+    let update = xui_rs::PanelSettingsUpdate::default();
+    let (a, b) = tokio::join!(
+        client.settings().update(&update),
+        other.settings().update(&update)
+    );
+    a.unwrap();
+    b.unwrap();
+    let requests = server.received_requests().await.unwrap();
+    let sequence: Vec<_> = requests
+        .iter()
+        .map(|r| r.url.path().rsplit('/').next().unwrap())
+        .collect();
+    assert_eq!(sequence, ["all", "update", "all", "update"]);
+}
+
 #[tokio::test]
 async fn extended_reads_and_forms_use_panel_names() {
     let server = MockServer::start().await;
@@ -827,7 +924,7 @@ async fn extended_reads_and_forms_use_panel_names() {
     route(&server, "POST", "clients/update/y", Value::Null).await;
     clients.update_detailed("x", &update, &[7]).await.unwrap();
     clients.patch_detailed("y", &patch, &[]).await.unwrap();
-    route(&server, "POST", "setting/all", json!({})).await;
+    route(&server, "POST", "setting/all", saved_options()).await;
     route(&server, "POST", "setting/update", Value::Null).await;
     let settings = client.settings();
     let current = settings.all_detailed().await.unwrap();

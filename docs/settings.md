@@ -15,9 +15,8 @@ exact lower-camel 3x-ui body, including acronym spellings such as
 `trustedProxyCIDRs`, `tgBotAPIServer`, `subURI`, and `ldapDefaultTotalGB`.
 
 Fetch `settings().all_detailed()` before editing an existing deployment.
-Pass the returned options back with the replacement. The simpler `all()`
-and `update()` pair omits traffic alert thresholds, inbound ordering and
-manual HWID import. A replacement can reset omitted fields to zero or blank.
+Pass the returned options back with the replacement. Supplying all four
+options lets `update_detailed()` send the replacement without another read.
 
 ```rust
 use xui_rs::{Client, PanelSettingsUpdate};
@@ -29,6 +28,20 @@ async fn example(client: &Client) -> xui_rs::Result<()> {
     Ok(())
 }
 ```
+
+Existing callers can keep using `all()` and `update()`. The base view lacks
+`clientTrafficAlertMB`, `clientTrafficAlertMinutes`, `inboundListOrder` and
+`subHwidManualImportOnPage`. Before writing, `update()` reads these values
+from `POST /panel/api/setting/all`. A partial `PanelOptions` triggers the same
+read in `update_detailed()`. Only absent options inherit the current values.
+An explicit zero can disable traffic alerts. Explicit false and empty strings
+also reach the panel. If the read fails or a needed value is missing or null,
+the SDK returns an error without sending `setting/update`.
+
+The read and replacement are serialized across clones of one client. Other
+clients can still write between requests. Coordinate writers and always
+start from current base settings. The SDK cannot recover preferences that
+were already reset. Check them against your intended configuration.
 
 3x-ui redacts stored Telegram, SMTP, LDAP, and 2FA secrets on reads. A blank
 secret in an update means “preserve the stored value”; the three `clear_*`
@@ -122,9 +135,7 @@ See the [panel release notes](https://github.com/MHSanaei/3x-ui/releases/tag/v3.
 
 ## Routing and runtime diagnostics
 
-`all_detailed` returns the settings view with traffic alerts, inbound ordering
-and manual HWID import preferences. Keep its options with the full replacement
-passed to `update_detailed`. The Xray settings endpoint wraps JSON in a string.
+The Xray settings endpoint wraps JSON in a string.
 Edit the retained template and preserve unknown fields, including direct address
 fields in outbound settings. Runtime subscription outbounds stay separate.
 `parse_outbound_link` returns the outbound object and accepts an explicit

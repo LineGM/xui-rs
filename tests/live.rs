@@ -539,6 +539,48 @@ async fn check_wireguard_devices(client: &Client, inbound_id: i64, email: &str) 
     )
 }
 
+/// A base settings replacement must leave configured alert thresholds and preferences intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.13.0 panel"]
+async fn live_settings_update_preserves_extended_preferences() -> TestResult {
+    require(
+        env::var("XUI_LIVE_ALLOW_MUTATION").as_deref() == Ok("1"),
+        "requires a disposable panel",
+    )?;
+    let config = LiveConfig::from_env()?;
+    let client = config.authenticated_client().await?;
+    let api = client.settings();
+    let original = api.all_detailed().await?;
+    let base = xui_rs::PanelSettingsUpdate::new(original.view.settings);
+    let mut options = original.options.clone();
+    options.client_traffic_alert_mb = Some(4096);
+    options.client_traffic_alert_minutes = Some(45);
+    options.inbound_list_order = Some("remark".into());
+    options.sub_hwid_manual_import_on_page = Some(true);
+    api.update_detailed(&base, &options).await?;
+
+    let outcome = async {
+        let mut settings = api.all().await?.settings;
+        let page_size = settings.display.page_size;
+        let size = if page_size == 50 { 100 } else { 50 };
+        settings.display.page_size = size;
+        let update = xui_rs::PanelSettingsUpdate::new(settings);
+        api.update(&update).await?;
+        let saved = api.all_detailed().await?;
+        require(
+            saved.view.settings.display.page_size == size
+                && saved.options.client_traffic_alert_mb == Some(4096)
+                && saved.options.client_traffic_alert_minutes == Some(45)
+                && saved.options.inbound_list_order.as_deref() == Some("remark")
+                && saved.options.sub_hwid_manual_import_on_page == Some(true),
+            "saving the page size changed extended preferences",
+        )
+    }
+    .await;
+    let restored = api.update_detailed(&base, &original.options).await;
+    outcome.and(restored.map_err(Into::into))
+}
+
 /// Confirms scope restrictions and stateless MCP on a disposable panel.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires XUI_LIVE_ALLOW_MUTATION=1 and a disposable 3x-ui v3.13.0 panel"]

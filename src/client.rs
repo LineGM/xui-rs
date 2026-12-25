@@ -344,6 +344,7 @@ impl ClientBuilder {
                 cookie_jar,
                 csrf_token: Mutex::new(None),
                 session_writes: Mutex::new(()),
+                settings_writes: Mutex::new(()),
                 #[cfg(feature = "events")]
                 connect_timeout: self.connect_timeout,
                 #[cfg(feature = "events")]
@@ -399,6 +400,7 @@ struct Inner {
     cookie_jar: Arc<Jar>,
     csrf_token: Mutex<Option<CachedCsrfToken>>,
     session_writes: Mutex<()>,
+    settings_writes: Mutex<()>,
     #[cfg(feature = "events")]
     connect_timeout: Duration,
     #[cfg(feature = "events")]
@@ -533,6 +535,10 @@ impl Client {
             .base_url
             .join(path.trim_start_matches('/'))
             .map_err(|error| Error::Configuration(format!("invalid endpoint path: {error}")))
+    }
+
+    pub(crate) async fn lock_settings_update(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.inner.settings_writes.lock().await
     }
 
     pub(crate) fn cookie_header(&self, url: &Url) -> Option<header::HeaderValue> {
