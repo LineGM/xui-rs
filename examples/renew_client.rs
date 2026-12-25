@@ -35,14 +35,21 @@ async fn renew(client: &Client, email: &str, apply: bool) -> common::Result<()> 
         })
         .await;
     let complete = match result {
-        Ok(report) if report.local.adjusted == 1 && report.local.skipped.is_empty()
-            && report.skipped_count.unwrap_or_default()==0
-            && !report.propagation.needs_reconciliation()=> true,
+        Ok(report)
+            if report.local.adjusted == 1
+                && report.local.skipped.is_empty()
+                && report.skipped_count.unwrap_or_default() == 0
+                && !report.propagation.needs_reconciliation() =>
+        {
+            true
+        }
         Ok(report) => {
             println!(
                 "Incomplete confirmation. Adjusted {}, skipped {}",
                 report.local.adjusted,
-                report.skipped_count.unwrap_or(report.local.skipped.len() as u64)
+                report
+                    .skipped_count
+                    .unwrap_or(report.local.skipped.len() as u64)
             );
             false
         }

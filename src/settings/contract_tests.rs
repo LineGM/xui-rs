@@ -3,13 +3,41 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
-    ("get", "/panel/api/xray/masterRouting", Some("get_panel_api_xray_masterRouting")),
-    ("post", "/panel/api/xray/masterRouting", Some("post_panel_api_xray_masterRouting")),
-    ("post", "/panel/api/xray/masterRouting/remove", Some("post_panel_api_xray_masterRouting_remove")),
-    ("post", "/panel/api/xray/openvpnPreflight", Some("post_panel_api_xray_openvpnPreflight")),
-    ("get", "/panel/api/xray/openvpnStatus", Some("get_panel_api_xray_openvpnStatus")),
-    ("post", "/panel/api/xray/parseOutboundLink", Some("post_panel_api_xray_parseOutboundLink")),
-    ("post", "/panel/api/xray/reconnectOpenVPN", Some("post_panel_api_xray_reconnectOpenVPN")),
+    (
+        "get",
+        "/panel/api/xray/masterRouting",
+        Some("get_panel_api_xray_masterRouting"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/masterRouting",
+        Some("post_panel_api_xray_masterRouting"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/masterRouting/remove",
+        Some("post_panel_api_xray_masterRouting_remove"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/openvpnPreflight",
+        Some("post_panel_api_xray_openvpnPreflight"),
+    ),
+    (
+        "get",
+        "/panel/api/xray/openvpnStatus",
+        Some("get_panel_api_xray_openvpnStatus"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/parseOutboundLink",
+        Some("post_panel_api_xray_parseOutboundLink"),
+    ),
+    (
+        "post",
+        "/panel/api/xray/reconnectOpenVPN",
+        Some("post_panel_api_xray_reconnectOpenVPN"),
+    ),
     (
         "post",
         "/panel/api/setting/testDiscord",

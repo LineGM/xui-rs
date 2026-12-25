@@ -361,7 +361,7 @@ impl NodesApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn get_detailed(self,id:i64) -> Result<crate::NodeDetails> {
+    pub async fn get_detailed(self, id: i64) -> Result<crate::NodeDetails> {
         self.get_object(&format!("get/{id}")).await
     }
 
@@ -369,8 +369,15 @@ impl NodesApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn set_routing(self,rules:&[serde_json::Value],node_ids:&[i64]) -> Result<crate::SharedRouting> {
-        self.post_object("routing",&serde_json::json!({"rules":rules,"nodeIds":node_ids})).await
+    pub async fn set_routing(
+        self,
+        rules: &[serde_json::Value],
+        node_ids: &[i64],
+    ) -> Result<crate::SharedRouting> {
+        self.post_object(
+            "routing",
+            &serde_json::json!({"rules":rules,"nodeIds":node_ids}),
+        )
+        .await
     }
-
 }

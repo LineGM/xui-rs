@@ -449,7 +449,10 @@ impl<'client> ClientsApi<'client> {
         body: &impl Serialize,
         inbound_ids: &[i64],
     ) -> Result<ClientMutationStatus> {
-        Ok(self.update_report(email, body, inbound_ids).await?.unwrap_or_default())
+        Ok(self
+            .update_report(email, body, inbound_ids)
+            .await?
+            .unwrap_or_default())
     }
 
     async fn update_report<T: DeserializeOwned>(
@@ -663,7 +666,10 @@ impl<'client> ClientsApi<'client> {
         emails: &[impl AsRef<str>],
         external_links: &[ClientExternalLinkInput],
     ) -> Result<BulkAdjustResult> {
-        Ok(self.bulk_append_external_links_detailed(emails, external_links).await?.local)
+        Ok(self
+            .bulk_append_external_links_detailed(emails, external_links)
+            .await?
+            .local)
     }
 
     /// Generates a local Happ Crypt5 link for a client database identifier.
@@ -1116,11 +1122,15 @@ impl<'client> ClientsApi<'client> {
         self.required_object(Method::POST, &path, envelope)
     }
 
-    async fn post_status<B: Serialize + ?Sized>(self, suffix:&str,body:&B) -> Result<ClientMutationStatus> {
-        Ok(self.write_report(suffix,body).await?.unwrap_or_default())
+    async fn post_status<B: Serialize + ?Sized>(
+        self,
+        suffix: &str,
+        body: &B,
+    ) -> Result<ClientMutationStatus> {
+        Ok(self.write_report(suffix, body).await?.unwrap_or_default())
     }
 
-    async fn write_report<T:DeserializeOwned,B>(self,suffix:&str,body:&B) -> Result<Option<T>>
+    async fn write_report<T: DeserializeOwned, B>(self, suffix: &str, body: &B) -> Result<Option<T>>
     where
         B: Serialize + ?Sized,
     {
@@ -1290,7 +1300,10 @@ impl ClientsApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn bulk_adjust_detailed(self, request: &BulkAdjustRequest) -> Result<crate::BulkReport<BulkAdjustResult>> {
+    pub async fn bulk_adjust_detailed(
+        self,
+        request: &BulkAdjustRequest,
+    ) -> Result<crate::BulkReport<BulkAdjustResult>> {
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Body<'a> {
@@ -1322,7 +1335,10 @@ impl ClientsApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn bulk_create_detailed(self, clients: &[ClientCreateRequest]) -> Result<crate::BulkReport<BulkCreateResult>> {
+    pub async fn bulk_create_detailed(
+        self,
+        clients: &[ClientCreateRequest],
+    ) -> Result<crate::BulkReport<BulkCreateResult>> {
         clients
             .iter()
             .try_for_each(|request| validate_keep_alive_for_write(request.client.keep_alive))?;
@@ -1426,7 +1442,10 @@ impl ClientsApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn bulk_enable_detailed(self, emails: &[impl AsRef<str>]) -> Result<crate::BulkReport<BulkSetEnabledResult>> {
+    pub async fn bulk_enable_detailed(
+        self,
+        emails: &[impl AsRef<str>],
+    ) -> Result<crate::BulkReport<BulkSetEnabledResult>> {
         let emails = owned_strings(emails);
         self.post_object("bulkEnable", Some(&EmailsBody { emails: &emails }))
             .await
@@ -1436,7 +1455,10 @@ impl ClientsApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn bulk_disable_detailed(self, emails: &[impl AsRef<str>]) -> Result<crate::BulkReport<BulkSetEnabledResult>> {
+    pub async fn bulk_disable_detailed(
+        self,
+        emails: &[impl AsRef<str>],
+    ) -> Result<crate::BulkReport<BulkSetEnabledResult>> {
         let emails = owned_strings(emails);
         self.post_object("bulkDisable", Some(&EmailsBody { emails: &emails }))
             .await
@@ -1447,41 +1469,77 @@ impl ClientsApi<'_> {
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
     pub async fn user_suggestions(self, search: &str) -> Result<crate::ClientEmailSuggestions> {
-        self.query_object(Method::GET,"userSuggestions",&[("search",search)]).await
+        self.query_object(Method::GET, "userSuggestions", &[("search", search)])
+            .await
     }
 
     /// Look up subscription identities. Lookup failures remain errors.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn lookup_sub_links(self, emails: &[String]) -> Result<Vec<crate::ClientSubLinkIdentity>> {
-        self.post_object("subLinks/lookup",Some(&EmailsBody {emails})).await
+    pub async fn lookup_sub_links(
+        self,
+        emails: &[String],
+    ) -> Result<Vec<crate::ClientSubLinkIdentity>> {
+        self.post_object("subLinks/lookup", Some(&EmailsBody { emails }))
+            .await
     }
 
     /// Read one stable cursor page of the unattached client audit.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn unattached_audit(self, after_id:i64, limit:u32, include_summary:bool) -> Result<crate::UnattachedClientAuditReport> {
-        self.query_object(Method::GET, "unattachedAudit", &[("afterId",after_id.to_string()),("limit",limit.to_string()),("includeSummary",include_summary.to_string())]).await
+    pub async fn unattached_audit(
+        self,
+        after_id: i64,
+        limit: u32,
+        include_summary: bool,
+    ) -> Result<crate::UnattachedClientAuditReport> {
+        self.query_object(
+            Method::GET,
+            "unattachedAudit",
+            &[
+                ("afterId", after_id.to_string()),
+                ("limit", limit.to_string()),
+                ("includeSummary", include_summary.to_string()),
+            ],
+        )
+        .await
     }
 
     /// Read a page within an optional frozen detach scope.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn detach_candidates(self, inbound_id:i64, page:u32, search:&str, scope_token:Option<&str>) -> Result<crate::DetachCandidatePage> {
-        let mut query=vec![("inboundId",inbound_id.to_string()),("page",page.to_string()),("search",search.to_owned())];
-if let Some(token)=scope_token {query.push(("scopeToken",token.to_owned()));}
-self.query_object(Method::GET,"detachCandidates",&query).await
+    pub async fn detach_candidates(
+        self,
+        inbound_id: i64,
+        page: u32,
+        search: &str,
+        scope_token: Option<&str>,
+    ) -> Result<crate::DetachCandidatePage> {
+        let mut query = vec![
+            ("inboundId", inbound_id.to_string()),
+            ("page", page.to_string()),
+            ("search", search.to_owned()),
+        ];
+        if let Some(token) = scope_token {
+            query.push(("scopeToken", token.to_owned()));
+        }
+        self.query_object(Method::GET, "detachCandidates", &query)
+            .await
     }
 
     /// Freeze membership for a detach operation. Review the count before submitting.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn freeze_detach(self, inbound_id:i64) -> Result<crate::DetachScopeSummary> {
-        self.post_object("detachCandidates/freeze",Some(&serde_json::json!({"inboundId":inbound_id}))).await
+    pub async fn freeze_detach(self, inbound_id: i64) -> Result<crate::DetachScopeSummary> {
+        self.post_object(
+            "detachCandidates/freeze",
+            Some(&serde_json::json!({"inboundId":inbound_id})),
+        )
+        .await
     }
 
     /// Submit one detach job. Keep its request ID with the original scope.
@@ -1489,72 +1547,124 @@ self.query_object(Method::GET,"detachCandidates",&query).await
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn start_bulk_detach(self, request_id:&str,inbound_id:i64,selection:&crate::DetachSelection) -> Result<crate::DetachJob> {
-        if request_id.trim().is_empty() || inbound_id<=0 {
- return Err(Error::Configuration("missing request ID or invalid inbound ID".into()));
-}
-self.post_object("bulkDetach",Some(&serde_json::json!({"requestId":request_id,"inboundIds":[inbound_id],"selection":selection}))).await
+    pub async fn start_bulk_detach(
+        self,
+        request_id: &str,
+        inbound_id: i64,
+        selection: &crate::DetachSelection,
+    ) -> Result<crate::DetachJob> {
+        if request_id.trim().is_empty() || inbound_id <= 0 {
+            return Err(Error::Configuration(
+                "missing request ID or invalid inbound ID".into(),
+            ));
+        }
+        self.post_object("bulkDetach",Some(&serde_json::json!({"requestId":request_id,"inboundIds":[inbound_id],"selection":selection}))).await
     }
 
     /// Poll once. An expired job is not evidence that the mutation failed.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn bulk_detach_status(self,job_id:&str) -> Result<crate::DetachJobStatus> {
-        require_path_identifier(job_id,"bulk detach")?;
-self.get_object(&format!("bulkDetach/{}",segment(job_id))).await
+    pub async fn bulk_detach_status(self, job_id: &str) -> Result<crate::DetachJobStatus> {
+        require_path_identifier(job_id, "bulk detach")?;
+        self.get_object(&format!("bulkDetach/{}", segment(job_id)))
+            .await
     }
 
     /// List eligible clients or freeze the filtered group selection.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn group_client_page(self,query:&crate::GroupPageQuery) -> Result<crate::GroupClientPage> {
-        self.query_object(Method::GET,"groups/clientPage",query).await
+    pub async fn group_client_page(
+        self,
+        query: &crate::GroupPageQuery,
+    ) -> Result<crate::GroupClientPage> {
+        self.query_object(Method::GET, "groups/clientPage", query)
+            .await
     }
 
     /// Add a reviewed selection using the frozen group scope.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn group_bulk_add(self, group:&str, selection:&crate::GroupSelection) -> Result<AffectedCount> {
-        self.post_object("groups/bulkAdd",Some(&serde_json::json!({"group":group,"selection":selection}))).await
+    pub async fn group_bulk_add(
+        self,
+        group: &str,
+        selection: &crate::GroupSelection,
+    ) -> Result<AffectedCount> {
+        self.post_object(
+            "groups/bulkAdd",
+            Some(&serde_json::json!({"group":group,"selection":selection})),
+        )
+        .await
     }
 
     /// Remove a reviewed selection using the frozen group scope.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn group_bulk_remove(self, group:&str, selection:&crate::GroupSelection) -> Result<AffectedCount> {
-        self.post_object("groups/bulkRemove",Some(&serde_json::json!({"group":group,"selection":selection}))).await
+    pub async fn group_bulk_remove(
+        self,
+        group: &str,
+        selection: &crate::GroupSelection,
+    ) -> Result<AffectedCount> {
+        self.post_object(
+            "groups/bulkRemove",
+            Some(&serde_json::json!({"group":group,"selection":selection})),
+        )
+        .await
     }
 
     /// Add clients attached to one inbound to the named group.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn group_add_inbound(self,group:&str,inbound_id:i64) -> Result<AffectedCount> {
-        self.post_object("groups/bulkAdd",Some(&serde_json::json!({"group":group,"inboundId":inbound_id}))).await
+    pub async fn group_add_inbound(self, group: &str, inbound_id: i64) -> Result<AffectedCount> {
+        self.post_object(
+            "groups/bulkAdd",
+            Some(&serde_json::json!({"group":group,"inboundId":inbound_id})),
+        )
+        .await
     }
 
     /// Download the sensitive tab-separated subscription export under the download limit.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn group_sub_links_tsv(self, group:&str) -> Result<Vec<u8>> {
-        let (headers,bytes)=self.client.read_bytes(Method::GET,"panel/api/clients/groups/subLinks/export",AuthenticationScope::PanelApi,self.client.download_body_limit(),|r|r.query(&[("group",group)])).await?;
-if !headers.get(reqwest::header::CONTENT_TYPE).is_some_and(|v|v.as_bytes().starts_with(b"text/")) {
-return Err(Error::Configuration("unexpected subscription export format".into()));
-}
-Ok(bytes)
+    pub async fn group_sub_links_tsv(self, group: &str) -> Result<Vec<u8>> {
+        let (headers, bytes) = self
+            .client
+            .read_bytes(
+                Method::GET,
+                "panel/api/clients/groups/subLinks/export",
+                AuthenticationScope::PanelApi,
+                self.client.download_body_limit(),
+                |r| r.query(&[("group", group)]),
+            )
+            .await?;
+        if !headers
+            .get(reqwest::header::CONTENT_TYPE)
+            .is_some_and(|v| v.as_bytes().starts_with(b"text/"))
+        {
+            return Err(Error::Configuration(
+                "unexpected subscription export format".into(),
+            ));
+        }
+        Ok(bytes)
     }
 
     /// Bind a deletion to the original node record. Requires node push mode.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn delete_binding(self,email:&str,identity:&str) -> Result<crate::DeleteBinding> {
-        self.client.require_node_push()?;self.query_object(Method::GET,"get",&[("email",email),("deleteBinding",identity)]).await
+    pub async fn delete_binding(self, email: &str, identity: &str) -> Result<crate::DeleteBinding> {
+        self.client.require_node_push()?;
+        self.query_object(
+            Method::GET,
+            "get",
+            &[("email", email), ("deleteBinding", identity)],
+        )
+        .await
     }
 
     /// Delete only the bound replica. Keep the original record ID on reconciliation.
@@ -1562,36 +1672,92 @@ Ok(bytes)
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn delete_bound(self,email:&str,identity:&str,record_id:i64) -> Result<Option<crate::ClientNodeApplyResponse>> {
+    pub async fn delete_bound(
+        self,
+        email: &str,
+        identity: &str,
+        record_id: i64,
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
         self.client.require_node_push()?;
-if record_id<0 {return Err(Error::Configuration("negative record ID".into()));}
-Ok(self.client.execute_query(Method::DELETE,"panel/api/clients/del",&[("email",email),("identity",identity),("recordId",&record_id.to_string())],AuthenticationScope::PanelApi).await?.obj)
+        if record_id < 0 {
+            return Err(Error::Configuration("negative record ID".into()));
+        }
+        Ok(self
+            .client
+            .execute_query(
+                Method::DELETE,
+                "panel/api/clients/del",
+                &[
+                    ("email", email),
+                    ("identity", identity),
+                    ("recordId", &record_id.to_string()),
+                ],
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .obj)
     }
 
     /// Delete by email with optional node outcome reporting. A null result acknowledges only the local request.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn delete_detailed(self,email:&str,policy:TrafficPolicy) -> Result<Option<crate::ClientNodeApplyResponse>> {
-        let keep = if matches!(policy, TrafficPolicy::Keep) {"1"} else {"0"};
-Ok(self.client.execute_query(Method::POST,"panel/api/clients/del",&[("email",email),("keepTraffic",keep),("deleteOutcome","1")],AuthenticationScope::PanelApi).await?.obj)
+    pub async fn delete_detailed(
+        self,
+        email: &str,
+        policy: TrafficPolicy,
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
+        let keep = if matches!(policy, TrafficPolicy::Keep) {
+            "1"
+        } else {
+            "0"
+        };
+        Ok(self
+            .client
+            .execute_query(
+                Method::POST,
+                "panel/api/clients/del",
+                &[
+                    ("email", email),
+                    ("keepTraffic", keep),
+                    ("deleteOutcome", "1"),
+                ],
+                AuthenticationScope::PanelApi,
+            )
+            .await?
+            .obj)
     }
 
     /// Conditionally retire an owned replica with its frozen identity and master GUID.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn retire_replica(self,email:&str,identity:&str,master_guid:&str) -> Result<crate::ReplicaRetirement> {
-        let path="panel/api/clients/retireReplica";
-let response=self.client.execute_master(path,master_guid,&serde_json::json!({"email":email,"identity":identity,"masterGuid":master_guid})).await?;
-self.required_object(Method::POST,path,response)
+    pub async fn retire_replica(
+        self,
+        email: &str,
+        identity: &str,
+        master_guid: &str,
+    ) -> Result<crate::ReplicaRetirement> {
+        let path = "panel/api/clients/retireReplica";
+        let response = self
+            .client
+            .execute_master(
+                path,
+                master_guid,
+                &serde_json::json!({"email":email,"identity":identity,"masterGuid":master_guid}),
+            )
+            .await?;
+        self.required_object(Method::POST, path, response)
     }
 
     /// Like [`Self::create`] but keeps null distinct from node confirmation.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn create_detailed(self, request: &ClientCreateRequest) -> Result<Option<crate::ClientNodeApplyResponse>> {
+    pub async fn create_detailed(
+        self,
+        request: &ClientCreateRequest,
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
         validate_keep_alive_for_write(request.client.keep_alive)?;
         self.write_report("add", request).await
     }
@@ -1600,7 +1766,11 @@ self.required_object(Method::POST,path,response)
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn attach_detailed(self, email: &str, inbound_ids: &[i64]) -> Result<Option<crate::ClientNodeApplyResponse>> {
+    pub async fn attach_detailed(
+        self,
+        email: &str,
+        inbound_ids: &[i64],
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
         self.write_report(
             &format!("{}/attach", segment(email)),
             &InboundIdsBody { inbound_ids },
@@ -1612,7 +1782,11 @@ self.required_object(Method::POST,path,response)
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn detach_detailed(self, email: &str, inbound_ids: &[i64]) -> Result<Option<crate::ClientNodeApplyResponse>> {
+    pub async fn detach_detailed(
+        self,
+        email: &str,
+        inbound_ids: &[i64],
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
         self.write_report(
             &format!("{}/detach", segment(email)),
             &InboundIdsBody { inbound_ids },
@@ -1624,18 +1798,29 @@ self.required_object(Method::POST,path,response)
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn update_detailed(self,email:&str,body:&ClientConfig,inbound_ids:&[i64]) -> Result<Option<crate::ClientNodeApplyResponse>> {
-        validate_keep_alive_for_write(body.keep_alive)?;self.update_report(email,body,inbound_ids).await
+    pub async fn update_detailed(
+        self,
+        email: &str,
+        body: &ClientConfig,
+        inbound_ids: &[i64],
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
+        validate_keep_alive_for_write(body.keep_alive)?;
+        self.update_report(email, body, inbound_ids).await
     }
 
     /// Write the requested fields and retain per-node outcomes for reconciliation.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn patch_detailed(self,email:&str,body:&super::ClientPatch,inbound_ids:&[i64]) -> Result<Option<crate::ClientNodeApplyResponse>> {
-        validate_keep_alive_for_write(body.keep_alive)?;self.update_report(email,body,inbound_ids).await
+    pub async fn patch_detailed(
+        self,
+        email: &str,
+        body: &super::ClientPatch,
+        inbound_ids: &[i64],
+    ) -> Result<Option<crate::ClientNodeApplyResponse>> {
+        validate_keep_alive_for_write(body.keep_alive)?;
+        self.update_report(email, body, inbound_ids).await
     }
-
 }
 
 #[cfg(test)]

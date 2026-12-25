@@ -34,17 +34,17 @@ async fn websocket_trusts_the_private_panel_ca_only_when_configured() {
     // Test-only loopback certificate and key. The CA's signing key is discarded.
     let identity = include_bytes!("fixtures/websocket-test-identity.pem");
     let ca = include_bytes!("fixtures/websocket-test-ca.pem");
-    let server = rustls::ServerConfig::builder_with_provider(
-        std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
-    )
+    let server = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
     .with_safe_default_protocol_versions()
     .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(
-            vec![CertificateDer::from_pem_slice(identity).unwrap()],
-            PrivateKeyDer::from_pem_slice(identity).unwrap(),
-        )
-        .unwrap();
+    .with_no_client_auth()
+    .with_single_cert(
+        vec![CertificateDer::from_pem_slice(identity).unwrap()],
+        PrivateKeyDer::from_pem_slice(identity).unwrap(),
+    )
+    .unwrap();
     let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(server));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("https://{}/secret/", listener.local_addr().unwrap());

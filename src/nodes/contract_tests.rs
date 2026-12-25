@@ -3,9 +3,21 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, &str)] = &[
-    ("get", "/panel/api/nodes/overview", "get_panel_api_nodes_overview"),
-    ("post", "/panel/api/nodes/routing", "post_panel_api_nodes_routing"),
-    ("get", "/panel/api/nodes/routing", "get_panel_api_nodes_routing"),
+    (
+        "get",
+        "/panel/api/nodes/overview",
+        "get_panel_api_nodes_overview",
+    ),
+    (
+        "post",
+        "/panel/api/nodes/routing",
+        "post_panel_api_nodes_routing",
+    ),
+    (
+        "get",
+        "/panel/api/nodes/routing",
+        "get_panel_api_nodes_routing",
+    ),
     ("get", "/panel/api/nodes/list", "get_panel_api_nodes_list"),
     (
         "post",

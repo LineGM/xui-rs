@@ -371,10 +371,8 @@ fn target_address(endpoint: &Url) -> Result<(&str, u16)> {
     Ok((host, port))
 }
 
-fn tls_builder() -> std::result::Result<
-    rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier>,
-    String,
-> {
+fn tls_builder()
+-> std::result::Result<rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier>, String> {
     let provider = rustls::crypto::CryptoProvider::get_default()
         .cloned()
         .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
@@ -687,6 +685,9 @@ mod tests {
             )
             .unwrap();
         assert_eq!(verifier.supported_verify_schemes().len(), 13);
-        assert!(matches!(insecure_rustls_connector(), Ok(Connector::Rustls(_))));
+        assert!(matches!(
+            insecure_rustls_connector(),
+            Ok(Connector::Rustls(_))
+        ));
     }
 }

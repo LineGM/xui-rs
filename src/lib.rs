@@ -41,7 +41,23 @@ pub mod inbounds;
 pub mod mcp;
 pub mod nodes;
 pub mod operations;
-pub use operations::{PanelSettingsDetails,PanelOptions,BalancerDetails, BulkReport, CatalogInbound, ClientEmailSuggestions, ClientNodeApplyOutcome, ClientNodeApplyResponse, ClientSubLinkIdentity, DeleteBinding, DetachCandidate, DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary, DetachSelection, DetachSelectionResult, GroupClientPage, GroupClientRow, GroupPageQuery, GroupSelection, InboundBadgeClient, InboundBadgePage, InboundClientQuery, InboundInfoPage, InboundMovePeerIdentity, InboundMovePeerRecoveryRequest, InboundMovePeerRecoveryStatus, InboundMovePeerRequest, InboundMovePeerStatus, InboundMovePreview, InboundMoveStatus, InboundOptionDetails, InboundSummaryCounts, InboundSummaryFallback, InboundSummaryRow, InboundTagChangeCheck, MasterRouting, MasterRoutingAck, MixedProxyAccount, MixedProxyEndpoint, MixedProxyLink, MixedProxyLinks, NodeDetails, NodeFleetCounts, NodeMasterView, NodeOnlineObservation, NodeOverview, NodeSnapshotInboundRef, NodeSnapshotTopology, NodeTelemetry, OpenVpnFinding, OpenVpnPreflightReport, OpenVpnProfile, OpenVpnStatus, PeerRecoveryEvidence, RebindProof, ReplicaRetirement, ServerSample, SharedRouting, SubBalancerObservatory, TrafficSnapshotParts, UnattachedClientAuditItem, UnattachedClientAuditReport, UnattachedClientAuditSummary};
+pub use operations::{
+    BalancerDetails, BulkReport, CatalogInbound, ClientEmailSuggestions, ClientNodeApplyOutcome,
+    ClientNodeApplyResponse, ClientSubLinkIdentity, DeleteBinding, DetachCandidate,
+    DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary, DetachSelection,
+    DetachSelectionResult, GroupClientPage, GroupClientRow, GroupPageQuery, GroupSelection,
+    InboundBadgeClient, InboundBadgePage, InboundClientQuery, InboundInfoPage,
+    InboundMovePeerIdentity, InboundMovePeerRecoveryRequest, InboundMovePeerRecoveryStatus,
+    InboundMovePeerRequest, InboundMovePeerStatus, InboundMovePreview, InboundMoveStatus,
+    InboundOptionDetails, InboundSummaryCounts, InboundSummaryFallback, InboundSummaryRow,
+    InboundTagChangeCheck, MasterRouting, MasterRoutingAck, MixedProxyAccount, MixedProxyEndpoint,
+    MixedProxyLink, MixedProxyLinks, NodeDetails, NodeFleetCounts, NodeMasterView,
+    NodeOnlineObservation, NodeOverview, NodeSnapshotInboundRef, NodeSnapshotTopology,
+    NodeTelemetry, OpenVpnFinding, OpenVpnPreflightReport, OpenVpnProfile, OpenVpnStatus,
+    PanelOptions, PanelSettingsDetails, PeerRecoveryEvidence, RebindProof, ReplicaRetirement,
+    ServerSample, SharedRouting, SubBalancerObservatory, TrafficSnapshotParts,
+    UnattachedClientAuditItem, UnattachedClientAuditReport, UnattachedClientAuditSummary,
+};
 pub mod panel;
 #[cfg(feature = "proxy")]
 pub mod proxy;
@@ -91,11 +107,11 @@ pub use hosts::{
     HostGroup, HostJsonOverride, HostOptions, HostRow, HostSecurity, HostsApi, MihomoIpVersion,
     SubscriptionFormat, VlessRoute,
 };
-pub use inbounds::{InboundMovePeerApi,
+pub use inbounds::{
     AmneziaWgKernelBlocker, AmneziaWgKernelBlockerCode, AmneziaWgKernelReadiness,
-    MasqueInboundSettings, MtprotoDomainFronting, MtprotoInboundSettings, MtprotoIpPreference,
-    NodeClientTraffic, NodeInboundTraffic, NodeSnapshotAttachment, NodeSnapshotStructure,
-    NodeTrafficSnapshot, TunInboundSettings,
+    InboundMovePeerApi, MasqueInboundSettings, MtprotoDomainFronting, MtprotoInboundSettings,
+    MtprotoIpPreference, NodeClientTraffic, NodeInboundTraffic, NodeSnapshotAttachment,
+    NodeSnapshotStructure, NodeTrafficSnapshot, TunInboundSettings,
 };
 pub use inbounds::{
     AmneziaWgServerSettings, BulkDeleteClientsResult, BulkDeleteInboundsResult, ClientTraffic,

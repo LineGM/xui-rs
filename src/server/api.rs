@@ -793,19 +793,44 @@ impl ServerApi<'_> {
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn remote_certificate_hashes_with_sni(self,server:&str,sni:&str,allow_private:bool) -> Result<Vec<String>> {
-        self.post_form_object("getRemoteCertHash",&[("server",server),("sni",sni),("allowPrivate",if allow_private {"true"}else{"false"})]).await
+    pub async fn remote_certificate_hashes_with_sni(
+        self,
+        server: &str,
+        sni: &str,
+        allow_private: bool,
+    ) -> Result<Vec<String>> {
+        self.post_form_object(
+            "getRemoteCertHash",
+            &[
+                ("server", server),
+                ("sni", sni),
+                ("allowPrivate", if allow_private { "true" } else { "false" }),
+            ],
+        )
+        .await
     }
 
     /// Cut off depleted clients on the named receiver. Never retries a transport failure.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn drop_depleted_sessions(self,guid:&str,emails:&[String]) -> Result<()> {
-        if guid.trim().is_empty() || emails.is_empty() || emails.iter().any(|e|e.trim().is_empty()){return Err(Error::Configuration("receiver and client names are required".into()));}
-self.client.execute::<Value,_>(Method::POST,"panel/api/server/dropDepletedSessions",Some(&serde_json::json!({"guid":guid,"emails":emails})),AuthenticationScope::PanelApi).await?; Ok(())
+    pub async fn drop_depleted_sessions(self, guid: &str, emails: &[String]) -> Result<()> {
+        if guid.trim().is_empty() || emails.is_empty() || emails.iter().any(|e| e.trim().is_empty())
+        {
+            return Err(Error::Configuration(
+                "receiver and client names are required".into(),
+            ));
+        }
+        self.client
+            .execute::<Value, _>(
+                Method::POST,
+                "panel/api/server/dropDepletedSessions",
+                Some(&serde_json::json!({"guid":guid,"emails":emails})),
+                AuthenticationScope::PanelApi,
+            )
+            .await?;
+        Ok(())
     }
-
 }
 
 #[cfg(test)]

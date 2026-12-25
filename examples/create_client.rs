@@ -68,7 +68,9 @@ async fn create(
         Ok(Some(status)) if status.needs_reconciliation() => {
             Ok("Saved on the panel. Wait for node synchronization before checking access.")
         }
-        Ok(None) => Ok("Panel acknowledged the write without a node report. Verify attachments before granting access."),
+        Ok(None) => Ok(
+            "Panel acknowledged the write without a node report. Verify attachments before granting access.",
+        ),
         Ok(Some(_)) => Ok("Panel acknowledged the write. Check access on the intended inbounds."),
         Err(error) => Err(CreateFailure {
             kind: error.kind(),

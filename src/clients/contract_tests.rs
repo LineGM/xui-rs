@@ -3,16 +3,56 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
-    ("get", "/panel/api/clients/bulkDetach/{id}", Some("get_panel_api_clients_bulkDetach_id")),
-    ("delete", "/panel/api/clients/del", Some("delete_panel_api_clients_del")),
-    ("get", "/panel/api/clients/detachCandidates", Some("get_panel_api_clients_detachCandidates")),
-    ("post", "/panel/api/clients/detachCandidates/freeze", Some("post_panel_api_clients_detachCandidates_freeze")),
-    ("get", "/panel/api/clients/groups/clientPage", Some("get_panel_api_clients_groups_clientPage")),
-    ("get", "/panel/api/clients/groups/subLinks/export", Some("get_panel_api_clients_groups_subLinks_export")),
-    ("post", "/panel/api/clients/retireReplica", Some("post_panel_api_clients_retireReplica")),
-    ("post", "/panel/api/clients/subLinks/lookup", Some("post_panel_api_clients_subLinks_lookup")),
-    ("get", "/panel/api/clients/unattachedAudit", Some("get_panel_api_clients_unattachedAudit")),
-    ("get", "/panel/api/clients/userSuggestions", Some("get_panel_api_clients_userSuggestions")),
+    (
+        "get",
+        "/panel/api/clients/bulkDetach/{id}",
+        Some("get_panel_api_clients_bulkDetach_id"),
+    ),
+    (
+        "delete",
+        "/panel/api/clients/del",
+        Some("delete_panel_api_clients_del"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/detachCandidates",
+        Some("get_panel_api_clients_detachCandidates"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/detachCandidates/freeze",
+        Some("post_panel_api_clients_detachCandidates_freeze"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/groups/clientPage",
+        Some("get_panel_api_clients_groups_clientPage"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/groups/subLinks/export",
+        Some("get_panel_api_clients_groups_subLinks_export"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/retireReplica",
+        Some("post_panel_api_clients_retireReplica"),
+    ),
+    (
+        "post",
+        "/panel/api/clients/subLinks/lookup",
+        Some("post_panel_api_clients_subLinks_lookup"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/unattachedAudit",
+        Some("get_panel_api_clients_unattachedAudit"),
+    ),
+    (
+        "get",
+        "/panel/api/clients/userSuggestions",
+        Some("get_panel_api_clients_userSuggestions"),
+    ),
     (
         "post",
         "/panel/api/clients/happLink/{id}",

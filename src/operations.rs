@@ -769,7 +769,10 @@ pub struct InboundMovePeerRequest {
     #[serde(rename = "recoverRuntime", skip_serializing_if = "Option::is_none")]
     pub recover_runtime: Option<bool>,
     /// Allow unreserved abort.
-    #[serde(rename = "allowUnreservedAbort", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "allowUnreservedAbort",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub allow_unreserved_abort: Option<bool>,
     /// Rebind.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -951,10 +954,16 @@ pub struct UnattachedClientAuditSummary {
     #[serde(rename = "withTrafficCount")]
     pub with_traffic_count: i64,
     /// Counts by class.
-    #[serde(rename = "countsByClass", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "countsByClass",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub counts_by_class: std::collections::BTreeMap<String, i64>,
     /// Counts by reason.
-    #[serde(rename = "countsByReason", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "countsByReason",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub counts_by_reason: std::collections::BTreeMap<String, i64>,
     /// Former peer tracked.
     #[serde(rename = "formerPeerTracked")]
@@ -963,7 +972,10 @@ pub struct UnattachedClientAuditSummary {
     #[serde(rename = "pendingReplicaRetirements")]
     pub pending_replica_retirements: i64,
     /// Quarantined retirements by reason.
-    #[serde(rename = "quarantinedRetirementsByReason", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "quarantinedRetirementsByReason",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub quarantined_retirements_by_reason: std::collections::BTreeMap<String, i64>,
 }
 
@@ -1036,19 +1048,31 @@ pub struct TrafficSnapshotParts {
     /// Topology, omitted on an unchanged revision.
     pub structure: Option<NodeSnapshotTopology>,
     /// Inbound traffic.
-    #[serde(rename = "inboundTraffic", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "inboundTraffic",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub inbound_traffic: Vec<crate::NodeInboundTraffic>,
     /// Clients.
     #[serde(deserialize_with = "crate::response::null_default")]
     pub clients: Vec<crate::NodeClientTraffic>,
     /// Online emails.
-    #[serde(rename = "onlineEmails", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "onlineEmails",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub online_emails: Vec<String>,
     /// Online tree.
-    #[serde(rename = "onlineTree", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "onlineTree",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub online_tree: crate::ClientsByGuid,
     /// Active inbound tree.
-    #[serde(rename = "activeInboundTree", deserialize_with = "crate::response::null_default")]
+    #[serde(
+        rename = "activeInboundTree",
+        deserialize_with = "crate::response::null_default"
+    )]
     pub active_inbound_tree: crate::ActiveInboundsByGuid,
     /// Last online times, absent when omitted to reduce the response.
     #[serde(rename = "lastOnlineMap")]
@@ -1208,7 +1232,68 @@ pub struct BalancerDetails {
     pub observatory: Option<SubBalancerObservatory>,
 }
 
-redacted!(BalancerDetails, CatalogInbound, ClientEmailSuggestions, ClientNodeApplyOutcome, ClientNodeApplyResponse, ClientSubLinkIdentity, DeleteBinding, DetachCandidate, DetachCandidatePage, DetachJob, DetachJobStatus, DetachScopeSummary, DetachSelectionResult, GroupClientPage, GroupClientRow, GroupPageQuery, InboundBadgeClient, InboundBadgePage, InboundClientQuery, InboundInfoPage, InboundMovePeerIdentity, InboundMovePeerRecoveryRequest, InboundMovePeerRecoveryStatus, InboundMovePeerRequest, InboundMovePeerStatus, InboundMovePreview, InboundMoveStatus, InboundOptionDetails, InboundSummaryCounts, InboundSummaryFallback, InboundSummaryRow, InboundTagChangeCheck, MasterRouting, MasterRoutingAck, MixedProxyAccount, MixedProxyEndpoint, MixedProxyLink, MixedProxyLinks, NodeDetails, NodeFleetCounts, NodeMasterView, NodeOnlineObservation, NodeOverview, NodeSnapshotInboundRef, NodeSnapshotTopology, NodeTelemetry, OpenVpnFinding, OpenVpnPreflightReport, OpenVpnProfile, OpenVpnStatus, PeerRecoveryEvidence, RebindProof, ReplicaRetirement, ServerSample, SharedRouting, SubBalancerObservatory, TrafficSnapshotParts, UnattachedClientAuditItem, UnattachedClientAuditReport, UnattachedClientAuditSummary);
+redacted!(
+    BalancerDetails,
+    CatalogInbound,
+    ClientEmailSuggestions,
+    ClientNodeApplyOutcome,
+    ClientNodeApplyResponse,
+    ClientSubLinkIdentity,
+    DeleteBinding,
+    DetachCandidate,
+    DetachCandidatePage,
+    DetachJob,
+    DetachJobStatus,
+    DetachScopeSummary,
+    DetachSelectionResult,
+    GroupClientPage,
+    GroupClientRow,
+    GroupPageQuery,
+    InboundBadgeClient,
+    InboundBadgePage,
+    InboundClientQuery,
+    InboundInfoPage,
+    InboundMovePeerIdentity,
+    InboundMovePeerRecoveryRequest,
+    InboundMovePeerRecoveryStatus,
+    InboundMovePeerRequest,
+    InboundMovePeerStatus,
+    InboundMovePreview,
+    InboundMoveStatus,
+    InboundOptionDetails,
+    InboundSummaryCounts,
+    InboundSummaryFallback,
+    InboundSummaryRow,
+    InboundTagChangeCheck,
+    MasterRouting,
+    MasterRoutingAck,
+    MixedProxyAccount,
+    MixedProxyEndpoint,
+    MixedProxyLink,
+    MixedProxyLinks,
+    NodeDetails,
+    NodeFleetCounts,
+    NodeMasterView,
+    NodeOnlineObservation,
+    NodeOverview,
+    NodeSnapshotInboundRef,
+    NodeSnapshotTopology,
+    NodeTelemetry,
+    OpenVpnFinding,
+    OpenVpnPreflightReport,
+    OpenVpnProfile,
+    OpenVpnStatus,
+    PeerRecoveryEvidence,
+    RebindProof,
+    ReplicaRetirement,
+    ServerSample,
+    SharedRouting,
+    SubBalancerObservatory,
+    TrafficSnapshotParts,
+    UnattachedClientAuditItem,
+    UnattachedClientAuditReport,
+    UnattachedClientAuditSummary
+);
 
 /// Local bulk counts together with the propagation status reported by the same write.
 #[derive(Clone, Deserialize)]
@@ -1227,13 +1312,19 @@ pub struct BulkReport<T> {
 
 impl<T> std::fmt::Debug for BulkReport<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("BulkReport").field("skipped_count", &self.skipped_count).finish_non_exhaustive()
+        f.debug_struct("BulkReport")
+            .field("skipped_count", &self.skipped_count)
+            .finish_non_exhaustive()
     }
 }
 
 /// Records selected for one inbound detach job.
 #[derive(Clone, Serialize)]
-#[serde(tag = "mode", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "mode",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 #[non_exhaustive]
 pub enum DetachSelection {
     /// Only these stable client IDs.
@@ -1252,7 +1343,11 @@ pub enum DetachSelection {
 
 /// Group membership selection. The frozen search is part of the scope.
 #[derive(Clone, Serialize)]
-#[serde(tag = "mode", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "mode",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 #[non_exhaustive]
 pub enum GroupSelection {
     /// Only these stable client IDs.
@@ -1275,41 +1370,50 @@ redacted!(DetachSelection, GroupSelection);
 /// Additional panel fields. Keep absent values distinct from explicit zero and false.
 #[non_exhaustive]
 #[derive(Clone, Default, Deserialize, Serialize)]
-#[serde(rename_all="camelCase")]
+#[serde(rename_all = "camelCase")]
 pub struct PanelOptions {
     /// Alert threshold in megabytes.
-    #[serde(rename="clientTrafficAlertMB",skip_serializing_if="Option::is_none")]
-    pub client_traffic_alert_mb:Option<i64>,
+    #[serde(
+        rename = "clientTrafficAlertMB",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub client_traffic_alert_mb: Option<i64>,
     /// Alert interval in minutes.
-    #[serde(skip_serializing_if="Option::is_none")]
-    pub client_traffic_alert_minutes:Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_traffic_alert_minutes: Option<i64>,
     /// Persisted inbound ordering preference.
-    #[serde(skip_serializing_if="Option::is_none")]
-    pub inbound_list_order:Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inbound_list_order: Option<String>,
     /// Allow manual device import on the subscription page.
-    #[serde(skip_serializing_if="Option::is_none")]
-    pub sub_hwid_manual_import_on_page:Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub_hwid_manual_import_on_page: Option<bool>,
 }
 
 /// Settings and redacted credential flags with extended preferences.
-#[derive(Clone,Deserialize)]
+#[derive(Clone, Deserialize)]
 #[non_exhaustive]
 pub struct PanelSettingsDetails {
     /// Settings supported by the standard view.
     #[serde(flatten)]
-    pub view:crate::PanelSettingsView,
+    pub view: crate::PanelSettingsView,
     /// Additional preferences.
     #[serde(flatten)]
-    pub options:PanelOptions,
+    pub options: PanelOptions,
 }
-redacted!(PanelSettingsDetails,PanelOptions);
+redacted!(PanelSettingsDetails, PanelOptions);
 
 impl ClientNodeApplyResponse {
     /// Whether a returned status requires further reconciliation.
     /// A null response carries no per-node evidence and must be handled separately.
     pub fn needs_reconciliation(&self) -> bool {
         self.node_pending == Some(true)
-            || self.delete_pending_reason.as_deref().is_some_and(|s|!s.is_empty())
-            || self.node_results.as_ref().is_some_and(|rows|rows.iter().any(|row|row.status!="applied"))
+            || self
+                .delete_pending_reason
+                .as_deref()
+                .is_some_and(|s| !s.is_empty())
+            || self
+                .node_results
+                .as_ref()
+                .is_some_and(|rows| rows.iter().any(|row| row.status != "applied"))
     }
 }

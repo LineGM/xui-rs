@@ -297,12 +297,21 @@ async fn check_inbound_lists(client: &Client, inbound_id: i64) -> TestResult {
 }
 
 async fn check_revisioned_snapshot(client: &Client, inbound_id: i64) -> TestResult {
-    let api=client.inbounds();
-    let info=api.info(inbound_id,1).await?;
-    require(info.inbound.is_some_and(|row|row.id==inbound_id),"missing inbound details")?;
-    let split=api.traffic_snapshot_parts(None,None,true).await?;
-    let refs=split.structure.and_then(|s|s.inbound_refs).unwrap_or_default();
-    let reference=refs.iter().find(|r|r.id==inbound_id).ok_or("missing topology reference")?;
+    let api = client.inbounds();
+    let info = api.info(inbound_id, 1).await?;
+    require(
+        info.inbound.is_some_and(|row| row.id == inbound_id),
+        "missing inbound details",
+    )?;
+    let split = api.traffic_snapshot_parts(None, None, true).await?;
+    let refs = split
+        .structure
+        .and_then(|s| s.inbound_refs)
+        .unwrap_or_default();
+    let reference = refs
+        .iter()
+        .find(|r| r.id == inbound_id)
+        .ok_or("missing topology reference")?;
     api.traffic_snapshot_part(reference).await?;
     let full = client.inbounds().traffic_snapshot(None).await?;
     require(full.version == 1, "unknown node snapshot version")?;
@@ -335,12 +344,21 @@ async fn check_live_client_update(client: &Client, inbound_id: i64) -> TestResul
     api.create(&xui_rs::ClientCreateRequest::new(config, vec![inbound_id]))
         .await?;
     let verified = async {
-        let suggestions=api.user_suggestions(&email).await?;
-        require(suggestions.emails.contains(&email),"client missing from suggestions")?;
-        let identities=api.lookup_sub_links(std::slice::from_ref(&email)).await?;
-        require(identities.iter().any(|entry|entry.email==email && entry.sub_id==sub_id),"missing subscription identity")?;
-        let scope=api.freeze_detach(inbound_id).await?;
-        api.detach_candidates(inbound_id,1,&email,Some(&scope.scope_token)).await?;
+        let suggestions = api.user_suggestions(&email).await?;
+        require(
+            suggestions.emails.contains(&email),
+            "client missing from suggestions",
+        )?;
+        let identities = api.lookup_sub_links(std::slice::from_ref(&email)).await?;
+        require(
+            identities
+                .iter()
+                .any(|entry| entry.email == email && entry.sub_id == sub_id),
+            "missing subscription identity",
+        )?;
+        let scope = api.freeze_detach(inbound_id).await?;
+        api.detach_candidates(inbound_id, 1, &email, Some(&scope.scope_token))
+            .await?;
         let comment = "partial update ".repeat(128);
         let patch = xui_rs::ClientPatch {
             comment: Some(comment.clone()),
@@ -533,7 +551,10 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
     let mut settings = client.settings().all().await?.settings;
     let original_mcp_enabled = settings.security.mcp_enable;
     if !original_mcp_enabled {
-        require(client.mcp().probe_get().await?.as_u16()==404,"disabled MCP GET must return 404")?;
+        require(
+            client.mcp().probe_get().await?.as_u16() == 404,
+            "disabled MCP GET must return 404",
+        )?;
     }
     settings.security.mcp_enable = true;
     client
@@ -543,7 +564,10 @@ async fn live_scoped_tokens_and_mcp() -> TestResult {
 
     let outcome = async {
         let mcp = client.mcp().with_toolsets(&[xui_rs::McpToolset::Server]);
-        require(mcp.probe_get().await?.as_u16()==405,"enabled MCP GET must return 405")?;
+        require(
+            mcp.probe_get().await?.as_u16() == 405,
+            "enabled MCP GET must return 405",
+        )?;
         let init = mcp
             .initialize(&xui_rs::McpImplementation {
                 name: "xui-rs-live".into(),
@@ -877,7 +901,7 @@ async fn check_panel_reads(client: &Client) -> TestResult {
     client.xray_settings().master_routing().await?;
     client.xray_settings().openvpn_status().await?;
     client.settings().all_detailed().await?;
-    client.clients().unattached_audit(0,10,true).await?;
+    client.clients().unattached_audit(0, 10, true).await?;
     client.subscription_balancers().list_detailed().await?;
     Ok(())
 }

@@ -99,10 +99,16 @@ impl<'client> SubscriptionBalancersApi<'client> {
         path: &str,
         input: &SubscriptionBalancerInput,
     ) -> Result<SubscriptionBalancer> {
-        self.mutate_detailed(method,path,input,None).await
+        self.mutate_detailed(method, path, input, None).await
     }
 
-    async fn mutate_detailed<T:DeserializeOwned>(self,method:Method,path:&str,input:&SubscriptionBalancerInput,observatory:Option<&crate::SubBalancerObservatory>)->Result<T>{
+    async fn mutate_detailed<T: DeserializeOwned>(
+        self,
+        method: Method,
+        path: &str,
+        input: &SubscriptionBalancerInput,
+        observatory: Option<&crate::SubBalancerObservatory>,
+    ) -> Result<T> {
         let strategy = input.strategy.as_str().ok_or_else(|| {
             Error::Configuration("an unknown subscription-balancer strategy cannot be sent".into())
         })?;
@@ -129,9 +135,12 @@ impl<'client> SubscriptionBalancersApi<'client> {
                 .iter()
                 .map(|id| ("inboundIds", id.to_string())),
         );
-        if let Some(probe)=observatory {
-            let raw=serde_json::to_string(probe).map_err(|source|Error::Encode{operation:"encode observatory",source})?;
-            form.push(("observatory",raw));
+        if let Some(probe) = observatory {
+            let raw = serde_json::to_string(probe).map_err(|source| Error::Encode {
+                operation: "encode observatory",
+                source,
+            })?;
+            form.push(("observatory", raw));
         }
         if let Some(enabled) = input.enabled {
             form.push(("enabled", enabled.to_string()));
@@ -166,24 +175,42 @@ impl SubscriptionBalancersApi<'_> {
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
     pub async fn list_detailed(self) -> Result<Vec<crate::BalancerDetails>> {
-        let response=self.client.execute::<_,()>(Method::GET,ROOT,None,AuthenticationScope::PanelApi).await?;
-required_object(self.client,Method::GET,ROOT,response)
+        let response = self
+            .client
+            .execute::<_, ()>(Method::GET, ROOT, None, AuthenticationScope::PanelApi)
+            .await?;
+        required_object(self.client, Method::GET, ROOT, response)
     }
 
     /// Create a balancer with explicit observatory settings.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn create_with_observatory(self,input:&SubscriptionBalancerInput,observatory:&crate::SubBalancerObservatory) -> Result<crate::BalancerDetails> {
-        self.mutate_detailed(Method::POST,ROOT,input,Some(observatory)).await
+    pub async fn create_with_observatory(
+        self,
+        input: &SubscriptionBalancerInput,
+        observatory: &crate::SubBalancerObservatory,
+    ) -> Result<crate::BalancerDetails> {
+        self.mutate_detailed(Method::POST, ROOT, input, Some(observatory))
+            .await
     }
 
     /// Update a balancer with explicit observatory settings.
     ///
     /// # Errors
     /// Returns an error on rejection, transport failure or an invalid response.
-    pub async fn update_with_observatory(self,id:i64,input:&SubscriptionBalancerInput,observatory:&crate::SubBalancerObservatory) -> Result<crate::BalancerDetails> {
-        self.mutate_detailed(Method::POST,&format!("{ROOT}/{id}"),input,Some(observatory)).await
+    pub async fn update_with_observatory(
+        self,
+        id: i64,
+        input: &SubscriptionBalancerInput,
+        observatory: &crate::SubBalancerObservatory,
+    ) -> Result<crate::BalancerDetails> {
+        self.mutate_detailed(
+            Method::POST,
+            &format!("{ROOT}/{id}"),
+            input,
+            Some(observatory),
+        )
+        .await
     }
-
 }

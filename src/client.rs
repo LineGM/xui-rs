@@ -580,20 +580,30 @@ impl Client {
 
     pub(crate) fn require_node_push(&self) -> Result<()> {
         if self.inner.node_push.is_none() {
-            return Err(Error::Configuration("configure node push for this operation".into()));
+            return Err(Error::Configuration(
+                "configure node push for this operation".into(),
+            ));
         }
         Ok(())
     }
 
     pub(crate) async fn execute_master<T: DeserializeOwned, B: Serialize>(
-        &self, path: &str, guid: &str, body: &B,
+        &self,
+        path: &str,
+        guid: &str,
+        body: &B,
     ) -> Result<ApiResponse<T>> {
         self.require_node_push()?;
-        let envelope = self.prepare_node_envelope(&Method::POST, AuthenticationScope::PanelApi, Some(body))?
+        let envelope = self
+            .prepare_node_envelope(&Method::POST, AuthenticationScope::PanelApi, Some(body))?
             .ok_or_else(|| Error::Configuration("missing node envelope".into()))?;
-        self.execute_with(Method::POST, path, AuthenticationScope::PanelApi, |request| {
-            envelope.apply(request.header("X-3x-Master-Guid", guid))
-        }).await
+        self.execute_with(
+            Method::POST,
+            path,
+            AuthenticationScope::PanelApi,
+            |request| envelope.apply(request.header("X-3x-Master-Guid", guid)),
+        )
+        .await
     }
 
     fn prepare_node_envelope<B: Serialize + ?Sized>(
@@ -744,11 +754,22 @@ impl Client {
         path: &str,
         scope: AuthenticationScope,
     ) -> Result<(header::HeaderMap, Vec<u8>)> {
-        self.read_bytes(method, path, scope, self.inner.download_body_limit, |request| request).await
+        self.read_bytes(
+            method,
+            path,
+            scope,
+            self.inner.download_body_limit,
+            |request| request,
+        )
+        .await
     }
 
     pub(crate) async fn read_bytes(
-        &self, method: Method, path: &str, scope: AuthenticationScope, limit: usize,
+        &self,
+        method: Method,
+        path: &str,
+        scope: AuthenticationScope,
+        limit: usize,
         configure: impl FnOnce(RequestBuilder) -> RequestBuilder,
     ) -> Result<(header::HeaderMap, Vec<u8>)> {
         let url = self.endpoint(path)?;
@@ -756,14 +777,9 @@ impl Client {
             .execute_raw_once(method.clone(), url.clone(), scope, false, configure)
             .await?;
         let headers = response.headers().clone();
-        let bytes = transport::read_response_body(
-            response,
-            &method,
-            &url,
-            limit,
-            ErrorUrlPolicy::Preserve,
-        )
-        .await?;
+        let bytes =
+            transport::read_response_body(response, &method, &url, limit, ErrorUrlPolicy::Preserve)
+                .await?;
         Ok((headers, bytes))
     }
 
@@ -784,14 +800,17 @@ impl Client {
         Self::decode_envelope(method, url, &bytes)
     }
 
-    pub(crate) fn decode_envelope<T: DeserializeOwned>(method: Method, url: Url, bytes: &[u8]) -> Result<ApiResponse<T>> {
+    pub(crate) fn decode_envelope<T: DeserializeOwned>(
+        method: Method,
+        url: Url,
+        bytes: &[u8],
+    ) -> Result<ApiResponse<T>> {
         let decoded = serde_json::from_slice::<ApiResponse<T>>(bytes);
         match decoded {
             Ok(envelope) if envelope.success => Ok(envelope),
             decoded => {
                 // Error envelopes can carry diagnostics instead of an endpoint's success object.
-                if let Ok(failure) =
-                    serde_json::from_slice::<ApiResponse<serde_json::Value>>(bytes)
+                if let Ok(failure) = serde_json::from_slice::<ApiResponse<serde_json::Value>>(bytes)
                     && !failure.success
                 {
                     let message = if failure.msg.is_empty() {

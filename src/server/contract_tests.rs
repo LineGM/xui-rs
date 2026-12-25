@@ -3,7 +3,11 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const SDK_ROUTES: &[(&str, &str, Option<&str>)] = &[
-    ("post", "/panel/api/server/dropDepletedSessions", Some("post_panel_api_server_dropDepletedSessions")),
+    (
+        "post",
+        "/panel/api/server/dropDepletedSessions",
+        Some("post_panel_api_server_dropDepletedSessions"),
+    ),
     (
         "get",
         "/panel/api/server/clientIps",

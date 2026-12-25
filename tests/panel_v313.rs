@@ -1,192 +1,436 @@
 //! Panel v3.13 wire fixtures. All requests stay on loopback.
 
-use serde_json::{Value,json};
-use wiremock::{Mock,MockServer,ResponseTemplate,matchers::{body_json,header,method,path,query_param}};
-use xui_rs::{BulkAdjustRequest,Client,ClientConfig,ClientCreateRequest,DetachSelection,ErrorKind,InboundConfig,InboundProtocol,NodeConfigEncoding,TrafficPolicy};
+use serde_json::{Value, json};
+use wiremock::{
+    Mock, MockServer, ResponseTemplate,
+    matchers::{body_json, header, method, path, query_param},
+};
+use xui_rs::{
+    BulkAdjustRequest, Client, ClientConfig, ClientCreateRequest, DetachSelection, ErrorKind,
+    InboundConfig, InboundProtocol, NodeConfigEncoding, TrafficPolicy,
+};
 
-fn panel(server:&MockServer)->Client {
-    Client::builder(format!("{}/nested/path/",server.uri())).unwrap().bearer_token("fixture").build().unwrap()
+fn panel(server: &MockServer) -> Client {
+    Client::builder(format!("{}/nested/path/", server.uri()))
+        .unwrap()
+        .bearer_token("fixture")
+        .build()
+        .unwrap()
 }
 
-fn master(server:&MockServer)->Client {
-    Client::builder(format!("{}/nested/path/",server.uri())).unwrap().bearer_token("fixture").node_push(NodeConfigEncoding::Identity).build().unwrap()
+fn master(server: &MockServer) -> Client {
+    Client::builder(format!("{}/nested/path/", server.uri()))
+        .unwrap()
+        .bearer_token("fixture")
+        .node_push(NodeConfigEncoding::Identity)
+        .build()
+        .unwrap()
 }
 
-fn ok(obj:Value)->ResponseTemplate {
+fn ok(obj: Value) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(json!({"success":true,"obj":obj}))
 }
 
-async fn route(server:&MockServer,verb:&str,suffix:&str,object:Value){
-    Mock::given(method(verb)).and(path(format!("/nested/path/panel/api/{suffix}"))).and(header("Authorization","Bearer fixture")).respond_with(ok(object)).expect(1).mount(server).await;
+async fn route(server: &MockServer, verb: &str, suffix: &str, object: Value) {
+    Mock::given(method(verb))
+        .and(path(format!("/nested/path/panel/api/{suffix}")))
+        .and(header("Authorization", "Bearer fixture"))
+        .respond_with(ok(object))
+        .expect(1)
+        .mount(server)
+        .await;
 }
 
 #[tokio::test]
 async fn writes_preserve_local_progress_and_null() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.clients();
-    route(&server,"POST","clients/add",Value::Null).await;
-    let request=ClientCreateRequest::new(ClientConfig::new("test"),vec![1]);
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.clients();
+    route(&server, "POST", "clients/add", Value::Null).await;
+    let request = ClientCreateRequest::new(ClientConfig::new("test"), vec![1]);
     assert!(api.create_detailed(&request).await.unwrap().is_none());
     route(&server,"POST","clients/bulkAdjust",json!({"adjusted":1,"skippedCount":17,"skipped":[{"email":"private","reason":"partial"}],"nodePending":true,"nodeResults":[{"nodeId":2,"status":"pending","reason":"timeout"}],"deletePendingReason":"offline"})).await;
-    let report=api.bulk_adjust_detailed(&BulkAdjustRequest::default()).await.unwrap();
-    assert_eq!((report.local.adjusted,report.local.skipped.len(),report.skipped_count),(1,1,Some(17)));
+    let report = api
+        .bulk_adjust_detailed(&BulkAdjustRequest::default())
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            report.local.adjusted,
+            report.local.skipped.len(),
+            report.skipped_count
+        ),
+        (1, 1, Some(17))
+    );
     assert!(report.propagation.needs_reconciliation());
-    assert_eq!(report.propagation.node_results.as_ref().unwrap()[0].node_id,2);
+    assert_eq!(
+        report.propagation.node_results.as_ref().unwrap()[0].node_id,
+        2
+    );
     assert!(!format!("{report:?}").contains("private"));
-    route(&server,"POST","clients/test/attach",json!({"nodeResults":[{"status":"failed","nodeId":1}]})).await;
-    assert!(api.attach_detailed("test",&[1]).await.unwrap().unwrap().needs_reconciliation());
-    route(&server,"POST","clients/test/detach",json!({"nodeResults":[]})).await;
-    assert!(api.detach_detailed("test",&[1]).await.unwrap().unwrap().node_results.unwrap().is_empty());
+    route(
+        &server,
+        "POST",
+        "clients/test/attach",
+        json!({"nodeResults":[{"status":"failed","nodeId":1}]}),
+    )
+    .await;
+    assert!(
+        api.attach_detailed("test", &[1])
+            .await
+            .unwrap()
+            .unwrap()
+            .needs_reconciliation()
+    );
+    route(
+        &server,
+        "POST",
+        "clients/test/detach",
+        json!({"nodeResults":[]}),
+    )
+    .await;
+    assert!(
+        api.detach_detailed("test", &[1])
+            .await
+            .unwrap()
+            .unwrap()
+            .node_results
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[tokio::test]
 async fn selection_is_distinct_from_the_email_operation() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.clients();
-    route(&server,"POST","clients/detachCandidates/freeze",json!({"scopeToken":"private","total":2})).await;
-    let scope=api.freeze_detach(8).await.unwrap();
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.clients();
+    route(
+        &server,
+        "POST",
+        "clients/detachCandidates/freeze",
+        json!({"scopeToken":"private","total":2}),
+    )
+    .await;
+    let scope = api.freeze_detach(8).await.unwrap();
     assert!(!format!("{scope:?}").contains("private"));
-    Mock::given(path("/nested/path/panel/api/clients/detachCandidates")).and(query_param("inboundId","8")).and(query_param("scopeToken","private"))
-        .respond_with(ok(json!({"items":[],"total":2,"attached":2}))).expect(1).mount(&server).await;
-    api.detach_candidates(8,1,"",Some(&scope.scope_token)).await.unwrap();
-    let selection=DetachSelection::AllMatching{scope_token:scope.scope_token,excluded_client_ids:vec![11]};
+    Mock::given(path("/nested/path/panel/api/clients/detachCandidates"))
+        .and(query_param("inboundId", "8"))
+        .and(query_param("scopeToken", "private"))
+        .respond_with(ok(json!({"items":[],"total":2,"attached":2})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    api.detach_candidates(8, 1, "", Some(&scope.scope_token))
+        .await
+        .unwrap();
+    let selection = DetachSelection::AllMatching {
+        scope_token: scope.scope_token,
+        excluded_client_ids: vec![11],
+    };
     Mock::given(method("POST")).and(path("/nested/path/panel/api/clients/bulkDetach"))
         .and(body_json(json!({"inboundIds":[8],"requestId":"same","selection":{"mode":"allMatching","scopeToken":"private","excludedClientIds":[11]}})))
         .respond_with(ok(json!({"jobId":"job"}))).expect(1).mount(&server).await;
-    assert!(api.start_bulk_detach("",8,&selection).await.is_err());
-    let job=api.start_bulk_detach("same",8,&selection).await.unwrap();
+    assert!(api.start_bulk_detach("", 8, &selection).await.is_err());
+    let job = api.start_bulk_detach("same", 8, &selection).await.unwrap();
     route(&server,"GET","clients/bulkDetach/job",json!({"running":false,"processed":1,"total":1,"result":{"detached":1,"skipped":0,"errors":0,"nodePending":true}})).await;
-    let status=api.bulk_detach_status(&job.job_id).await.unwrap();
-    assert_eq!(status.result.unwrap().node_pending,Some(true));
+    let status = api.bulk_detach_status(&job.job_id).await.unwrap();
+    assert_eq!(status.result.unwrap().node_pending, Some(true));
     assert!(api.bulk_detach_status("..").await.is_err());
-    route(&server,"POST","clients/bulkDetach",json!({"detached":["test"],"skipped":null,"errors":[]})).await;
-    assert_eq!(api.bulk_detach(&["test"],&[8]).await.unwrap().detached,["test"]);
+    route(
+        &server,
+        "POST",
+        "clients/bulkDetach",
+        json!({"detached":["test"],"skipped":null,"errors":[]}),
+    )
+    .await;
+    assert_eq!(
+        api.bulk_detach(&["test"], &[8]).await.unwrap().detached,
+        ["test"]
+    );
 }
 
 #[tokio::test]
 async fn stale_scope_and_lookup_errors_do_not_become_empty_success() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    for suffix in ["bulkDetach","subLinks/lookup"]{
-        Mock::given(method("POST")).and(path(format!("/nested/path/panel/api/clients/{suffix}")))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"success":false,"msg":"expired"}))).expect(1).mount(&server).await;
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    for suffix in ["bulkDetach", "subLinks/lookup"] {
+        Mock::given(method("POST"))
+            .and(path(format!("/nested/path/panel/api/clients/{suffix}")))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(json!({"success":false,"msg":"expired"})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
     }
-    assert!(client.clients().start_bulk_detach("id",1,&DetachSelection::Explicit{client_ids:vec![3]}).await.is_err());
-    assert!(client.clients().lookup_sub_links(&["test".into()]).await.is_err());
-    route(&server,"GET","clients/bulkDetach/expired",json!({"running":false,"processed":1,"total":2,"error":"expired","result":null})).await;
-    assert!(client.clients().bulk_detach_status("expired").await.unwrap().result.is_none());
+    assert!(
+        client
+            .clients()
+            .start_bulk_detach(
+                "id",
+                1,
+                &DetachSelection::Explicit {
+                    client_ids: vec![3]
+                }
+            )
+            .await
+            .is_err()
+    );
+    assert!(
+        client
+            .clients()
+            .lookup_sub_links(&["test".into()])
+            .await
+            .is_err()
+    );
+    route(
+        &server,
+        "GET",
+        "clients/bulkDetach/expired",
+        json!({"running":false,"processed":1,"total":2,"error":"expired","result":null}),
+    )
+    .await;
+    assert!(
+        client
+            .clients()
+            .bulk_detach_status("expired")
+            .await
+            .unwrap()
+            .result
+            .is_none()
+    );
 }
 
 #[tokio::test]
 async fn node_delete_fences_are_not_panel_deletes() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let node=master(&server);
-    assert!(client.clients().delete_bound("a/b","secret",9).await.is_err());
-    let base="/nested/path/panel/api/clients/del";
-    Mock::given(method("POST")).and(path(base)).and(query_param("keepTraffic","1")).and(query_param("email","a/b")).respond_with(ok(Value::Null)).expect(1).mount(&server).await;
-    client.clients().delete_detailed("a/b",TrafficPolicy::Keep).await.unwrap();
-    Mock::given(method("GET")).and(query_param("deleteBinding","secret")).and(header("x-3x-master-push","1")).respond_with(ok(json!({"deleteRecordId":9,"deleteVersion":"v"}))).expect(1).mount(&server).await;
-    let binding=node.clients().delete_binding("a/b","secret").await.unwrap();
-    Mock::given(method("DELETE")).and(path(base)).and(query_param("recordId","9")).and(query_param("identity","secret")).and(header("x-3x-master-push","1"))
-        .respond_with(ok(json!({"deleteOutcome":"pending","deletePendingReason":"offline"}))).expect(1).mount(&server).await;
-    assert!(node.clients().delete_bound("a/b","secret",binding.delete_record_id).await.unwrap().unwrap().needs_reconciliation());
-    Mock::given(method("POST")).and(header("x-3x-master-guid","owner")).and(header("x-3x-master-push","1")).and(body_json(json!({"masterGuid":"owner","email":"a/b","identity":"secret"})))
-        .respond_with(ok(json!({"retireOutcome":"conflict","retireConflict":"identity"}))).expect(1).mount(&server).await;
-    assert_eq!(node.clients().retire_replica("a/b","secret","owner").await.unwrap().retire_outcome,"conflict");
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let node = master(&server);
+    assert!(
+        client
+            .clients()
+            .delete_bound("a/b", "secret", 9)
+            .await
+            .is_err()
+    );
+    let base = "/nested/path/panel/api/clients/del";
+    Mock::given(method("POST"))
+        .and(path(base))
+        .and(query_param("keepTraffic", "1"))
+        .and(query_param("email", "a/b"))
+        .respond_with(ok(Value::Null))
+        .expect(1)
+        .mount(&server)
+        .await;
+    client
+        .clients()
+        .delete_detailed("a/b", TrafficPolicy::Keep)
+        .await
+        .unwrap();
+    Mock::given(method("GET"))
+        .and(query_param("deleteBinding", "secret"))
+        .and(header("x-3x-master-push", "1"))
+        .respond_with(ok(json!({"deleteRecordId":9,"deleteVersion":"v"})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let binding = node
+        .clients()
+        .delete_binding("a/b", "secret")
+        .await
+        .unwrap();
+    Mock::given(method("DELETE"))
+        .and(path(base))
+        .and(query_param("recordId", "9"))
+        .and(query_param("identity", "secret"))
+        .and(header("x-3x-master-push", "1"))
+        .respond_with(ok(
+            json!({"deleteOutcome":"pending","deletePendingReason":"offline"}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+    assert!(
+        node.clients()
+            .delete_bound("a/b", "secret", binding.delete_record_id)
+            .await
+            .unwrap()
+            .unwrap()
+            .needs_reconciliation()
+    );
+    Mock::given(method("POST"))
+        .and(header("x-3x-master-guid", "owner"))
+        .and(header("x-3x-master-push", "1"))
+        .and(body_json(
+            json!({"masterGuid":"owner","email":"a/b","identity":"secret"}),
+        ))
+        .respond_with(ok(
+            json!({"retireOutcome":"conflict","retireConflict":"identity"}),
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+    assert_eq!(
+        node.clients()
+            .retire_replica("a/b", "secret", "owner")
+            .await
+            .unwrap()
+            .retire_outcome,
+        "conflict"
+    );
 }
 
 fn inbound() -> Value {
-    let mut row=json!(InboundConfig::new(InboundProtocol::Wireguard,51820));
-    row["id"]=json!(7);
-    row["settings"]=json!({"peers":[{"privateKey":"sensitive"}]});
+    let mut row = json!(InboundConfig::new(InboundProtocol::Wireguard, 51820));
+    row["id"] = json!(7);
+    row["settings"] = json!({"peers":[{"privateKey":"sensitive"}]});
     row
 }
 
-async fn export(data:&str,limit:usize)->xui_rs::Result<Vec<xui_rs::InboundInfoPage>>{
-    let server=MockServer::start().await;
-    let client=Client::builder(server.uri()).unwrap().bearer_token("test").download_body_limit(limit).build().unwrap();
-    Mock::given(path("/panel/api/inbounds/7/peerExport")).respond_with(ResponseTemplate::new(200).set_body_string(data)).expect(1).mount(&server).await;
+async fn export(data: &str, limit: usize) -> xui_rs::Result<Vec<xui_rs::InboundInfoPage>> {
+    let server = MockServer::start().await;
+    let client = Client::builder(server.uri())
+        .unwrap()
+        .bearer_token("test")
+        .download_body_limit(limit)
+        .build()
+        .unwrap();
+    Mock::given(path("/panel/api/inbounds/7/peerExport"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(data))
+        .expect(1)
+        .mount(&server)
+        .await;
     client.inbounds().peer_export(7).await
 }
 
 #[tokio::test]
-async fn peer_export_requires_a_complete_snapshot(){
-    let page=|offset,total|format!("{}\n",json!({"inbound":inbound(),"peerOffset":offset,"totalPeers":total}));
-    let first=page(0,2);
-    let all=first.clone()+&page(1,2);
-    assert_eq!(export(&all,all.len()).await.unwrap().len(),2);
-    for body in [first.clone(),first.clone()+&page(0,2),first+&page(1,3),all.trim_end().into(),"sensitive\n".into(),page(0,0)]{
-        let error=export(&body,100_000).await.unwrap_err();
+async fn peer_export_requires_a_complete_snapshot() {
+    let page = |offset, total| {
+        format!(
+            "{}\n",
+            json!({"inbound":inbound(),"peerOffset":offset,"totalPeers":total})
+        )
+    };
+    let first = page(0, 2);
+    let all = first.clone() + &page(1, 2);
+    assert_eq!(export(&all, all.len()).await.unwrap().len(), 2);
+    for body in [
+        first.clone(),
+        first.clone() + &page(0, 2),
+        first + &page(1, 3),
+        all.trim_end().into(),
+        "sensitive\n".into(),
+        page(0, 0),
+    ] {
+        let error = export(&body, 100_000).await.unwrap_err();
         assert!(!format!("{error:?}").contains("sensitive"));
     }
-    assert_eq!(export(&all,32).await.unwrap_err().kind(),ErrorKind::ResponseTooLarge);
+    assert_eq!(
+        export(&all, 32).await.unwrap_err().kind(),
+        ErrorKind::ResponseTooLarge
+    );
 }
 
 #[tokio::test]
-async fn topology_parts_require_an_exact_echo(){
-    for status in [200,201,409]{
-        let server=MockServer::start().await;
-        let client=panel(&server);
-        let token="sensitive";
+async fn topology_parts_require_an_exact_echo() {
+    for status in [200, 201, 409] {
+        let server = MockServer::start().await;
+        let client = panel(&server);
+        let token = "sensitive";
         Mock::given(query_param("structureMode","parts-v1")).and(query_param("omitLastOnline","1")).and(query_param("structureRevision","prev"))
             .respond_with(ok(json!({"version":1,"revision":"now","structureRevision":"new","structure":{"inboundRefs":[{"id":7,"token":token}],"attachments":[]},"clients":[],"inboundTraffic":[],"activeInboundTree":{},"onlineTree":{},"onlineEmails":[]}))).expect(1).mount(&server).await;
-        let snapshot=client.inbounds().traffic_snapshot_parts(Some("r"),Some("prev"),true).await.unwrap();
-        let refs=snapshot.structure.unwrap().inbound_refs.unwrap();
-        let reply=match status{
-            200=>ok(inbound()).insert_header("X-3x-Snapshot-Part-Token",token),
-            201=>ok(inbound()).insert_header("X-3x-Snapshot-Part-Token","wrong"),
-            _=>ResponseTemplate::new(409).set_body_json(json!({"code":"SNAPSHOT_PART_STALE"})),
+        let snapshot = client
+            .inbounds()
+            .traffic_snapshot_parts(Some("r"), Some("prev"), true)
+            .await
+            .unwrap();
+        let refs = snapshot.structure.unwrap().inbound_refs.unwrap();
+        let reply = match status {
+            200 => ok(inbound()).insert_header("X-3x-Snapshot-Part-Token", token),
+            201 => ok(inbound()).insert_header("X-3x-Snapshot-Part-Token", "wrong"),
+            _ => ResponseTemplate::new(409).set_body_json(json!({"code":"SNAPSHOT_PART_STALE"})),
         };
-        Mock::given(query_param("structurePart","7")).and(query_param("partToken",token)).respond_with(reply).expect(1).mount(&server).await;
-        let result=client.inbounds().traffic_snapshot_part(&refs[0]).await;
-        if status==200 {assert_eq!(result.unwrap().id,7);}else{
-            let error=result.unwrap_err();
-            if status==409{assert_eq!(error.kind(),ErrorKind::HttpStatus);}
+        Mock::given(query_param("structurePart", "7"))
+            .and(query_param("partToken", token))
+            .respond_with(reply)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let result = client.inbounds().traffic_snapshot_part(&refs[0]).await;
+        if status == 200 {
+            assert_eq!(result.unwrap().id, 7);
+        } else {
+            let error = result.unwrap_err();
+            if status == 409 {
+                assert_eq!(error.kind(), ErrorKind::HttpStatus);
+            }
             assert!(!format!("{error:?}").contains(token));
         }
     }
 }
 
 #[tokio::test]
-async fn move_confirmation_is_explicit_and_peer_access_is_separate(){
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.inbounds();
+async fn move_confirmation_is_explicit_and_peer_access_is_separate() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.inbounds();
     route(&server,"POST","inbounds/move/7/preview",json!({"snapshotDigest":"private","targetNodeId":3,"sourceNodeId":0,"inboundId":7,"clientCount":2,"port":443,"sourceAddress":"","sourceName":"","targetAddress":"","targetName":"","wasEnabled":true})).await;
-    let preview=api.preview_move(7,3).await.unwrap();
-    assert_eq!(server.received_requests().await.unwrap().len(),1);
+    let preview = api.preview_move(7, 3).await.unwrap();
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
     Mock::given(method("POST")).and(path("/nested/path/panel/api/inbounds/move/7/reserve")).and(body_json(json!({"destinationId":3,"snapshotDigest":"private"})))
         .respond_with(ok(json!({"inboundId":7,"operationId":"op","phase":"reserved","step":"","sourceNodeId":0,"targetNodeId":3}))).expect(1).mount(&server).await;
-    let status=api.reserve_move(&preview).await.unwrap();
+    let status = api.reserve_move(&preview).await.unwrap();
     assert!(!format!("{preview:?}").contains("private"));
-    assert_eq!(server.received_requests().await.unwrap().len(),2);
-    for op in ["start","cancel","recover"] {
-        route(&server,"POST",&format!("inbounds/move/operation/op/{op}"),Value::Null).await;
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
+    for op in ["start", "cancel", "recover"] {
+        route(
+            &server,
+            "POST",
+            &format!("inbounds/move/operation/op/{op}"),
+            Value::Null,
+        )
+        .await;
     }
     api.start_move(&status.operation_id).await.unwrap();
     api.cancel_move("op").await.unwrap();
     api.recover_move("op").await.unwrap();
     assert!(api.start_move("..").await.is_err());
-    route(&server,"GET","inbounds/move/7/status",Value::Null).await;
+    route(&server, "GET", "inbounds/move/7/status", Value::Null).await;
     assert!(api.move_status(7).await.unwrap().is_none());
-    route(&server,"POST","inbounds/move/enroll/7",Value::Null).await;
+    route(&server, "POST", "inbounds/move/enroll/7", Value::Null).await;
     api.enroll_move(7).await.unwrap();
-    Mock::given(path("/nested/path/panel/api/inboundMovePeer/identity")).respond_with(ResponseTemplate::new(403)).expect(1).mount(&server).await;
-    assert_eq!(client.inbound_move_peer().identity().await.unwrap_err().kind(),ErrorKind::Forbidden);
+    Mock::given(path("/nested/path/panel/api/inboundMovePeer/identity"))
+        .respond_with(ResponseTemplate::new(403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    assert_eq!(
+        client
+            .inbound_move_peer()
+            .identity()
+            .await
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Forbidden
+    );
 }
 
 #[tokio::test]
-async fn peer_protocol_and_master_routing(){
-    let server=MockServer::start().await;
-    let client=master(&server);
-    let api=client.inbound_move_peer();
-    let request=xui_rs::InboundMovePeerRequest::default();
-    let status=json!({"peer":{"guid":"fixture","incarnation":"i","version":1},"operationId":"x","inboundId":7,"epoch":1,"role":"source","resource":"inbound","snapshotDigest":"secret","keepDisabled":true,"active":true});
-    for op in ["reserve","apply","status","preflight","enroll"]{
-        route(&server,"POST",&format!("inboundMovePeer/{op}"),status.clone()).await;
+async fn peer_protocol_and_master_routing() {
+    let server = MockServer::start().await;
+    let client = master(&server);
+    let api = client.inbound_move_peer();
+    let request = xui_rs::InboundMovePeerRequest::default();
+    let status = json!({"peer":{"guid":"fixture","incarnation":"i","version":1},"operationId":"x","inboundId":7,"epoch":1,"role":"source","resource":"inbound","snapshotDigest":"secret","keepDisabled":true,"active":true});
+    for op in ["reserve", "apply", "status", "preflight", "enroll"] {
+        route(
+            &server,
+            "POST",
+            &format!("inboundMovePeer/{op}"),
+            status.clone(),
+        )
+        .await;
     }
     api.preflight(&request).await.unwrap();
     api.reserve(&request).await.unwrap();
@@ -194,107 +438,227 @@ async fn peer_protocol_and_master_routing(){
     api.status(&request).await.unwrap();
     api.enroll(&request).await.unwrap();
     route(&server,"POST","inboundMovePeer/recoveryStatus",json!({"peer":status["peer"],"evidence":{"coordinatorGuid":"a","coordinatorIncarnation":"b","participantIncarnation":"c","inboundId":7,"highWaterEpoch":1,"keepDisabled":false,"active":false,"recoveryRequired":false}})).await;
-    api.recovery_status(&xui_rs::InboundMovePeerRecoveryRequest::default()).await.unwrap();
-    route(&server,"POST","xray/masterRouting",json!({"hash":"abc"})).await;
-    client.xray_settings().apply_master_routing("owner",&[json!({"newRule":true})]).await.unwrap();
-    route(&server,"POST","inbounds/7/guardedRemark",Value::Null).await;
-    client.inbounds().guarded_remark(7,"expected","ok",&["a".into(),"b".into()]).await.unwrap();
-    route(&server,"POST","server/dropDepletedSessions",Value::Null).await;
-    client.server().drop_depleted_sessions("receiver",&["a".into()]).await.unwrap();
+    api.recovery_status(&xui_rs::InboundMovePeerRecoveryRequest::default())
+        .await
+        .unwrap();
+    route(&server, "POST", "xray/masterRouting", json!({"hash":"abc"})).await;
+    client
+        .xray_settings()
+        .apply_master_routing("owner", &[json!({"newRule":true})])
+        .await
+        .unwrap();
+    route(&server, "POST", "inbounds/7/guardedRemark", Value::Null).await;
+    client
+        .inbounds()
+        .guarded_remark(7, "expected", "ok", &["a".into(), "b".into()])
+        .await
+        .unwrap();
+    route(&server, "POST", "server/dropDepletedSessions", Value::Null).await;
+    client
+        .server()
+        .drop_depleted_sessions("receiver", &["a".into()])
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
-async fn mcp_get_is_not_an_event_stream(){
-    for status in [404,405,401,200]{
-        let server=MockServer::start().await;
-        Mock::given(method("GET")).and(path("/nested/path/panel/api/mcp")).respond_with(ResponseTemplate::new(status)).expect(1).mount(&server).await;
-        let result=panel(&server).mcp().probe_get().await;
-        if matches!(status,404|405){assert_eq!(result.unwrap().as_u16(),status);}else{assert!(result.is_err());}
+async fn mcp_get_is_not_an_event_stream() {
+    for status in [404, 405, 401, 200] {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/nested/path/panel/api/mcp"))
+            .respond_with(ResponseTemplate::new(status))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let result = panel(&server).mcp().probe_get().await;
+        if matches!(status, 404 | 405) {
+            assert_eq!(result.unwrap().as_u16(), status);
+        } else {
+            assert!(result.is_err());
+        }
     }
 }
 
 #[tokio::test]
-async fn routing_and_openvpn_preserve_unknown_fields(){
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.xray_settings();
-    let rules=json!([{"future":{"enabled":false}}]);
-    for verb in ["GET","POST"] {
-        route(&server,verb,"nodes/routing",json!({"rules":rules,"nodeIds":[7],"hash":"v"})).await;
+async fn routing_and_openvpn_preserve_unknown_fields() {
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.xray_settings();
+    let rules = json!([{"future":{"enabled":false}}]);
+    for verb in ["GET", "POST"] {
+        route(
+            &server,
+            verb,
+            "nodes/routing",
+            json!({"rules":rules,"nodeIds":[7],"hash":"v"}),
+        )
+        .await;
     }
-    let routing=client.nodes().routing().await.unwrap();
-    let saved=client.nodes().set_routing(routing.rules.as_array().unwrap(),&routing.node_ids).await.unwrap();
-    assert_eq!(saved.rules,rules);
-    route(&server,"GET","xray/masterRouting",json!([])).await;
+    let routing = client.nodes().routing().await.unwrap();
+    let saved = client
+        .nodes()
+        .set_routing(routing.rules.as_array().unwrap(), &routing.node_ids)
+        .await
+        .unwrap();
+    assert_eq!(saved.rules, rules);
+    route(&server, "GET", "xray/masterRouting", json!([])).await;
     api.master_routing().await.unwrap();
-    route(&server,"POST","xray/masterRouting/remove",Value::Null).await;
+    route(&server, "POST", "xray/masterRouting/remove", Value::Null).await;
     api.remove_master_routing("owner").await.unwrap();
-    route(&server,"POST","xray/parseOutboundLink",json!({"extra":{"secret":"private"}})).await;
-    let config=api.parse_outbound_link("private",true).await.unwrap();
-    assert_eq!(config.as_value()["extra"]["secret"],"private");
+    route(
+        &server,
+        "POST",
+        "xray/parseOutboundLink",
+        json!({"extra":{"secret":"private"}}),
+    )
+    .await;
+    let config = api.parse_outbound_link("private", true).await.unwrap();
+    assert_eq!(config.as_value()["extra"]["secret"], "private");
     assert!(!format!("{config:?}").contains("private"));
-    route(&server,"GET","xray/openvpnStatus",json!({"vpn":{"state":"running"}})).await;
-    assert_eq!(api.openvpn_status().await.unwrap()["vpn"].state,"running");
-    route(&server,"POST","xray/openvpnPreflight",json!({"entries":[],"truncated":false,"validated":false,"inspected":true})).await;
-    let profile=xui_rs::OpenVpnProfile::default();
+    route(
+        &server,
+        "GET",
+        "xray/openvpnStatus",
+        json!({"vpn":{"state":"running"}}),
+    )
+    .await;
+    assert_eq!(api.openvpn_status().await.unwrap()["vpn"].state, "running");
+    route(
+        &server,
+        "POST",
+        "xray/openvpnPreflight",
+        json!({"entries":[],"truncated":false,"validated":false,"inspected":true}),
+    )
+    .await;
+    let profile = xui_rs::OpenVpnProfile::default();
     api.openvpn_preflight(&profile).await.unwrap();
-    route(&server,"POST","xray/reconnectOpenVPN",Value::Null).await;
+    route(&server, "POST", "xray/reconnectOpenVPN", Value::Null).await;
     api.reconnect_openvpn("vpn").await.unwrap();
 }
 
 #[tokio::test]
 async fn frozen_group_updates_and_sensitive_export() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.clients();
-    route(&server,"GET","clients/groups/clientPage",json!({"total":1,"items":[],"maxId":10,"scopeToken":"private"})).await;
-    let mut query=xui_rs::GroupPageQuery::default();
-    query.group="demo".into();
-    query.freeze=Some(true);
-    let page=api.group_client_page(&query).await.unwrap();
-    let selection=xui_rs::GroupSelection::AllMatching{scope_token:page.scope_token.unwrap(),excluded_client_ids:vec![8],search:"x".into()};
-    assert_eq!(json!(selection),json!({"mode":"allMatching","scopeToken":"private","excludedClientIds":[8],"search":"x"}));
-    for action in ["bulkAdd","bulkRemove"]{
-        route(&server,"POST",&format!("clients/groups/{action}"),json!({"affected":1})).await;
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.clients();
+    route(
+        &server,
+        "GET",
+        "clients/groups/clientPage",
+        json!({"total":1,"items":[],"maxId":10,"scopeToken":"private"}),
+    )
+    .await;
+    let mut query = xui_rs::GroupPageQuery::default();
+    query.group = "demo".into();
+    query.freeze = Some(true);
+    let page = api.group_client_page(&query).await.unwrap();
+    let selection = xui_rs::GroupSelection::AllMatching {
+        scope_token: page.scope_token.unwrap(),
+        excluded_client_ids: vec![8],
+        search: "x".into(),
+    };
+    assert_eq!(
+        json!(selection),
+        json!({"mode":"allMatching","scopeToken":"private","excludedClientIds":[8],"search":"x"})
+    );
+    for action in ["bulkAdd", "bulkRemove"] {
+        route(
+            &server,
+            "POST",
+            &format!("clients/groups/{action}"),
+            json!({"affected":1}),
+        )
+        .await;
     }
-    api.group_bulk_add("demo",&selection).await.unwrap();
-    api.group_bulk_remove("demo",&selection).await.unwrap();
-    Mock::given(method("GET")).and(query_param("group","named + group")).and(path("/nested/path/panel/api/clients/groups/subLinks/export"))
-        .respond_with(ResponseTemplate::new(200).set_body_raw("name\tprivate\n","text/plain")).expect(1).mount(&server).await;
-    assert_eq!(api.group_sub_links_tsv("named + group").await.unwrap(),b"name\tprivate\n");
-    route(&server,"POST","clients/subLinks/lookup",json!([])).await;
-    assert!(api.lookup_sub_links(&["unknown".into()]).await.unwrap().is_empty());
+    api.group_bulk_add("demo", &selection).await.unwrap();
+    api.group_bulk_remove("demo", &selection).await.unwrap();
+    Mock::given(method("GET"))
+        .and(query_param("group", "named + group"))
+        .and(path(
+            "/nested/path/panel/api/clients/groups/subLinks/export",
+        ))
+        .respond_with(ResponseTemplate::new(200).set_body_raw("name\tprivate\n", "text/plain"))
+        .expect(1)
+        .mount(&server)
+        .await;
+    assert_eq!(
+        api.group_sub_links_tsv("named + group").await.unwrap(),
+        b"name\tprivate\n"
+    );
+    route(&server, "POST", "clients/subLinks/lookup", json!([])).await;
+    assert!(
+        api.lookup_sub_links(&["unknown".into()])
+            .await
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[tokio::test]
 async fn inbound_reads_and_guarded_replacement() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let api=client.inbounds();
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let api = client.inbounds();
     route(&server,"GET","inbounds/7/clients",json!({"items":null,"available":false,"stale":true,"revision":"changed","observedAt":0,"page":1,"pageSize":10,"total":0,"hasMore":false})).await;
-    assert!(api.clients(7,&xui_rs::InboundClientQuery::default()).await.unwrap().stale);
-    route(&server,"GET","inbounds/7/mixedLinks",json!({"accounts":[{"user":"u","pass":"private","number":1}],"endpoints":[]})).await;
-    assert!(!format!("{:?}",api.mixed_links(7).await.unwrap()).contains("private"));
-    route(&server,"POST","inbounds/checkTag",json!({"loopbackRefs":0,"routingRefs":1,"reason":"in-use","unchanged":false,"valid":false})).await;
-    assert!(!api.check_tag(7,"new").await.unwrap().valid);
-    Mock::given(method("POST")).and(query_param("clearFallbacks","true")).respond_with(ok(inbound())).expect(1).mount(&server).await;
-    api.update_clearing_fallbacks(7,&InboundConfig::new(InboundProtocol::Wireguard,51820)).await.unwrap();
-    Mock::given(method("GET")).and(query_param("inboundId","7")).respond_with(ok(json!([]))).expect(1).mount(&server).await;
+    assert!(
+        api.clients(7, &xui_rs::InboundClientQuery::default())
+            .await
+            .unwrap()
+            .stale
+    );
+    route(
+        &server,
+        "GET",
+        "inbounds/7/mixedLinks",
+        json!({"accounts":[{"user":"u","pass":"private","number":1}],"endpoints":[]}),
+    )
+    .await;
+    assert!(!format!("{:?}", api.mixed_links(7).await.unwrap()).contains("private"));
+    route(
+        &server,
+        "POST",
+        "inbounds/checkTag",
+        json!({"loopbackRefs":0,"routingRefs":1,"reason":"in-use","unchanged":false,"valid":false}),
+    )
+    .await;
+    assert!(!api.check_tag(7, "new").await.unwrap().valid);
+    Mock::given(method("POST"))
+        .and(query_param("clearFallbacks", "true"))
+        .respond_with(ok(inbound()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    api.update_clearing_fallbacks(7, &InboundConfig::new(InboundProtocol::Wireguard, 51820))
+        .await
+        .unwrap();
+    Mock::given(method("GET"))
+        .and(query_param("inboundId", "7"))
+        .respond_with(ok(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
     assert!(api.links_for(7).await.unwrap().is_empty());
 }
 
 #[tokio::test]
 async fn detailed_reads_preserve_false_and_zero() {
-    let server=MockServer::start().await;
-    let client=panel(&server);
-    let row=json!({"id":7,"routingHash":"hash","sharedRouting":true,"telemetry":{"sampleAgeMillis":0,"sampledAt":5},"onlineObservation":{"status":"fresh","synced":1,"total":2}});
-    route(&server,"GET","nodes/list",json!([row])).await;
-    route(&server,"GET","nodes/get/7",row).await;
+    let server = MockServer::start().await;
+    let client = panel(&server);
+    let row = json!({"id":7,"routingHash":"hash","sharedRouting":true,"telemetry":{"sampleAgeMillis":0,"sampledAt":5},"onlineObservation":{"status":"fresh","synced":1,"total":2}});
+    route(&server, "GET", "nodes/list", json!([row])).await;
+    route(&server, "GET", "nodes/get/7", row).await;
     assert!(client.nodes().list_detailed().await.unwrap()[0].shared_routing);
-    let details=client.nodes().get_detailed(7).await.unwrap();
-    assert_eq!(details.telemetry.unwrap().sample_age_millis,Some(0));
-    let options:xui_rs::PanelOptions=serde_json::from_value(json!({"clientTrafficAlertMB":0,"subHwidManualImportOnPage":false})).unwrap();
-    assert_eq!(json!(options),json!({"clientTrafficAlertMB":0,"subHwidManualImportOnPage":false}));
-    let report:xui_rs::ClientNodeApplyResponse=serde_json::from_value(json!({"nodeResults":null})).unwrap();
+    let details = client.nodes().get_detailed(7).await.unwrap();
+    assert_eq!(details.telemetry.unwrap().sample_age_millis, Some(0));
+    let options: xui_rs::PanelOptions =
+        serde_json::from_value(json!({"clientTrafficAlertMB":0,"subHwidManualImportOnPage":false}))
+            .unwrap();
+    assert_eq!(
+        json!(options),
+        json!({"clientTrafficAlertMB":0,"subHwidManualImportOnPage":false})
+    );
+    let report: xui_rs::ClientNodeApplyResponse =
+        serde_json::from_value(json!({"nodeResults":null})).unwrap();
     assert!(report.node_results.is_none());
 }
